@@ -1,0 +1,242 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { LearningSession } from '../src/session.js';
+import { lessons } from '../src/courses.js';
+import { createBoard, solve } from '../src/lesson.js';
+
+const memory = () => {
+  const map = new Map();
+  return { map, getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value) };
+};
+// Play the solver's route by clicking, selecting a piece first when needed.
+function finish(app) {
+  for (const step of solve(app.course, app.board, app.goal)) {
+    if (app.selected !== step.from) app.click(step.from);
+    app.click(step.to);
+  }
+}
+
+test('每关：提示通关→切换→刷新→独立挑战→完成→刷新，阶段与记录一致', () => {
+  for (const course of lessons) {
+    const storage = memory();
+    let app = new LearningSession(storage);
+    app.select(course.id);
+    app.hint();
+    finish(app);
+    assert.equal(app.solved, true, course.id);
+    assert.equal(app.status, 'completed', course.id);
+    app.select(lessons.find(item => item.id !== course.id).id);
+    app.select(course.id);
+    app = new LearningSession(storage);
+    assert.equal(app.course.id, course.id);
+    assert.equal(app.solved, true, course.id);
+    app.check();
+    assert.equal(app.phase, 'check');
+    assert.equal(app.hintText, '');
+    finish(app);
+    assert.equal(app.status, 'mastered', course.id);
+    app = new LearningSession(storage);
+    assert.equal(app.phase, 'check', course.id);
+    assert.equal(app.solved, true, course.id);
+    assert.deepEqual(app.progress.checks, [true]);
+    app.restart();
+    assert.equal(app.status, 'mastered');
+    assert.equal(app.phase, 'practice');
+  }
+});
+
+test('练习中出错不影响后续，无错误无提示完成即掌握', () => {
+  const app = new LearningSession(memory());
+  app.click('b2');
+  assert.equal(app.board.pieceAt('a1').type, 'r');
+  app.click('a3');
+  app.click('a5');
+  assert.equal(app.solved, true);
+  assert.equal(app.status, 'completed');
+  assert.deepEqual(app.progress.checks, []);
+  app.restart();
+  app.click('a5');
+  assert.equal(app.status, 'mastered');
+});
+
+test('独立挑战出错记为未通过，跳过不产生记录', () => {
+  const app = new LearningSession(memory());
+  app.hint(); app.click('a5');
+  app.check();
+  app.skipCheck();
+  assert.equal(app.phase, 'practice');
+  assert.deepEqual(app.progress.checks, []);
+  for (let i = 0; i < 6; i++) {
+    app.check(); app.click('b2'); app.click(app.goal.square);
+    assert.equal(app.status, 'completed');
+  }
+  assert.deepEqual(app.progress.checks, [false, false, false, false, false]);
+  app.check(); app.click(app.goal.square);
+  assert.equal(app.status, 'mastered');
+});
+
+test('独立挑战期间不提供提示', () => {
+  const app = new LearningSession(memory());
+  app.click('a5');
+  app.check();
+  app.hint();
+  assert.equal(app.progress.hintLevel, 0);
+  assert.deepEqual(app.clueSquares, []);
+});
+
+test('存储不可用或写满：切换课程仍保留内存进度且不显示保存成功', () => {
+  for (const storage of [null, { getItem: () => null, setItem() { throw Error('quota'); } }]) {
+    const app = new LearningSession(storage);
+    app.click('a3');
+    app.select('bishop-diagonal'); app.select('rook-vertical');
+    assert.equal(app.board.pieceAt('a3').type, 'r');
+    assert.match(app.storageNotice, /无法保存/);
+  }
+});
+
+test('损坏存档仅在明确重新开始后替换，其他课程不受影响', () => {
+  const storage = memory();
+  storage.setItem('chess-kids-lesson-v1', '{broken');
+  const app = new LearningSession(storage);
+  app.click('a5');
+  assert.equal(storage.getItem('chess-kids-lesson-v1'), '{broken');
+  app.select('bishop-diagonal'); app.click('f4');
+  app.select('rook-vertical'); app.restart();
+  assert.deepEqual(JSON.parse(storage.getItem('chess-kids-lesson-v1')).moves, []);
+  app.select('bishop-diagonal');
+  assert.equal(app.solved, true);
+});
+
+test('与关卡不符的走子记录标记为损坏，不被覆盖', () => {
+  const storage = memory();
+  const raw = JSON.stringify({ version: 3, phase: 'practice', moves: [{ from: 'a1', to: 'b2' }], errors: 0, started: true,
+    progress: { hintLevel: 0, practiceDone: false, checks: [] } });
+  storage.setItem('chess-kids-lesson-v1', raw);
+  const app = new LearningSession(storage);
+  assert.equal(app.record.recoveryRequired, true);
+  app.click('a5');
+  assert.equal(storage.getItem('chess-kids-lesson-v1'), raw);
+});
+
+test('无法重放的旧版存档重置棋盘但保留进度', () => {
+  const storage = memory();
+  storage.setItem('chess-kids-lesson-v1:knight-jump', JSON.stringify({ version: 2, position: 'e4', completed: false,
+    progress: { hintLevel: 2, completed: false, mastered: false, checking: false, checks: [] } }));
+  const app = new LearningSession(storage);
+  app.select('knight-jump');
+  assert.notEqual(app.record.recoveryRequired, true);
+  assert.equal(app.board.pieceAt('b1').type, 'n');
+  assert.equal(app.progress.hintLevel, 2);
+});
+
+test('王安全关卡接受不同的合法应将，刷新后恢复完整局面', () => {
+  const storage = memory();
+  let app = new LearningSession(storage);
+  app.select('king-safety-check');
+  assert.equal(app.board.inCheck, true);
+  app.hint();
+  app.click('e2');
+  assert.equal(app.board.pieceAt('e1').type, 'k');
+  app.click('f1');
+  assert.equal(app.status, 'completed');
+  app = new LearningSession(storage);
+  assert.equal(app.board.pieceAt('f1').type, 'k');
+  app.check();
+  assert.equal(app.board.inCheck, true);
+  app.click('e1');
+  assert.equal(app.status, 'mastered');
+  app = new LearningSession(storage);
+  assert.equal(app.board.pieceAt('e1').type, 'k');
+});
+
+test('二级提示标出安全应将格，完成或挑战时不显示', () => {
+  const app = new LearningSession(memory());
+  app.select('king-safety-check');
+  app.hint(); assert.deepEqual(app.clueSquares, []);
+  app.hint();
+  assert.ok(app.clueSquares.includes('d1'));
+  assert.ok(app.clueSquares.includes('f1'));
+  assert.equal(app.clueSquares.includes('e2'), false);
+  app.click('d1');
+  assert.deepEqual(app.clueSquares, []);
+  app.check(); assert.deepEqual(app.clueSquares, []);
+});
+
+test('多个白棋子时先选棋子；合法但未完成目标的走法不落子', () => {
+  const app = new LearningSession(memory());
+  app.select('castle-intro');
+  assert.equal(app.selected, null);
+  app.click('g1');
+  assert.match(app.feedback, /先点/);
+  app.click('h1');
+  assert.equal(app.selected, 'h1');
+  app.click('h2');
+  assert.equal(app.board.pieceAt('h1').type, 'r');
+  assert.match(app.feedback, /还没有完成/);
+  app.click('e1'); app.click('g1');
+  assert.equal(app.solved, true);
+  assert.equal(app.status, 'completed');
+});
+
+test('兵的线索只标记本题可到达且不会越过目标的格子', () => {
+  const app = new LearningSession(memory());
+  app.select('pawn-forward'); app.hint(); app.hint();
+  assert.deepEqual(app.clueSquares, ['e3', 'e4']);
+  app.click('e3'); app.click('e4');
+  app.check(); app.click('e4');
+  assert.match(app.feedback, /本题/);
+  assert.equal(app.board.pieceAt('e2').type, 'p');
+});
+
+test('三级提示给出可复现的示范', () => {
+  for (const course of lessons) {
+    const app = new LearningSession(memory());
+    app.select(course.id);
+    app.hint(); app.hint(); app.hint();
+    assert.match(app.hintText, /^示范/, course.id);
+    assert.ok(solve(course, createBoard(course, 'practice'), course.practice.goal));
+  }
+});
+
+test('棋步字段损坏时保留掌握记录，直到明确重开才替换原档', () => {
+  const storage = memory();
+  const key = 'chess-kids-lesson-v1';
+  new LearningSession(storage).click('a5');
+  const saved = JSON.parse(storage.getItem(key));
+  const damaged = JSON.stringify({ ...saved, moves: null });
+  storage.setItem(key, damaged);
+
+  const app = new LearningSession(storage);
+  assert.equal(app.status, 'mastered');
+  assert.equal(app.record.recoveryRequired, true);
+  assert.deepEqual(app.record.moves, []);
+  assert.equal(storage.getItem(key), damaged);
+  app.restart();
+  const restored = new LearningSession(storage);
+  assert.deepEqual(restored.progress.checks, [true]);
+  assert.equal(restored.status, 'mastered');
+  assert.equal(restored.record.storageStatus, 'saved');
+});
+
+test('点击升变格先选择棋子，确认后记录选择并支持读档', t => {
+  const setup = { fen: '7k/P7/8/8/8/8/8/7K w - - 0 1', goal: { type: 'promote' } };
+  const course = { ...lessons.at(-1), id: 'promotion-test', practice: setup, check: setup };
+  lessons.push(course);
+  t.after(() => lessons.pop());
+  for (const promotion of ['q', 'r', 'b', 'n']) {
+    const storage = memory();
+    const app = new LearningSession(storage);
+    app.select(course.id);
+    app.click('a7');
+    const choice = app.click('a8');
+    assert.deepEqual(choice?.promotions.sort(), ['b', 'n', 'q', 'r']);
+    assert.equal(app.record.errors, 0);
+    assert.equal(app.record.started, false);
+    assert.deepEqual(app.record.moves, []);
+    app.click('a8', promotion);
+    const restored = new LearningSession(storage);
+    assert.equal(restored.solved, true);
+    assert.equal(restored.board.pieceAt('a8').type, promotion);
+    assert.deepEqual(restored.progress.checks, [true]);
+  }
+});

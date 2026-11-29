@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>小小棋手</title>
+    <link rel="stylesheet" href="src/style.css">
+  </head>
+  <body>
+    <header>
+      <span class="brand">♞ 小小棋手</span>
+      <span id="tagline"></span>
+    </header>
+    <main>
+      <div class="intro">
+        <p class="eyebrow" id="eyebrow"></p>
+        <h1 id="lesson-title"></h1>
+        <p id="intro"></p>
+      </div>
+      <nav class="courses" aria-labelledby="choose-course">
+        <span id="choose-course"></span>
+        <p id="course-summary" aria-live="polite"></p>
+        <button id="recommended" class="secondary" hidden></button>
+        <div id="courses"></div>
+        <ul id="knowledge" class="knowledge"></ul>
+      </nav>
+      <div class="layout">
+        <section class="board-wrap" aria-label="棋盘">
+          <div class="board" id="board"></div>
+          <p class="caption" id="caption"></p>
+        </section>
+        <section class="panel">
+          <span class="tag" id="task-tag"></span>
+          <h2 id="task-heading"></h2>
+          <p id="instruction"></p>
+          <button id="speak-button" class="secondary" hidden></button>
+          <div class="hint">
+            <strong id="how-to"></strong>
+            <p id="how-to-body"></p>
+          </div>
+          <button id="hint-button" class="secondary"></button>
+          <p id="hint-text" aria-live="polite"></p>
+          <button id="check-button" class="secondary" hidden></button>
+          <button id="skip-button" class="secondary" hidden></button>
+          <p id="progress" aria-live="polite"></p>
+          <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+          <button id="next-button" class="primary" hidden></button>
+          <button id="reset" class="primary"></button>
+          <p id="storage" class="storage" role="status"></p>
+        </section>
+      </div>
+    </main>
+    <dialog id="promotion-dialog" aria-labelledby="promotion-title">
+      <h2 id="promotion-title"></h2>
+      <div id="promotion-options"></div>
+      <button id="promotion-cancel" class="secondary"></button>
+    </dialog>
+    <script type="importmap">{ "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }</script>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

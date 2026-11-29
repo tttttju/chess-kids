@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>巫师棋规则课</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+XiaoWei&display=swap">
+<style>
+/* 布局：棋盘如祭坛居左，右侧是一页讲义，底部一条十三课的星轨。单一夜色世界，不随主题切换。 */
+:root{
+  color-scheme:dark;
+  --ink:#07090a; --ink-2:#0f1716; --moss:#1c3a32; --moss-hi:#28524a;
+  --stone:#cdbf9b; --stone-lo:#b3a47e;
+  --gold:#c8a55f; --gold-hi:#f1dca6; --bone:#ece3cc; --dim:#8f8c79; --faint:#5d5c50;
+  --blood:#b23a48; --blood-hi:#ee7480;
+  --f-display:"ZCOOL XiaoWei","Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --f-body:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --f-latin:"Cinzel","Trajan Pro","Times New Roman",serif;
+  --f-ital:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  --spd:1;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(90% 70% at 28% 46%, #17302a 0%, rgba(15,23,22,.6) 45%, transparent 75%),
+    radial-gradient(60% 50% at 88% 8%, rgba(200,165,95,.10), transparent 70%),
+    linear-gradient(180deg,#0b1112,var(--ink));
+  background-color:var(--ink);
+  color:var(--bone); font-family:var(--f-body); font-size:16px; line-height:1.75;
+  overflow-x:hidden;
+}
+#motes,.grain{position:fixed; inset:0; width:100%; height:100%; pointer-events:none}
+.grain{background-image:var(--grain); opacity:.14; mix-blend-mode:overlay}
+.candle{position:fixed; width:46vmax; height:46vmax; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side, rgba(226,170,90,.13), transparent); animation:flicker 5.5s ease-in-out infinite}
+.candle.a{left:-18vmax; top:-20vmax}
+.candle.b{right:-20vmax; bottom:-24vmax; animation-delay:-2.3s}
+@keyframes flicker{0%,100%{opacity:.75}22%{opacity:1}41%{opacity:.82}63%{opacity:.96}80%{opacity:.7}}
+
+.app{position:relative; min-height:100%; display:grid; grid-template-rows:auto 1fr auto; gap:clamp(12px,2.4vh,28px);
+  padding-block:clamp(14px,2.6vh,30px);
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
+  max-width:1280px; margin:0 auto}
+
+/* 页眉 */
+.mast{display:flex; align-items:center; gap:16px; font-family:var(--f-latin); font-size:11px; letter-spacing:.34em; text-transform:uppercase; color:var(--dim)}
+.mast::before,.mast::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(200,165,95,.45))}
+.mast::after{transform:scaleX(-1)}
+.mast i{font-style:normal; color:var(--gold); font-size:8px}
+.mast span{white-space:nowrap}
+.mast .cn{font-family:var(--f-display); letter-spacing:.5em; font-size:14px; color:var(--gold-hi); text-indent:.5em}
+
+/* 舞台 */
+.stage{display:grid; grid-template-columns:auto minmax(280px,400px); justify-content:center; align-items:center; gap:clamp(28px,5vw,76px); min-width:0}
+.boardwrap{width:min(calc(100vh - 215px), 56vw, 720px); min-width:260px; max-width:100%}
+.frame{position:relative; padding:24px; border-radius:3px;
+  background:linear-gradient(145deg,#231b12,#0e0b08 60%,#1a140d);
+  box-shadow:0 0 0 1px rgba(200,165,95,.55), 0 0 0 5px #0c0a07, 0 0 0 6px rgba(200,165,95,.25),
+             0 40px 80px -20px rgba(0,0,0,.9), 0 0 120px -30px rgba(200,165,95,.28)}
+.frame::before{content:""; position:absolute; inset:0; background-image:var(--grain); opacity:.25; mix-blend-mode:overlay; pointer-events:none}
+.coords{position:absolute; display:grid; font-family:var(--f-latin); font-size:10px; color:rgba(200,165,95,.75); place-items:center; pointer-events:none}
+.coords.files{left:24px; right:24px; bottom:0; height:24px; grid-template-columns:repeat(8,1fr)}
+.coords.ranks{top:24px; bottom:24px; left:0; width:24px; grid-template-rows:repeat(8,1fr)}
+.board{position:relative; aspect-ratio:1; max-width:100%; container-type:inline-size; overflow:hidden;
+  background:repeating-conic-gradient(var(--moss) 0 25%, var(--stone) 0 50%) 0 0/25% 25%;
+  box-shadow:0 0 0 1px rgba(241,220,166,.6), inset 0 0 60px rgba(0,0,0,.45)}
+.board::after{content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(120% 120% at 30% 20%, rgba(255,236,190,.14), transparent 55%), var(--grain); mix-blend-mode:soft-light; opacity:.9}
+.board.jolt{animation:jolt .28s}
+@keyframes jolt{25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1.5px,1.5px)}75%{transform:translate(1px,1px)}}
+.layer{position:absolute; inset:0; pointer-events:none}
+#paths,#fx{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+
+/* 标记 */
+.mark{position:absolute; width:12.5%; height:12.5%; animation:markIn .4s both; animation-delay:var(--d,0ms)}
+@keyframes markIn{from{opacity:0; transform:scale(.6)}}
+.mark.dot::after{content:""; position:absolute; inset:39%; background:var(--gold-hi); transform:rotate(45deg); box-shadow:0 0 10px 1px var(--gold), 0 0 0 1px rgba(60,40,10,.5)}
+.mark.cap{box-shadow:inset 0 0 0 2px var(--gold-hi), inset 0 0 22px rgba(241,220,166,.65); animation:markIn .4s both, throb 1.1s ease-in-out infinite}
+@keyframes throb{50%{box-shadow:inset 0 0 0 2px var(--gold-hi), inset 0 0 8px rgba(241,220,166,.4)}}
+.mark.from{background:rgba(241,220,166,.2); box-shadow:inset 0 0 0 2px rgba(241,220,166,.75)}
+.mark.tint{background:rgba(241,220,166,.38); box-shadow:inset 0 0 0 1px rgba(255,243,207,.8), inset 0 0 16px rgba(241,220,166,.6)}
+.mark.danger{background:rgba(178,58,72,.5); box-shadow:inset 0 0 0 1px rgba(238,116,128,.7), inset 0 0 18px rgba(120,10,25,.6)}
+.mark.block::before,.mark.block::after{content:""; position:absolute; left:22%; right:22%; top:calc(50% - 1.5px); height:3px; border-radius:2px; background:var(--blood-hi); box-shadow:0 0 8px var(--blood), 0 0 0 1px rgba(40,0,5,.6); transform:rotate(45deg)}
+.mark.block::after{transform:rotate(-45deg)}
+#paths polyline{fill:none; stroke:var(--gold-hi); stroke-width:.07; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:draw .7s ease-out forwards; filter:drop-shadow(0 0 .08px var(--gold))}
+#paths circle{fill:var(--gold-hi); opacity:0; animation:fadeIn .3s .6s forwards}
+#paths .red polyline{stroke:var(--blood-hi)} #paths .red circle{fill:var(--blood-hi)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadeIn{to{opacity:1}}
+
+/* 棋子 */
+.pc{position:absolute; left:0; top:0; width:12.5%; height:12.5%; transition:transform calc(700ms / var(--spd)) cubic-bezier(.55,.05,.2,1)}
+.pc svg{display:block; width:100%; height:100%; overflow:visible; stroke-width:.95; stroke-linejoin:round; filter:drop-shadow(0 2.5px 2px rgba(0,0,0,.6)); transition:transform .8s, filter .8s}
+.pc.w{--eye:#6d5830} .pc.w svg{fill:url(#g-ivory); stroke:#5b4a28}
+.pc.b{--eye:#d7b672} .pc.b svg{fill:url(#g-onyx); stroke:#c3a160}
+.pc.moving{z-index:5}
+.pc.in svg{animation:arrive .65s both; animation-delay:var(--d,0ms)}
+@keyframes arrive{from{opacity:0; transform:translateY(-38%) scale(.7); filter:blur(3px) brightness(2.2)}}
+.pc.out svg{animation:vanish .3s both}
+@keyframes vanish{to{opacity:0; transform:scale(.7)}}
+.pc.hop svg{animation:hop calc(700ms / var(--spd)) ease-in-out}
+@keyframes hop{50%{transform:translateY(-22%) scale(1.28); filter:drop-shadow(0 12px 6px rgba(0,0,0,.5))}}
+.pc.shatter svg{animation:crack .26s both}
+@keyframes crack{40%{transform:scale(1.15); filter:brightness(3)}100%{transform:scale(.5); opacity:0}}
+.pc.flash svg{animation:flash .8s both; animation-delay:var(--d,0ms)}
+@keyframes flash{35%{transform:translateY(-10%) scale(1.14); filter:drop-shadow(0 0 7px var(--gold-hi)) brightness(1.3)}}
+.pc.check svg{animation:alarm .9s ease-in-out infinite}
+@keyframes alarm{50%{filter:drop-shadow(0 0 9px var(--blood-hi)) drop-shadow(0 0 3px var(--blood-hi))}}
+.pc.deny svg{animation:shake .5s}
+@keyframes shake{20%,60%{transform:translateX(-9%)}40%,80%{transform:translateX(9%)}}
+.pc.fallen svg{transform:rotate(84deg) translate(6%,4%); filter:grayscale(.7) brightness(.55) drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+
+#note{position:absolute; left:50%; top:3.2%; transform:translate(-50%,-6px); width:max-content; max-width:92%; text-align:center;
+  padding:.35em 1.1em; font-size:clamp(12px,2.6cqw,16px); line-height:1.5; color:var(--gold-hi); letter-spacing:.08em;
+  background:rgba(7,9,10,.88); border:1px solid rgba(200,165,95,.55); border-radius:2px; opacity:0; transition:opacity .4s, transform .4s; pointer-events:none}
+#note.show{opacity:1; transform:translate(-50%,0)}
+#stamp{position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:1.2cqw; text-align:center; pointer-events:none; opacity:0; transition:opacity .7s;
+  background:radial-gradient(closest-side, rgba(5,7,8,.9), rgba(5,7,8,.55) 62%, transparent)}
+#stamp.show{opacity:1}
+#stamp b{font:400 16cqw/1.1 var(--f-display); letter-spacing:.18em; text-indent:.18em; transform:scale(1.25); transition:transform 1.1s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,#fff3cf,var(--gold) 60%,#8a6a2f); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 18px rgba(200,165,95,.45))}
+#stamp.show b{transform:none}
+#stamp span{font:400 2.6cqw var(--f-latin); letter-spacing:.5em; text-indent:.5em; color:var(--gold); display:flex; align-items:center; gap:1.6cqw}
+#stamp span::before,#stamp span::after{content:""; width:9cqw; height:1px; background:linear-gradient(90deg,transparent,var(--gold))}
+#stamp span::after{transform:scaleX(-1)}
+
+/* 讲义 */
+.panel{min-width:0; display:flex; flex-direction:column; gap:14px}
+.panel.swap > *{animation:rise .7s both}
+.panel.swap > :nth-child(2){animation-delay:.06s}.panel.swap > :nth-child(3){animation-delay:.12s}.panel.swap > :nth-child(4){animation-delay:.2s}
+@keyframes rise{from{opacity:.25; transform:translateY(10px)}}
+.eyebrow{margin:0; font-family:var(--f-latin); font-size:12px; letter-spacing:.32em; color:var(--gold); display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.eyebrow b{font-weight:400; font-family:var(--f-body); letter-spacing:.3em; color:var(--dim)}
+.eyebrow b em{font-style:normal; font-family:var(--f-latin); color:var(--gold-hi)}
+h1{margin:0; font:400 clamp(44px,4.6vw,64px)/1.12 var(--f-display); letter-spacing:.08em; text-wrap:balance;
+  background:linear-gradient(180deg,#fff6da 10%,var(--gold) 70%,#9a7838); -webkit-background-clip:text; background-clip:text; color:transparent}
+h1.long{font-size:clamp(36px,4.2vw,56px)}
+.motto{margin:0; color:var(--dim); font-size:15px; letter-spacing:.14em; padding-bottom:16px; border-bottom:1px solid rgba(200,165,95,.22); position:relative}
+.motto::after{content:""; position:absolute; left:0; bottom:-3.5px; width:6px; height:6px; background:var(--gold); transform:rotate(45deg)}
+.points{list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:14px}
+.points li{position:relative; padding-left:24px; color:var(--faint); font-size:15.5px; line-height:1.85; transition:color .6s; text-align:justify}
+.points li::before{content:""; position:absolute; left:3px; top:.72em; width:7px; height:7px; border:1px solid currentColor; transform:rotate(45deg); transition:background .6s, box-shadow .6s}
+.points li.done{color:var(--dim)}
+.points li.on{color:var(--bone)}
+.points li.on::before{background:var(--gold-hi); border-color:var(--gold-hi); box-shadow:0 0 10px var(--gold)}
+
+/* 控制 */
+.controls{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:clamp(16px,3vw,36px)}
+.btns{display:flex; align-items:center; gap:8px}
+button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; padding:0}
+button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
+.btn{width:38px; height:38px; display:grid; place-items:center; border-radius:50%; color:var(--gold); border:1px solid rgba(200,165,95,.3); transition:color .2s, border-color .2s, background .2s}
+.btn:hover{color:var(--gold-hi); border-color:var(--gold-hi); background:rgba(200,165,95,.08)}
+.btn svg{width:14px; height:14px; fill:currentColor}
+.btn.main{width:50px; height:50px; border-color:var(--gold); box-shadow:0 0 24px -6px var(--gold), inset 0 0 12px rgba(200,165,95,.15)}
+.btn.main svg{width:17px; height:17px}
+.btn.speed{width:auto; padding:0 13px; border-radius:19px; font-family:var(--f-ital); font-size:16px; letter-spacing:.04em; font-variant-numeric:tabular-nums lining-nums; min-width:58px}
+.timeline{position:relative; display:flex; min-width:0}
+.timeline::before,.timeline .fill{content:""; position:absolute; top:13px; left:calc(100% / 26); height:1px}
+.timeline::before{right:calc(100% / 26); background:rgba(200,165,95,.22)}
+.timeline .fill{width:calc((100% - 100% / 13) * var(--p,0)); background:linear-gradient(90deg,var(--gold),var(--gold-hi)); box-shadow:0 0 8px var(--gold); transition:width .6s}
+.tick{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:7px; padding:8px 0 2px; position:relative; font-family:var(--f-latin); font-size:10px; letter-spacing:.06em; color:var(--faint); transition:color .3s}
+.tick::before{content:""; width:9px; height:9px; transform:rotate(45deg); background:var(--ink); border:1px solid rgba(200,165,95,.45); transition:all .3s}
+.tick.past{color:var(--dim)} .tick.past::before{background:var(--gold); border-color:var(--gold)}
+.tick:hover{color:var(--gold-hi)} .tick:hover::before{border-color:var(--gold-hi)}
+.tick[aria-current="true"]{color:var(--gold-hi)}
+.tick[aria-current="true"]::before{background:var(--gold-hi); border-color:var(--gold-hi); box-shadow:0 0 0 4px rgba(200,165,95,.18), 0 0 14px var(--gold); transform:rotate(45deg) scale(1.25)}
+
+@media (max-width:860px){
+  .stage{grid-template-columns:minmax(0,1fr); gap:20px; align-items:start}
+  .boardwrap{width:min(100%, 520px, calc(100vh - 300px)); margin:0 auto}
+  .frame{padding:16px} .coords.files{left:16px; right:16px; height:16px} .coords.ranks{top:16px; bottom:16px; width:16px} .coords{font-size:8px}
+  .panel{gap:8px; max-width:520px; width:100%; margin:0 auto}
+  h1,h1.long{font-size:34px}
+  .motto{font-size:13px; padding-bottom:12px}
+  .points li:not(.on){display:none}
+  .points li{font-size:15px; min-height:5.6em}
+  .controls{grid-template-columns:minmax(0,1fr); justify-items:center; gap:10px}
+  .timeline{width:100%} .tick{font-size:8px; letter-spacing:0}
+  .mast .side{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .candle,.pc.in svg,.pc.hop svg,.pc.flash svg,.panel.swap > *{animation:none}
+  #motes{display:none}
+}
+</style>
+</head>
+<body style="margin:0">
+
+<canvas id="motes" aria-hidden="true"></canvas>
+<div class="candle a" aria-hidden="true"></div><div class="candle b" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e9dcba"/><stop offset="1" stop-color="#b9a676"/></linearGradient>
+    <linearGradient id="g-onyx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b5f59"/><stop offset=".45" stop-color="#1a2422"/><stop offset="1" stop-color="#050707"/></linearGradient>
+    <g id="base"><path d="M15 32h15l1.5 3.6h-18z"/><path d="M10.5 39.5v-2.5q0-1.4 1.4-1.4h21.2q1.4 0 1.4 1.4v2.5z"/></g>
+    <symbol id="pc-P" viewBox="0 0 45 45"><path d="M19.3 21.5C19 26 17 28.5 15.5 32h14c-1.5-3.5-3.5-6-3.8-10.5z"/><path d="M16.5 20.4q6-2.2 12 0v2.1q-6-1.6-12 0z"/><circle cx="22.5" cy="13.6" r="5.2"/><use href="#base"/></symbol>
+    <symbol id="pc-R" viewBox="0 0 45 45"><path d="M15.5 32l1.3-13.5h11.4L29.5 32z"/><path d="M12.5 18.5v-9h4.2v3h3.4v-3h4.8v3h3.4v-3h4.2v9z"/><use href="#base"/></symbol>
+    <symbol id="pc-B" viewBox="0 0 45 45"><path d="M17 32c1.8-2 2.6-3.6 2.8-5.5h5.4c.2 1.9 1 3.5 2.8 5.5z"/><path d="M22.5 8.2c4.6 3.6 6.8 7.4 6.8 10.9 0 3.3-2.6 6.1-6.8 6.1s-6.8-2.8-6.8-6.1c0-3.5 2.2-7.3 6.8-10.9z"/><path d="M16 25h13v2.4H16z"/><circle cx="22.5" cy="6.6" r="1.9"/><path d="M24.3 12.8l-3.6 5.4" fill="none" stroke="var(--eye)" stroke-width="1.3" stroke-linecap="round"/><use href="#base"/></symbol>
+    <symbol id="pc-N" viewBox="0 0 45 45"><path d="M15 32c.2-6.5 4-9.500 5-13.6-2.400 1.600-4.600 3.600-7.200 3.400-2.200-.2-2.900-2.300-1.800-4.100l6-7.400.9-4.300 3.300 2.700c7 .6 11.300 6.300 11.300 14.300 0 3.600-.9 6.600-1.500 9z"/><path d="M22.400 11.800c3.800 1.700 6.200 5.700 6.300 11.200" fill="none" stroke="var(--eye)" stroke-width=".9" stroke-linecap="round" opacity=".65"/><circle cx="17.5" cy="13.700" r="1.100" fill="var(--eye)" stroke="none"/><use href="#base"/></symbol>
+    <symbol id="pc-Q" viewBox="0 0 45 45"><path d="M11.500 14 16 28h13l4.500-14-5 7-.5-10-3.500 9-2-10-2 10-3.500-9-.5 10z"/><path d="M16 28h13l1 4H15z"/><circle cx="11.500" cy="12.600" r="1.800"/><circle cx="17" cy="9.600" r="1.800"/><circle cx="22.500" cy="8.600" r="1.800"/><circle cx="28" cy="9.600" r="1.800"/><circle cx="33.500" cy="12.600" r="1.800"/><use href="#base"/></symbol>
+    <symbol id="pc-K" viewBox="0 0 45 45"><path d="M21.400 3.500h2.200v2.800h2.800v2.200h-2.800v8h-2.200v-8h-2.800V6.300h2.800z"/><path d="M22.500 16.500c3.200-3.600 9.500-2.600 9.500 2.200 0 3.600-2.600 6.200-3 9.300H16c-.4-3.100-3-5.700-3-9.300 0-4.800 6.300-5.800 9.500-2.200z"/><path d="M22.500 17.500V27" fill="none" stroke="var(--eye)" stroke-width=".9" stroke-linecap="round" opacity=".65"/><path d="M16 28h13l1 4H15z"/><use href="#base"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="mast"><span class="side">Ludus Scaccorum</span><i>◆</i><span class="cn">巫师棋规则课</span><i>◆</i><span class="side">Lectiones XIII</span></header>
+
+  <main class="stage">
+    <section class="boardwrap" aria-label="演示棋盘">
+      <div class="frame">
+        <div class="coords ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+        <div class="coords files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+        <div class="board" id="board">
+          <div class="layer" id="marks"></div>
+          <svg id="paths" viewBox="0 0 8 8" aria-hidden="true"></svg>
+          <div class="layer" id="pieces"></div>
+          <div class="layer" id="marksTop"></div>
+          <canvas id="fx" aria-hidden="true"></canvas>
+          <div id="note" role="status"></div>
+          <div id="stamp"><b></b><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel" aria-live="polite">
+      <p class="eyebrow"><span id="latin"></span><b>第 <em id="num"></em> 课</b></p>
+      <h1 id="title"></h1>
+      <p class="motto" id="motto"></p>
+      <ol class="points" id="points"></ol>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <div class="btns">
+      <button class="btn" id="prev" aria-label="上一课" title="上一课 ←"><svg viewBox="0 0 16 16"><path d="M11 2 4 8l7 6z"/></svg></button>
+      <button class="btn main" id="play" aria-label="暂停" title="播放 / 暂停（空格）"><svg viewBox="0 0 16 16"><path id="playIcon" d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/></svg></button>
+      <button class="btn" id="next" aria-label="下一课" title="下一课 →"><svg viewBox="0 0 16 16"><path d="m5 2 7 6-7 6z"/></svg></button>
+      <button class="btn speed" id="speed" aria-label="播放速度" title="播放速度">1×</button>
+    </div>
+    <nav class="timeline" id="timeline" aria-label="课程目录"><span class="fill"></span></nav>
+  </footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const F = 'abcdefgh';
+const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII'];
+const xy = sq => [F.indexOf(sq[0]), 8 - +sq[1]];
+const sqOf = (x, y) => F[x] + (8 - y);
+const list = v => Array.isArray(v) ? v : v.trim().split(/\s+/);
+const START = (() => { const b = 'RNBQKBNR', o = []; for (let i = 0; i < 8; i++) o.push('w' + b[i] + F[i] + 1, 'wP' + F[i] + 2, 'bP' + F[i] + 7, 'b' + b[i] + F[i] + 8); return o.join(' '); })();
+
+/* ───────── 课程文案与演示脚本（所有学习者可见文字集中于此） ───────── */
+const CH = [
+{ title:'棋盘与军阵', latin:'Tabula', motto:'六十四格，三十二子',
+  points:[
+    '棋盘八横八纵，共六十四格，深浅相间。摆盘时，每位棋手右手边的角格必须是浅色。',
+    '双方各有十六个子：一王、一后、两车、两象、两马、八兵。',
+    '后站在与自己同色的格子上：白后占浅格，黑后占深格。',
+    '白方先走，此后双方轮流，每次只走一步。'],
+  async run(s){
+    await s.setup(START); s.say(0); await s.wait(1200);
+    s.mark('h1 a8','tint'); await s.wait(4600);
+    s.clear(); s.say(1); await s.wait(600);
+    for (const t of 'KQRBNP') { s.pulse(s.find(t)); await s.wait(760); }
+    await s.wait(900);
+    s.say(2); s.mark('d1 d8','from'); s.pulse(['d1','d8']); await s.wait(4200);
+    s.clear(); s.say(3); await s.wait(900);
+    await s.move('e2','e4'); await s.move('e7','e5'); await s.wait(2200);
+  }},
+{ title:'兵', latin:'Pedes', motto:'最小的子，只进不退',
+  points:[
+    '兵只能向正前方走，每次一格，永远不能后退。',
+    '还停在起始位置的兵，第一步可以选择一次走两格。',
+    '兵吃子的方向和走法不同：只吃斜前方一格的子。正前方的子它吃不了，只会被挡住。'],
+  async run(s){
+    await s.setup('wPg2 wPd2'); s.say(0);
+    s.mark('g2','from'); s.mark('g3','dot'); await s.wait(1900);
+    s.clear(); await s.move('g2','g3'); s.mark('g3','from'); s.mark('g4','dot'); await s.wait(1100);
+    s.clear(); await s.move('g3','g4'); await s.wait(1000);
+    s.say(1); s.mark('d2','from'); s.mark('d3 d4','dot',160); await s.wait(3000);
+    s.clear(); await s.move('d2','d4'); await s.wait(1300);
+    s.say(2); await s.add('bPd5 bNe5');
+    s.mark('d4','from'); s.mark('d5','block'); await s.wait(1500);
+    s.mark('e5','cap'); s.path('d4 e5'); await s.wait(3600);
+    s.clear(); await s.move('d4','e5'); await s.wait(2400);
+  }},
+{ title:'车', latin:'Turris', motto:'直来直去的石塔',
+  points:[
+    '车沿横线和竖线走，想走几格就走几格。',
+    '它不能越过任何棋子。路上遇到对方的子，可以吃掉它并停在那一格；遇到己方的子，只能停在它前面。'],
+  async run(s){
+    await s.setup('wRd4'); s.say(0); s.reach('d4'); await s.wait(3000);
+    s.clear(); await s.move('d4','d8'); s.reach('d8'); await s.wait(1300);
+    s.clear(); await s.move('d8','h8'); await s.wait(700);
+    s.say(1); await s.add('bBh3 wPc8'); s.reach('h8'); s.mark('c8','block'); await s.wait(5200);
+    s.clear(); await s.move('h8','h3'); await s.wait(2400);
+  }},
+{ title:'象', latin:'Episcopus', motto:'一生只走一种颜色',
+  points:[
+    '象只走斜线，格数不限，同样不能越过别的棋子。',
+    '因为只走斜线，每只象永远留在同一种颜色的格子上。开局时你有一只深格象、一只浅格象。'],
+  async run(s){
+    await s.setup('wBc1 wBf1'); s.say(0); s.reach('c1'); await s.wait(2800);
+    s.clear(); await s.move('c1','g5'); s.reach('g5'); await s.wait(1400);
+    s.clear(); await s.move('g5','d8'); await s.wait(800);
+    s.say(1); s.mark(s.colorSquares(0),'tint'); s.pulse(['d8']); await s.wait(3200);
+    s.clear(); s.mark(s.colorSquares(1),'tint'); s.pulse(['f1']); await s.wait(2600);
+    s.clear(); await s.add('bRc4'); s.reach('f1'); await s.wait(1800);
+    s.clear(); await s.move('f1','c4'); await s.wait(2200);
+  }},
+{ title:'马', latin:'Eques', motto:'唯一会跳的子',
+  points:[
+    '马走「日」字：先直走两格，再横拐一格，落点像字母 L 的另一端。',
+    '它是唯一能跳过其他棋子的子，中间隔着谁都不要紧。',
+    '每跳一步，马脚下格子的颜色一定会变。'],
+  async run(s){
+    await s.setup('wNd4'); s.say(0); s.mark('d4','from'); s.path('d4 d6 e6'); await s.wait(1700);
+    s.reach('d4'); await s.wait(3000);
+    s.clear(); await s.move('d4','e6'); await s.wait(1200);
+    s.say(1); await s.setup('wNg1 wRh1 wBf1 wKe1 wPe2 wPf2 wPg2 wPh2');
+    s.reach('g1'); s.path('g1 g3 f3'); await s.wait(3200);
+    s.clear(); await s.move('g1','f3'); await s.wait(1400);
+    s.say(2); s.mark('f3','tint'); await s.wait(1500);
+    s.clear(); await s.move('f3','e5'); s.mark('e5','tint'); await s.wait(1500);
+    s.clear(); await s.move('e5','g6'); s.mark('g6','tint'); await s.wait(2000);
+  }},
+{ title:'后', latin:'Regina', motto:'棋盘上最强的力量',
+  points:[
+    '后把车和象的走法合在一起：横、竖、斜八个方向，格数不限。',
+    '她是最强的子，但仍然不能越子，也不能像马那样跳。'],
+  async run(s){
+    await s.setup('wQd4'); s.say(0); await s.wait(500); s.reach('d4'); await s.wait(3800);
+    s.clear(); await s.move('d4','h8'); await s.wait(300); await s.move('h8','h3'); await s.wait(600);
+    s.say(1); await s.add('bRe6 wPf3 bNg4'); s.reach('h3'); s.mark('f3','block'); await s.wait(4600);
+    s.clear(); await s.move('h3','g4'); await s.wait(2400);
+  }},
+{ title:'王', latin:'Rex', motto:'走得最慢，却最要紧',
+  points:[
+    '王可以朝任意方向走，但每次只走一格。',
+    '王不能走进被对方攻击的格子。图中黑车控制着整条横线，红色的三格王不能去。',
+    '谁的王被将死，谁就输掉这盘棋。所以每一步都要先想王的安全。'],
+  async run(s){
+    await s.setup('wKe4'); s.say(0); s.reach('e4'); await s.wait(2800);
+    s.clear(); await s.move('e4','e5'); await s.wait(700);
+    s.say(1); await s.add('bRa6'); s.path('a6 h6','red'); await s.wait(900);
+    s.mark('d6 e6 f6','danger',90); s.mark('d5 f5 d4 e4 f4','dot',60); s.mark('e5','from'); await s.wait(5200);
+    s.clear(); await s.move('e5','d4'); await s.wait(900);
+    s.say(2); s.pulse(['d4']); await s.wait(4200);
+  }},
+{ title:'王车易位', latin:'Arx', motto:'一步棋，动两个子', long:true,
+  points:[
+    '易位时，王朝车的方向走两格，车越过王，落在王的另一侧。往王翼是短易位，往后翼是长易位。',
+    '条件：王和那只车都还没走过，两者之间没有任何棋子。',
+    '王正被将军时不能易位；王经过和到达的格子，也不能受对方攻击。'],
+  async run(s){
+    const home = 'wKe1 wRa1 wRh1 wPa2 wPb2 wPc2 wPf2 wPg2 wPh2 bKe8';
+    await s.setup(home); s.say(0); s.mark('e1 h1','from'); s.path('e1 g1'); await s.wait(2600);
+    s.clear(); s.note('短易位'); await s.both(['e1','g1'],['h1','f1']); await s.wait(2000);
+    await s.setup(home); s.mark('e1 a1','from'); s.path('e1 c1'); await s.wait(1500);
+    s.clear(); s.note('长易位'); await s.both(['e1','c1'],['a1','d1']); await s.wait(2000);
+    await s.setup(home); s.say(1); s.mark('f1 g1','dot',120); s.mark('b1 c1 d1','dot',120); s.pulse(['e1','a1','h1']); await s.wait(4600);
+    s.say(2); await s.setup('wKe1 wRa1 wRh1 wPa2 wPb2 wPc2 wPg2 wPh2 bKe8 bRf8');
+    s.path('f8 f1','red'); await s.wait(900); s.mark('f1','danger'); s.note('王要经过 f1，这一格被黑车攻击'); await s.wait(2400);
+    s.flag('e1','deny'); await s.wait(3200);
+  }},
+{ title:'吃过路兵', latin:'In Transitu', motto:'只有一步的机会', long:true,
+  points:[
+    '对方的兵从起始位置一次走两格，正好停在你的兵旁边。',
+    '这时你可以把它当成只走了一格来吃：你的兵斜进到它身后的空格，那只兵被拿掉。',
+    '这个机会只在紧接着的下一步有效，错过就不能再吃。'],
+  async run(s){
+    await s.setup('wPe5 bPd7 wKg1 bKg8'); s.say(0); s.mark('d7','from'); s.mark('d6 d5','dot',160); await s.wait(2600);
+    s.clear(); await s.move('d7','d5'); s.mark('d5 e5','from'); await s.wait(2000);
+    s.clear(); s.say(1); s.mark('d6','tint'); s.mark('d5','cap'); s.path('e5 d6'); await s.wait(4400);
+    s.clear(); await s.move('e5','d6',{capture:'d5'}); await s.wait(1500);
+    s.say(2); s.note('只能在对方走完两格后的下一步吃'); await s.wait(4200);
+  }},
+{ title:'升变', latin:'Promotio', motto:'走到尽头的兵会变身',
+  points:[
+    '兵走到对方的底线，必须立刻变成后、车、象或马，由棋手自己选。',
+    '绝大多数时候选后，因为她最强。偶尔选马或别的子，是为了一步特别的好棋。',
+    '升变不看原来有几个子，棋盘上可以同时有两个甚至更多的后。'],
+  async run(s){
+    await s.setup('wPe7 wKg2 bKb3'); s.say(0); s.mark('e7','from'); s.mark('e8','dot'); await s.wait(2600);
+    s.clear(); await s.move('e7','e8'); await s.wait(300);
+    for (const [t, n] of [['N','马'],['B','象'],['R','车'],['Q','后']]) { s.morph('e8', t); s.note('升变为' + n); await s.wait(t === 'Q' ? 600 : 1100); }
+    s.say(1); s.sparkle('e8'); await s.wait(1200); s.reach('e8'); await s.wait(3800);
+    s.clear(); s.say(2); await s.add('wPa7'); await s.move('a7','a8'); s.morph('a8','Q'); s.sparkle('a8'); await s.wait(3600);
+  }},
+{ title:'将军与将死', latin:'Scaccus Mattus', motto:'棋局在这里结束', long:true,
+  points:[
+    '王受到攻击，叫「将军」。被将军的一方必须马上化解，不能置之不理。',
+    '化解只有三种办法：把王走开，用别的子挡住攻击路线，或者吃掉进攻的子。',
+    '三种办法都行不通，就是「将死」，棋局结束。'],
+  async run(s){
+    await s.setup('wKg1 wRa1 wPf2 wPg2 wPh2 bKe8 bNg8 bBb4'); s.say(0); await s.wait(700);
+    await s.move('a1','e1'); s.flag('e8','check'); s.path('e1 e8','red'); s.note('将军'); await s.wait(3600);
+    s.clear(); s.say(1); s.note('一、把王走开'); s.mark('d8 d7 f8 f7','dot',90); await s.wait(2600);
+    s.clear(); s.note('二、挡住攻击路线'); s.path('g8 g7 e7'); s.mark('e7','tint'); await s.wait(2600);
+    s.clear(); s.note('三、吃掉进攻的子'); s.path('b4 e1'); s.mark('e1','cap'); await s.wait(2400);
+    s.clear(); await s.move('b4','e1'); s.flag('e8','check',false); await s.wait(1600);
+    s.say(2); await s.setup('bKg8 bPf7 bPg7 bPh7 wRd1 wKg1 wPf2 wPg2 wPh2'); await s.wait(500);
+    await s.move('d1','d8'); s.flag('g8','check'); s.path('d8 g8','red'); await s.wait(1100);
+    s.mark('f8 h8','danger',120); s.mark('f7 g7 h7','block',90); s.note('走不开，挡不住，也吃不掉'); await s.wait(3600);
+    s.flag('g8','check',false); s.flag('g8','fallen'); await s.wait(900);
+    s.stamp('将死','Scaccus Mattus'); await s.wait(3400);
+  }},
+{ title:'和棋', latin:'Pax', motto:'没有赢家的结局',
+  points:[
+    '逼和：轮到一方走棋，他的王没有被将军，却没有任何合乎规则的走法，这盘棋判和。',
+    '子力不足：双方剩下的子都无法将死对方，比如只剩两只王。',
+    '同一局面出现三次、连续五十回合没有吃子也没有走兵，或者双方同意，也都是和棋。'],
+  async run(s){
+    await s.setup('bKa8 wQc2 wKe5'); s.say(0); await s.wait(1200);
+    await s.move('c2','c7'); s.note('轮到黑方走'); await s.wait(1300);
+    s.mark('a7 b7 b8','danger',140); await s.wait(1500); s.note('黑王没有被将军，却无路可走'); await s.wait(3400);
+    s.stamp('逼和','Pax'); await s.wait(3000);
+    s.say(1); await s.setup('wKe4 bKe6'); s.pulse(['e4','e6']); await s.wait(4200);
+    s.say(2); s.stamp('和棋','Pax'); await s.wait(5200);
+  }},
+{ title:'一局棋', latin:'Ludus', motto:'把所有规则串起来',
+  points:[
+    '规则就这么多。看一盘只下了四个回合的棋。',
+    '白方的后与象同时瞄准 f7，那是黑王身旁最薄弱的一格。黑方没有看出威胁。',
+    '后吃 f7，将死。记住：保护好你的王，每走一步前，先看对手想做什么。'],
+  async run(s){
+    await s.setup(START, 26); s.say(0); await s.wait(1200);
+    await s.move('e2','e4'); await s.move('e7','e5');
+    await s.move('d1','h5'); await s.move('b8','c6');
+    s.say(1); await s.move('f1','c4'); s.path('h5 f7','red'); s.path('c4 f7','red'); s.mark('f7','danger'); await s.wait(3800);
+    s.clear(); await s.move('g8','f6'); await s.wait(900);
+    s.say(2); await s.move('h5','f7'); s.flag('e8','check'); s.path('c4 f7'); s.mark('d8 f8 d7','block',90); s.mark('e7','danger'); await s.wait(3000);
+    s.flag('e8','check',false); s.flag('e8','fallen'); await s.wait(800);
+    s.stamp('将死','Finis'); await s.wait(5000);
+  }},
+];
+
+/* ───────── 舞台 ───────── */
+const board = $('#board'), elPieces = $('#pieces'), elMarks = $('#marks'), elTop = $('#marksTop'), elPaths = $('#paths'), elNote = $('#note'), elStamp = $('#stamp');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOVE = 700, CANCEL = Symbol('cancel');
+const pieces = new Map();
+let gen = 0, idx = 0, playing = !reduced, ended = false, speed = 1;
+
+const pos = (el, sq) => { const [x, y] = xy(sq); el.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
+function sleep(ms){
+  const g = gen;
+  return new Promise((res, rej) => {
+    let left = ms, last = performance.now();
+    const tick = now => {
+      if (g !== gen) return rej(CANCEL);
+      const dt = Math.min(now - last, 100); last = now;
+      if (playing) left -= dt * speed;
+      left <= 0 ? res() : requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+function place(sq, c, t, delay = -1){
+  const el = document.createElement('div');
+  el.className = `pc ${c}`;
+  el.innerHTML = `<svg viewBox="0 0 45 45"><use href="#pc-${t}"/></svg>`;
+  pos(el, sq);
+  if (delay >= 0) { el.classList.add('in'); el.style.setProperty('--d', delay + 'ms'); setTimeout(() => el.classList.remove('in'), delay + 750); }
+  elPieces.appendChild(el);
+  pieces.set(sq, { el, c, t });
+}
+function drop(sq){ const p = pieces.get(sq); if (!p) return; pieces.delete(sq); p.el.classList.add('out'); setTimeout(() => p.el.remove(), 320); }
+const parse = str => new Map(list(str).map(k => [k.slice(2), { c: k[0], t: k[1] }]));
+function reachOf(sq){
+  const p = pieces.get(sq), [x, y] = xy(sq), out = [];
+  const ray = (dx, dy, max) => { for (let i = 1; i <= max; i++) { const nx = x + dx * i, ny = y + dy * i; if (nx < 0 || nx > 7 || ny < 0 || ny > 7) break; const s2 = sqOf(nx, ny), q = pieces.get(s2); if (q) { if (q.c !== p.c) out.push({ sq: s2, kind: 'cap', d: i }); break; } out.push({ sq: s2, kind: 'dot', d: i }); } };
+  const R = [[1,0],[-1,0],[0,1],[0,-1]], B = [[1,1],[1,-1],[-1,1],[-1,-1]];
+  if (p.t === 'R' || p.t === 'Q') R.forEach(d => ray(...d, 7));
+  if (p.t === 'B' || p.t === 'Q') B.forEach(d => ray(...d, 7));
+  if (p.t === 'K') [...R, ...B].forEach(d => ray(...d, 1));
+  if (p.t === 'N') [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]].forEach(d => ray(...d, 1));
+  return out;
+}
+function addMark(sq, kind, delay = 0){
+  const [x, y] = xy(sq), m = document.createElement('div');
+  m.className = 'mark ' + kind; m.style.left = x * 12.5 + '%'; m.style.top = y * 12.5 + '%'; m.style.setProperty('--d', delay + 'ms');
+  (kind === 'block' ? elTop : elMarks).appendChild(m);
+}
+
+const s = {
+  wait: sleep,
+  say(i){ [...$('#points').children].forEach((li, k) => { li.className = k === i ? 'on' : k < i ? 'done' : ''; }); setProgress(i / CH[idx].points.length); },
+  clear(){ elMarks.replaceChildren(); elTop.replaceChildren(); elPaths.replaceChildren(); elNote.classList.remove('show'); elStamp.classList.remove('show'); },
+  async setup(str, stagger = 40){
+    s.clear();
+    const want = parse(str);
+    for (const [sq, p] of [...pieces]) { const w = want.get(sq); if (!w || w.c !== p.c || w.t !== p.t) drop(sq); else p.el.className = `pc ${p.c}`; }
+    let n = 0;
+    for (const [sq, w] of want) if (!pieces.has(sq)) place(sq, w.c, w.t, n++ * stagger);
+    await sleep(n ? 650 + n * stagger : 100);
+  },
+  async add(str){ let n = 0; for (const [sq, w] of parse(str)) place(sq, w.c, w.t, n++ * 140); await sleep(600 + n * 140); },
+  find: t => [...pieces].filter(([, p]) => p.t === t).map(([sq]) => sq),
+  colorSquares(parity){ const o = []; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if ((x + y) % 2 === parity) o.push(sqOf(x, y)); return o; },
+  mark(sqs, kind, stagger = 0){ list(sqs).forEach((sq, i) => addMark(sq, kind, i * stagger)); },
+  reach(sq){ addMark(sq, 'from'); reachOf(sq).forEach(r => addMark(r.sq, r.kind, r.d * 70)); },
+  path(sqs, kind = ''){
+    const pts = list(sqs).map(q => xy(q).map(v => v + .5)), end = pts[pts.length - 1];
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); if (kind) g.setAttribute('class', kind);
+    g.innerHTML = `<polyline pathLength="1" points="${pts.map(p => p.join(',')).join(' ')}"/><circle cx="${end[0]}" cy="${end[1]}" r=".13"/>`;
+    elPaths.appendChild(g);
+  },
+  pulse(sqs){ sqs.forEach((sq, i) => { const p = pieces.get(sq); if (!p) return; const el = p.el; el.classList.remove('flash'); void el.offsetWidth; el.style.setProperty('--d', i * 45 + 'ms'); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900 + i * 45); }); },
+  flag(sq, cls, on = true){ const p = pieces.get(sq); if (!p) return; p.el.classList.toggle(cls, on); if (cls === 'deny') setTimeout(() => p.el.classList.remove('deny'), 550); },
+  note(t){ elNote.textContent = t; elNote.classList.add('show'); },
+  stamp(big, small){ elStamp.firstElementChild.textContent = big; elStamp.lastElementChild.textContent = small; elStamp.classList.add('show'); },
+  morph(sq, t){ const p = pieces.get(sq); if (!p) return; p.t = t; p.el.querySelector('use').setAttribute('href', '#pc-' + t); s.pulse([sq]); sparks(sq, 10); },
+  sparkle(sq){ sparks(sq, 46); },
+  async move(from, to, o = {}){
+    const p = pieces.get(from); if (!p) return;
+    const capSq = o.capture || to, victim = pieces.get(capSq);
+    pieces.delete(from); if (victim) pieces.delete(capSq); pieces.set(to, p);
+    p.el.classList.remove('hop'); void p.el.offsetWidth;
+    p.el.classList.add('moving'); if (p.t === 'N') p.el.classList.add('hop');
+    pos(p.el, to);
+    await sleep(MOVE * .7);
+    if (victim) { victim.el.classList.add('shatter'); setTimeout(() => victim.el.remove(), 270); burst(capSq, victim.c); board.classList.remove('jolt'); void board.offsetWidth; board.classList.add('jolt'); }
+    await sleep(MOVE * .3 + (o.rest ?? 320));
+    p.el.classList.remove('moving', 'hop');
+  },
+  both(a, b){ return Promise.all([s.move(...a), s.move(...b)]); },
+};
+
+/* ───────── 讲义与控制 ───────── */
+const elTimeline = $('#timeline'), elFill = elTimeline.querySelector('.fill'), panel = $('#panel');
+CH.forEach((c, i) => {
+  const b = document.createElement('button');
+  b.className = 'tick'; b.textContent = ROMAN[i]; b.title = c.title; b.setAttribute('aria-label', `第 ${i + 1} 课：${c.title}`);
+  b.onclick = () => go(i);
+  elTimeline.appendChild(b);
+});
+function setProgress(frac){ elTimeline.style.setProperty('--p', Math.min(1, (idx + frac) / (CH.length - 1))); }
+function renderPanel(){
+  const c = CH[idx];
+  $('#latin').textContent = c.latin; $('#num').textContent = ROMAN[idx];
+  const h = $('#title'); h.textContent = c.title; h.classList.toggle('long', !!c.long);
+  $('#motto').textContent = c.motto;
+  $('#points').innerHTML = c.points.map((p, i) => `<li class="${i ? '' : 'on'}">${p}</li>`).join('');
+  panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap');
+  [...elTimeline.querySelectorAll('.tick')].forEach((t, i) => { t.classList.toggle('past', i < idx); t.setAttribute('aria-current', i === idx); });
+  setProgress(0);
+}
+const ICON = { play:'M4 2l10 6-10 6z', pause:'M3 2h3.5v12H3zM9.5 2H13v12H9.500z', replay:'M8 2.500a5.500 5.500 0 1 0 5.300 7h-1.900A3.700 3.700 0 1 1 8 4.300c1 0 1.900.4 2.600 1L8.500 7.500H14V2l-2.100 2.100A5.500 5.500 0 0 0 8 2.500z' };
+function renderBtn(){
+  const k = ended ? 'replay' : playing ? 'pause' : 'play';
+  $('#playIcon').setAttribute('d', ICON[k]);
+  $('#play').setAttribute('aria-label', { play:'播放', pause:'暂停', replay:'重播' }[k]);
+}
+async function run(i){
+  const g = ++gen; idx = i; ended = false;
+  const live = new Set([...pieces.values()].map(p => p.el));
+  elPieces.querySelectorAll('.pc').forEach(el => { if (!live.has(el)) el.remove(); });
+  s.clear(); renderPanel(); renderBtn();
+  try {
+    await CH[i].run(s);
+    setProgress(i === CH.length - 1 ? 0 : 1);
+    await sleep(1500);
+    if (g !== gen) return;
+    if (i < CH.length - 1) run(i + 1); else { ended = true; playing = false; renderBtn(); }
+  } catch (e) { if (e !== CANCEL) throw e; }
+}
+function go(i){ playing = true; run(Math.max(0, Math.min(CH.length - 1, i))); }
+function toggle(){ if (ended) return go(0); playing = !playing; renderBtn(); }
+$('#play').onclick = toggle;
+$('#prev').onclick = () => go(idx - 1);
+$('#next').onclick = () => go(idx + 1);
+$('#speed').onclick = e => {
+  speed = { 1: 1.5, 1.5: 0.75, 0.75: 1 }[speed];
+  document.documentElement.style.setProperty('--spd', speed);
+  e.currentTarget.textContent = speed + '×';
+};
+document.addEventListener('keydown', e => {
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
+  else if (e.key === 'ArrowRight') go(idx + 1);
+  else if (e.key === 'ArrowLeft') go(idx - 1);
+});
+
+/* ───────── 粒子：碎裂的石像与浮尘 ───────── */
+const fx = $('#fx'), fctx = fx.getContext('2d'), motes = $('#motes'), mctx = motes.getContext('2d');
+let shards = [], dust = [], dpr = 1;
+function resize(){
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  fx.width = fx.height = Math.max(1, Math.round(board.clientWidth * dpr));
+  motes.width = innerWidth * dpr; motes.height = innerHeight * dpr;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const TONES = { w:['#fff6de','#e0d2ad','#b9a57a'], b:['#3d4f4a','#161e1c','#5c726b'], g:['#f1dca6','#c8a55f','#fff3cf'] };
+function burst(sq, c){
+  const [x, y] = xy(sq), u = fx.width / 8, cx = (x + .5) * u, cy = (y + .5) * u;
+  for (let i = 0; i < 30; i++) { const a = rnd(0, 6.283), v = rnd(.02, .11) * u; shards.push({ x: cx + rnd(-.2, .2) * u, y: cy + rnd(-.25, .25) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .05 * u, r: rnd(.03, .1) * u, rot: rnd(0, 6), vr: rnd(-.3, .3), life: 1, k: rnd(.012, .022), col: TONES[c][i % 3], tri: true }); }
+  sparks(sq, 22);
+}
+function sparks(sq, n){
+  const [x, y] = xy(sq), u = fx.width / 8, cx = (x + .5) * u, cy = (y + .5) * u;
+  for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(.01, .09) * u; shards.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .02 * u, r: rnd(.008, .022) * u, life: 1, k: rnd(.014, .03), col: TONES.g[i % 3], tri: false }); }
+}
+function frame(t){
+  if (shards.length || fx._dirty) {
+    fctx.clearRect(0, 0, fx.width, fx.height); fx._dirty = shards.length > 0;
+    const g = fx.width / 8 * .006;
+    shards = shards.filter(p => p.life > 0);
+    for (const p of shards) {
+      p.x += p.vx; p.y += p.vy; p.vy += p.tri ? g : g * .3; p.vx *= .985; p.life -= p.k;
+      fctx.globalAlpha = Math.max(0, p.life); fctx.fillStyle = p.col;
+      if (p.tri) { p.rot += p.vr; fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.beginPath(); fctx.moveTo(-p.r, p.r * .7); fctx.lineTo(p.r * .9, p.r * .5); fctx.lineTo(p.r * .1, -p.r); fctx.closePath(); fctx.fill(); fctx.restore(); }
+      else { fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 6.283); fctx.fill(); }
+    }
+    fctx.globalAlpha = 1;
+  }
+  if (!reduced) {
+    mctx.clearRect(0, 0, motes.width, motes.height);
+    for (const m of dust) {
+      m.y -= m.v; m.x += Math.sin(t / 1900 + m.ph) * .12;
+      if (m.y < -.02) { m.y = 1.02; m.x = Math.random(); }
+      const a = (.35 + .65 * Math.abs(Math.sin(t / 1300 + m.ph))) * m.a, px = m.x * motes.width, py = m.y * motes.height, r = m.r * dpr;
+      mctx.globalAlpha = a * .25; mctx.fillStyle = '#e6b866'; mctx.beginPath(); mctx.arc(px, py, r * 3.2, 0, 6.283); mctx.fill();
+      mctx.globalAlpha = a; mctx.fillStyle = '#ffe9b8'; mctx.beginPath(); mctx.arc(px, py, r, 0, 6.283); mctx.fill();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+for (let i = 0; i < 54; i++) dust.push({ x: Math.random(), y: Math.random(), v: rnd(.00012, .0006), r: rnd(.5, 1.7), a: rnd(.25, .8), ph: rnd(0, 6.283) });
+addEventListener('resize', resize); new ResizeObserver(resize).observe(board);
+resize(); requestAnimationFrame(frame);
+
+/* ───────── 开场：首帧即是摆好的棋盘 ───────── */
+function start(data){
+  for (const [sq, w] of parse(START)) place(sq, w.c, w.t);
+  run(Number.isInteger(data && data.idx) ? data.idx : 0);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ idx }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
