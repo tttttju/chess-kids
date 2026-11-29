@@ -153,9 +153,9 @@ export const lessons = [
     knowledge: ['castling'],
     mode: 'legal',
     piece: 'k',
-    instruction: '王车易位是王和车一起走的特别走法：先点白王，再点王旁边隔一格的格子，车会自动跳到王的另一侧。',
+    instruction: '先点白王，再朝白车的方向数两格，点那里。白车会自动移到王刚跨过的格子。这算一步棋。',
     practice: { fen: 'k7/8/8/8/8/8/8/4K2R w K - 0 1', goal: { type: 'castle' } },
-    check: { fen: 'k7/8/8/8/8/8/8/R3K3 w Q - 0 1', goal: { type: 'castle' } },
+    check: { fen: '7k/8/8/8/8/8/8/R3K3 w Q - 0 1', goal: { type: 'castle' } },
     hints: ['观察：白车在白王的哪一边？', '线索：易位时要点白王，让它朝车的方向走两格。'],
   },
 ];

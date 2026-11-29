@@ -83,6 +83,17 @@ test('每关的练习和独立挑战都能完成，示范每一步合法', () =>
   }
 });
 
+test('实战题开局时，非行棋方的王不能处于被将军状态', () => {
+  for (const course of lessons.filter(item => item.mode === 'legal')) {
+    for (const phase of ['practice', 'check']) {
+      const board = createBoard(course, phase);
+      const opponent = board.turn === 'w' ? 'b' : 'w';
+      const [king] = board.game.findPiece({ type: 'k', color: opponent });
+      assert.equal(board.game.isAttacked(king, board.turn), false, `${course.id} ${phase}`);
+    }
+  }
+});
+
 test('课程配置引用的知识点、棋子都存在，且标识唯一', () => {
   const ids = new Set(knowledge.map(point => point.id));
   assert.equal(new Set(lessons.map(course => course.id)).size, lessons.length);
