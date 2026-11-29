@@ -1,6 +1,6 @@
 import { adjacentSquare } from './navigation.js';
 import { lessons, pieces, knowledge } from './courses.js';
-import { text } from './text.js';
+import { text } from './text.js?v=lesson-links';
 import { nextLesson } from './lesson.js';
 import { allSquares } from './diagram.js';
 import { lessonStatus, summarizeLessons, recommendLesson, knowledgeStatus } from './progress.js';
@@ -9,6 +9,8 @@ import { LearningSession } from './session.js';
 let storage;
 try { storage = window.localStorage; } catch { storage = null; }
 const session = new LearningSession(storage);
+const linkedLesson = new URLSearchParams(window.location.search).get('lesson');
+if (linkedLesson) session.select(linkedLesson);
 const $ = selector => document.querySelector(selector);
 const board = $('#board');
 const hintButton = $('#hint-button');
@@ -25,6 +27,7 @@ function fillStaticText() {
   $('#eyebrow').textContent = text.eyebrow;
   $('#intro').textContent = text.intro;
   $('#choose-course').textContent = text.chooseCourse;
+  $('#change-course').textContent = text.button.changeCourse;
   $('#task-tag').textContent = text.task;
   $('#how-to').textContent = text.howTo;
   $('#how-to-body').textContent = text.howToBody;
@@ -39,6 +42,11 @@ function fillStaticText() {
 
 function selectCourse(course) {
   session.select(course.id);
+  if (linkedLesson) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('lesson', course.id);
+    history.replaceState(null, '', url);
+  }
   render();
   focusSquare(session.selected || focusedSquare);
 }

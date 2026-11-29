@@ -22,6 +22,7 @@ export const text = {
     checkAgain: '再做一次独立挑战',
     skip: '先跳过，之后再试',
     next: '下一关',
+    changeCourse: '切换练习',
     restart: '重新开始',
     restartDamaged: '重新开始并替换本关存档',
     speak: '读给我听',
