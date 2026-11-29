@@ -4,52 +4,90 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>小小棋手</title>
-    <link rel="stylesheet" href="src/style.css?v=board-sizing-2">
+    <link rel="stylesheet" href="src/style.css?v=school-v1">
   </head>
   <body>
-    <header>
-      <span class="brand">♞ 小小棋手</span>
-      <span id="tagline"></span>
+    <header class="masthead">
+      <div class="mast-inner">
+        <a class="brand" href="./"><b aria-hidden="true">♞</b><span data-copy="brand"></span></a>
+        <nav class="main-nav" aria-label="主导航">
+          <a href="./" data-nav="home" data-copy="home"></a>
+          <a href="./#courses" data-nav="catalog" data-copy="catalog"></a>
+          <a href="./#growth" data-nav="growth" data-copy="growth"></a>
+          <a href="rules-animation.html" data-copy="animation"></a>
+        </nav>
+      </div>
     </header>
     <main>
-      <div class="intro">
-        <p class="eyebrow" id="eyebrow"></p>
-        <h1 id="lesson-title"></h1>
-        <p id="intro"></p>
-      </div>
-      <nav class="courses" aria-labelledby="choose-course">
-        <span id="choose-course"></span>
-        <p id="course-summary" aria-live="polite"></p>
-        <button id="recommended" class="secondary" hidden></button>
-        <div id="courses"></div>
-        <ul id="knowledge" class="knowledge"></ul>
-      </nav>
-      <div class="layout">
-        <section class="board-wrap" aria-label="棋盘">
-          <p><a id="change-course" href="#courses"></a></p>
-          <div class="board" id="board"></div>
-          <p class="caption" id="caption"></p>
-        </section>
-        <section class="panel">
-          <span class="tag" id="task-tag"></span>
-          <h2 id="task-heading"></h2>
-          <p id="instruction"></p>
-          <button id="speak-button" class="secondary" hidden></button>
-          <div class="hint">
-            <strong id="how-to"></strong>
-            <p id="how-to-body"></p>
+      <section id="home-view" hidden>
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="kicker" data-copy="home"></span>
+            <h1 data-copy="homeTitle"></h1>
+            <p id="overview"></p>
+            <div class="actions">
+              <a class="primary" id="resume"></a>
+              <a class="secondary" href="./#courses" data-copy="catalog"></a>
+            </div>
           </div>
-          <button id="hint-button" class="secondary"></button>
-          <p id="hint-text" aria-live="polite"></p>
-          <button id="check-button" class="secondary" hidden></button>
-          <button id="skip-button" class="secondary" hidden></button>
-          <p id="progress" aria-live="polite"></p>
-          <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-          <button id="next-button" class="primary" hidden></button>
-          <button id="reset" class="primary"></button>
-          <p id="storage" class="storage" role="status"></p>
-        </section>
-      </div>
+          <div class="illustration" aria-hidden="true">
+            <div class="diagram-sheet">
+              <div class="sample-board"><span class="sample-path"></span><span class="sample-piece">♜</span><span class="sample-star">★</span></div>
+              <div class="sheet-legend"><span data-copy="rookExample"></span><span>a1–a5</span></div>
+            </div>
+          </div>
+        </div>
+        <h2 class="section-heading" data-copy="explore"></h2>
+        <div class="tracks" id="tracks"></div>
+        <div class="progress-strip">
+          <div><a href="./#growth" data-copy="growth"></a><p id="home-summary"></p></div>
+          <progress id="home-progress"></progress>
+        </div>
+      </section>
+      <section id="catalog-view" hidden>
+        <h1 data-copy="catalog"></h1>
+        <p class="lead" data-copy="catalogIntro"></p>
+        <div id="courses"></div>
+      </section>
+      <section id="growth-view" hidden>
+        <h1 data-copy="growth"></h1>
+        <p class="lead" data-copy="localProgress"></p>
+        <div class="growth-panel">
+          <p id="course-summary"></p>
+          <button id="recommended" class="primary" hidden></button>
+        </div>
+        <h2 class="section-heading" data-copy="knowledge"></h2>
+        <ul id="knowledge" class="knowledge"></ul>
+      </section>
+      <section id="lesson-view" hidden>
+        <div class="breadcrumb"><a href="./#courses" id="change-course"></a><span aria-hidden="true">/</span><span id="lesson-number"></span></div>
+        <h1 id="lesson-title"></h1>
+        <div class="layout">
+          <section class="board-wrap" aria-label="棋盘">
+            <div class="board" id="board"></div>
+            <p class="caption" id="caption"></p>
+          </section>
+          <section class="panel">
+            <span class="tag" id="task-tag"></span>
+            <h2 id="task-heading"></h2>
+            <p id="instruction"></p>
+            <button id="speak-button" class="secondary" hidden></button>
+            <div class="hint">
+              <strong id="how-to"></strong>
+              <p id="how-to-body"></p>
+            </div>
+            <button id="hint-button" class="secondary"></button>
+            <p id="hint-text" aria-live="polite"></p>
+            <button id="check-button" class="secondary" hidden></button>
+            <button id="skip-button" class="secondary" hidden></button>
+            <p id="progress" aria-live="polite"></p>
+            <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+            <button id="next-button" class="primary" hidden></button>
+            <button id="reset" class="primary"></button>
+            <p id="storage" class="storage" role="status"></p>
+          </section>
+        </div>
+      </section>
     </main>
     <dialog id="promotion-dialog" aria-labelledby="promotion-title">
       <h2 id="promotion-title"></h2>
@@ -57,6 +95,6 @@
       <button id="promotion-cancel" class="secondary"></button>
     </dialog>
     <script type="importmap">{ "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }</script>
-    <script type="module" src="src/app.js?v=lesson-links"></script>
+    <script type="module" src="src/app.js?v=school-v1"></script>
   </body>
 </html>

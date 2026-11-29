@@ -51,6 +51,7 @@ body{
 .mast::after{transform:scaleX(-1)}
 .mast i{font-style:normal; color:var(--gold); font-size:8px}
 .mast span{white-space:nowrap}
+.mast .return-home{display:inline-flex; align-items:center; min-height:44px; color:var(--gold-hi); font:600 14px system-ui; letter-spacing:normal; text-underline-offset:4px}
 .mast .cn{font-family:var(--f-display); letter-spacing:.5em; font-size:14px; color:var(--gold-hi); text-indent:.5em}
 
 /* 舞台 */
@@ -209,7 +210,7 @@ button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
 </svg>
 
 <div class="app">
-  <header class="mast"><span class="side">Ludus Scaccorum</span><i>◆</i><span class="cn">巫师棋规则课</span><i>◆</i><span class="side">Lectiones XIII</span></header>
+  <header class="mast"><a class="return-home" href="./index.html">学习首页</a><span class="side">Ludus Scaccorum</span><i>◆</i><span class="cn">巫师棋规则课</span><i>◆</i><span class="side">Lectiones XIII</span></header>
 
   <main class="stage">
     <section class="boardwrap" aria-label="演示棋盘">
