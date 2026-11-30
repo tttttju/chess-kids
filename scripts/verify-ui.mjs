@@ -1,15 +1,18 @@
-// Browser smoke check for layout, keyboard play and the practice flow.
+// Browser smoke check for layout, keyboard play, practice and the online match.
 // Usage: npm run verify:ui   (needs python3 and Chrome/Chromium)
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { createRelayServer } from '../server/relay.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = process.env.UI_SHOTS || join(root, 'ui-shots');
 const port = Number(process.env.UI_PORT || 8123);
+const relayPort = Number(process.env.RELAY_PORT || 8124);
 const base = `http://127.0.0.1:${port}`;
+const relayUrl = `ws://127.0.0.1:${relayPort}`;
 const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 
 mkdirSync(shots, { recursive: true });
@@ -17,6 +20,13 @@ mkdirSync(shots, { recursive: true });
 const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], {
   cwd: root,
   stdio: 'ignore',
+});
+const relay = createRelayServer({
+  port: relayPort,
+  host: '127.0.0.1',
+  log: { info() {}, error() {} },
+  pingIntervalMs: 0,
+  roomTtlMs: 0,
 });
 const failures = [];
 const check = (condition, message) => {
@@ -37,8 +47,10 @@ async function waitForServer() {
 }
 
 let browser;
+let contextB;
 try {
   await waitForServer();
+  await relay.ready;
   browser = await puppeteer.launch({
     executablePath: chrome,
     headless: 'new',
@@ -169,6 +181,13 @@ try {
   await page.waitForSelector('#practice-game:not([hidden])');
   await mouseDrag('#practice-board [data-square="e2"]', '#practice-board [data-square="e4"]');
   const turnStarted = Date.now();
+  await page.waitForFunction(
+    () => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      return saved?.moves?.length >= 2;
+    },
+    { timeout: 20000 },
+  );
   await page.waitForFunction(() => document.querySelector('#practice-status').textContent.includes('轮到你'), {
     timeout: 20000,
   });
@@ -225,9 +244,13 @@ try {
   await page.click('#practice-start');
   await page.waitForSelector('#practice-game:not([hidden])');
   await touchDrag('#practice-board [data-square="d2"]', '#practice-board [data-square="d4"]');
-  await page.waitForFunction(() => document.querySelector('#practice-status').textContent.includes('轮到你'), {
-    timeout: 20000,
-  });
+  await page.waitForFunction(
+    () => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      return saved?.moves?.length >= 2;
+    },
+    { timeout: 20000 },
+  );
   const touchMoves = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
     return saved?.moves?.filter((move) => move.from === 'd2' && move.to === 'd4').length || 0;
@@ -251,14 +274,22 @@ try {
   await page.waitForSelector('#practice-setup:not([hidden])');
   await page.click('input[name="practice-side"][value="b"]');
   await page.click('#practice-start');
-  await page.waitForFunction(() => document.querySelector('#practice-status').textContent.includes('轮到你'), {
-    timeout: 20000,
-  });
+  await page.waitForFunction(
+    () => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      return saved?.moves?.length >= 1;
+    },
+    { timeout: 20000 },
+  );
   await page.click('#practice-board [data-square="d7"]');
   await page.click('#practice-board [data-square="d5"]');
-  await page.waitForFunction(() => document.querySelector('#practice-status').textContent.includes('轮到你'), {
-    timeout: 20000,
-  });
+  await page.waitForFunction(
+    () => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      return saved?.moves?.some((move) => move.from === 'd7' && move.to === 'd5');
+    },
+    { timeout: 5000 },
+  );
   const blackMoved = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
     return Boolean(saved?.moves?.some((move) => move.from === 'd7' && move.to === 'd5'));
@@ -278,9 +309,109 @@ try {
   );
   check(!small.length, `可点击控件小于 44px：${JSON.stringify(small)}`);
 
+  // Online: two isolated browser contexts create and join, move, restart, leave.
+  contextB = await browser.createBrowserContext();
+  const pageB = await contextB.newPage();
+  pageB.on('dialog', (dialog) => dialog.accept());
+  pageB.on('pageerror', (error) => errors.push(`B pageerror: ${error.message}`));
+  pageB.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`B console: ${message.text()}`);
+  });
+  await page.setViewport({ width: 1024, height: 768 });
+  await pageB.setViewport({ width: 1024, height: 768 });
+  await page.goto(base + '/#online', { waitUntil: 'networkidle0' });
+  await page.$eval(
+    '#online-server',
+    (element, value) => {
+      element.value = value;
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    relayUrl,
+  );
+  await page.setViewport({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(shots, 'online-setup-phone.png'), fullPage: true });
+  const overflowSetup = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflowSetup <= 1, `联机设置页在手机视口横向溢出 ${overflowSetup}px`);
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.click('#online-create');
+  await page.waitForSelector('#online-waiting:not([hidden])', { timeout: 10000 });
+  const room = await page.$eval('#online-room-code', (element) => element.textContent.trim());
+  check(/^[A-HJ-NP-Z2-9]{6}$/.test(room), `房间码格式不正确：${room}`);
+  await page.setViewport({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(shots, 'online-waiting-phone.png'), fullPage: true });
+  const overflowWaiting = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflowWaiting <= 1, `联机等待页在手机视口横向溢出 ${overflowWaiting}px`);
+  await page.setViewport({ width: 1024, height: 768 });
+
+  await pageB.goto(base + '/#online', { waitUntil: 'networkidle0' });
+  await pageB.$eval(
+    '#online-server',
+    (element, value) => {
+      element.value = value;
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    relayUrl,
+  );
+  await pageB.$eval(
+    '#online-room',
+    (element, value) => {
+      element.value = value;
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    room,
+  );
+  await pageB.click('#online-join');
+  await page.waitForSelector('#online-game:not([hidden])', { timeout: 10000 });
+  await pageB.waitForSelector('#online-game:not([hidden])', { timeout: 10000 });
+  const firstSquareB = await pageB.$eval('#online-board [data-square]', (element) => element.dataset.square);
+  check(firstSquareB === 'h1', `黑方棋盘没有翻转（首格 ${firstSquareB}）`);
+
+  await page.click('#online-board [data-square="e2"]');
+  await page.click('#online-board [data-square="e4"]');
+  await pageB.waitForFunction(() => document.querySelector('#online-board [data-square="e4"] .piece'), {
+    timeout: 5000,
+  });
+  await pageB.click('#online-board [data-square="e7"]');
+  await pageB.click('#online-board [data-square="e5"]');
+  await page.waitForFunction(() => document.querySelector('#online-board [data-square="e5"] .black-piece'), {
+    timeout: 5000,
+  });
+
+  await page.click('#online-restart');
+  await pageB.waitForSelector('#online-restart-request:not([hidden])', { timeout: 5000 });
+  await pageB.click('#online-accept-restart');
+  await page.waitForFunction(() => !document.querySelector('#online-board [data-square="e4"] .piece'), {
+    timeout: 5000,
+  });
+  await pageB.waitForFunction(() => !document.querySelector('#online-board [data-square="e5"] .piece'), {
+    timeout: 5000,
+  });
+  await page.screenshot({ path: join(shots, 'online-1024.png'), fullPage: true });
+
+  await page.setViewport({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(shots, 'online-phone.png'), fullPage: true });
+  const overflowOnline = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflowOnline <= 1, `联机页在手机视口横向溢出 ${overflowOnline}px`);
+
+  await pageB.click('#online-leave');
+  await page.waitForFunction(() => document.querySelector('#online-status').textContent.includes('对方已离开'), {
+    timeout: 5000,
+  });
+
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
+  await contextB?.close();
   await browser?.close();
+  await relay.close();
   server.kill();
 }
 

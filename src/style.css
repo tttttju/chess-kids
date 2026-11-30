@@ -733,6 +733,64 @@ progress {
   margin-top: 1.4rem;
 }
 
+.online-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffef9;
+  color: inherit;
+  font: inherit;
+}
+
+.setup-group > label,
+.online-join label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 750;
+  color: #385e4d;
+}
+
+.online-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+.online-join {
+  min-width: min(100%, 20rem);
+}
+
+.online-join-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#online-room {
+  width: 10rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 750;
+}
+
+.online-code {
+  margin: 1rem 0;
+  color: #385e4d;
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.online-restart {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: #f8f0df;
+}
+
 .practice-actions {
   display: flex;
   flex-wrap: wrap;
@@ -847,8 +905,13 @@ progress {
     -1px -1px #fff;
 }
 
-@media (max-width: 380px) {
+@media (max-width: 640px) {
+  .mast-inner {
+    flex-wrap: wrap;
+    padding-block: 0.4rem;
+  }
   .main-nav {
+    width: 100%;
     flex-wrap: wrap;
     justify-content: center;
   }
@@ -869,6 +932,16 @@ progress {
   }
   .practice-history small {
     text-align: left;
+  }
+  .online-join {
+    width: 100%;
+  }
+  .online-join-row {
+    flex-wrap: wrap;
+  }
+  #online-room {
+    flex: 1;
+    min-width: 8rem;
   }
 }
 
