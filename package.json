@@ -1,1 +1,24 @@
-{"name":"chess-kids","version":"0.1.0","private":true,"type":"module","scripts":{"start":"python3 -m http.server 8000","test":"node --test"},"dependencies":{"chess.js":"1.4.0"}}
+{
+  "name": "chess-kids",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test",
+    "verify:ui": "node scripts/verify-ui.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "puppeteer-core": "^25.19.0"
+  }
+}

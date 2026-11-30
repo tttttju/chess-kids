@@ -2,7 +2,16 @@
 // board is rebuilt from the saved moves only when the record changes, never on read.
 import { lessons, pieces } from './courses.js';
 import { text } from './text.js';
-import { createBoard, replay, attempt, errorMessage, movableSquares, clueSquares, demonstration, claimReady } from './lesson.js';
+import {
+  createBoard,
+  replay,
+  attempt,
+  errorMessage,
+  movableSquares,
+  clueSquares,
+  demonstration,
+  claimReady,
+} from './lesson.js';
 import { load, save, freshRecord, loadActiveLesson, saveActiveLesson, storageMessage } from './storage.js';
 import { requestHint, completeAttempt, restartProgress, lessonStatus } from './progress.js';
 
@@ -31,7 +40,10 @@ export class LearningSession {
       ({ board: this.board, solved: this.solved } = replay(course, record.phase, record.moves));
     } catch {
       // Legacy positions that cannot be replayed restart the board but keep progress.
-      if (!record.legacy) { record.recoveryRequired = true; record.storageStatus = 'damaged'; }
+      if (!record.legacy) {
+        record.recoveryRequired = true;
+        record.storageStatus = 'damaged';
+      }
       record.moves = [];
       this.board = createBoard(course, record.phase);
       this.solved = false;
@@ -44,22 +56,40 @@ export class LearningSession {
     return squares.length === 1 ? squares[0] : null;
   }
 
-  get progress() { return this.record.progress; }
-  get phase() { return this.record.phase; }
-  get goal() { return this.course[this.phase].goal; }
-  get status() { return lessonStatus(this.record); }
-  get instruction() { return this.course[this.phase].instruction || this.course.instruction; }
-  get targetSquares() { return this.goal.square && !this.solved ? [this.goal.square] : []; }
-  get hintsAvailable() { return this.phase === 'practice' && !this.solved; }
-  get storageNotice() { return storageMessage(this.record.storageStatus); }
+  get progress() {
+    return this.record.progress;
+  }
+  get phase() {
+    return this.record.phase;
+  }
+  get goal() {
+    return this.course[this.phase].goal;
+  }
+  get status() {
+    return lessonStatus(this.record);
+  }
+  get instruction() {
+    return this.course[this.phase].instruction || this.course.instruction;
+  }
+  get targetSquares() {
+    return this.goal.square && !this.solved ? [this.goal.square] : [];
+  }
+  get hintsAvailable() {
+    return this.phase === 'practice' && !this.solved;
+  }
+  get storageNotice() {
+    return storageMessage(this.record.storageStatus);
+  }
 
   // Claim-type goals finish from the panel once the position allows the claim.
-  get claimable() { return this.goal.type === 'claim-draw' && !this.solved && claimReady(this.goal, this.board); }
+  get claimable() {
+    return this.goal.type === 'claim-draw' && !this.solved && claimReady(this.goal, this.board);
+  }
 
   get clueSquares() {
     if (!this.hintsAvailable || this.progress.hintLevel < 2) return [];
     const from = this.selected ? [this.selected] : movableSquares(this.board);
-    return [...new Set(from.flatMap(square => clueSquares(this.course, this.board, this.goal, square)))];
+    return [...new Set(from.flatMap((square) => clueSquares(this.course, this.board, this.goal, square)))];
   }
 
   get hintText() {
@@ -76,7 +106,7 @@ export class LearningSession {
   }
 
   select(id) {
-    const course = lessons.find(item => item.id === id);
+    const course = lessons.find((item) => item.id === id);
     if (!course) return;
     this.course = course;
     this.#open();
@@ -92,7 +122,10 @@ export class LearningSession {
   }
 
   click(square, promotion) {
-    if (this.solved) { this.feedback = text.feedback.alreadySolved; return; }
+    if (this.solved) {
+      this.feedback = text.feedback.alreadySolved;
+      return;
+    }
     const piece = this.board.pieceAt(square);
     // Tapping any own piece is a selection attempt, never a mistake.
     if (piece?.color === 'w') {
@@ -104,7 +137,10 @@ export class LearningSession {
       }
       return;
     }
-    if (!this.selected) { this.feedback = text.feedback.pickPiece; return; }
+    if (!this.selected) {
+      this.feedback = text.feedback.pickPiece;
+      return;
+    }
     const { record } = this;
     const from = this.selected;
     const result = attempt(this.course, this.board, this.goal, from, square, promotion);
@@ -125,8 +161,12 @@ export class LearningSession {
     if (result.status === 'solved') {
       this.solved = true;
       record.progress = completeAttempt(this.progress, this.phase, record.errors);
-      this.feedback = this.phase === 'practice' ? text.feedback.solved :
-        record.errors ? text.feedback.checkFinishedWithErrors : text.feedback.checkPassed;
+      this.feedback =
+        this.phase === 'practice'
+          ? text.feedback.solved
+          : record.errors
+            ? text.feedback.checkFinishedWithErrors
+            : text.feedback.checkPassed;
     }
     this.persist();
   }
@@ -143,8 +183,12 @@ export class LearningSession {
     if (!this.claimable) return;
     this.solved = true;
     this.record.progress = completeAttempt(this.progress, this.phase, this.record.errors);
-    this.feedback = this.phase === 'practice' ? text.feedback.solved :
-      this.record.errors ? text.feedback.checkFinishedWithErrors : text.feedback.checkPassed;
+    this.feedback =
+      this.phase === 'practice'
+        ? text.feedback.solved
+        : this.record.errors
+          ? text.feedback.checkFinishedWithErrors
+          : text.feedback.checkPassed;
     this.persist();
   }
 

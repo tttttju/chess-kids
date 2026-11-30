@@ -5,10 +5,15 @@ import { lessons } from '../src/courses.js';
 
 const memory = () => {
   const map = new Map();
-  return { map, getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value) };
+  return { map, getItem: (key) => map.get(key) ?? null, setItem: (key, value) => map.set(key, value) };
 };
-const fixed = raw => ({ getItem: () => raw, setItem() { throw new Error('should not write'); } });
-const lesson = id => lessons.find(course => course.id === id);
+const fixed = (raw) => ({
+  getItem: () => raw,
+  setItem() {
+    throw new Error('should not write');
+  },
+});
+const lesson = (id) => lessons.find((course) => course.id === id);
 
 test('保存并恢复记录，不同课程互不覆盖', () => {
   const storage = memory();
@@ -19,7 +24,11 @@ test('保存并恢复记录，不同课程互不覆盖', () => {
 });
 
 test('存储访问异常与内容损坏分开处理，损坏时不写入', () => {
-  const denied = load({ getItem() { throw new Error('denied'); } });
+  const denied = load({
+    getItem() {
+      throw new Error('denied');
+    },
+  });
   assert.equal(denied.storageStatus, 'unavailable');
   assert.notEqual(denied.recoveryRequired, true);
   const broken = load(fixed('{bad'));
@@ -38,8 +47,13 @@ test('进度字段损坏时保留可恢复的走子记录并标记', () => {
 });
 
 test('旧版走法练习存档迁移为走子记录，保留掌握和挑战阶段', () => {
-  const v2 = { version: 2, position: 'h1', completed: true, started: true,
-    progress: { hintLevel: 1, completed: true, mastered: true, checking: true, checkFailed: false, checks: [true] } };
+  const v2 = {
+    version: 2,
+    position: 'h1',
+    completed: true,
+    started: true,
+    progress: { hintLevel: 1, completed: true, mastered: true, checking: true, checkFailed: false, checks: [true] },
+  };
   const record = load(fixed(JSON.stringify(v2)), lesson('rook-vertical'));
   assert.equal(record.phase, 'check');
   assert.deepEqual(record.moves, [{ from: 'a1', to: 'h1' }]);
@@ -48,8 +62,13 @@ test('旧版走法练习存档迁移为走子记录，保留掌握和挑战阶�
 });
 
 test('第一版存档从目标格恢复挑战阶段，用过提示的掌握不保留', () => {
-  const raw = p => JSON.stringify({ version: 1, position: p.position, completed: true,
-    progress: { hintLevel: p.hintLevel, completed: true, mastered: true, checking: false } });
+  const raw = (p) =>
+    JSON.stringify({
+      version: 1,
+      position: p.position,
+      completed: true,
+      progress: { hintLevel: p.hintLevel, completed: true, mastered: true, checking: false },
+    });
   const challenge = load(fixed(raw({ position: 'h1', hintLevel: 1 })), lesson('rook-vertical'));
   assert.equal(challenge.phase, 'check');
   assert.deepEqual(challenge.progress.checks, [true]);
@@ -59,9 +78,14 @@ test('第一版存档从目标格恢复挑战阶段，用过提示的掌握不�
 });
 
 test('旧版实战关卡存档迁移完整走子记录', () => {
-  const v2 = { version: 2, position: 'f1', completed: true, started: true,
+  const v2 = {
+    version: 2,
+    position: 'f1',
+    completed: true,
+    started: true,
     progress: { hintLevel: 1, completed: true, mastered: false, checking: false, checks: [] },
-    game: { version: 1, initialFen: 'k3r3/8/8/8/8/8/8/4K3 w - - 0 1', moves: [{ from: 'e1', to: 'f1' }] } };
+    game: { version: 1, initialFen: 'k3r3/8/8/8/8/8/8/4K3 w - - 0 1', moves: [{ from: 'e1', to: 'f1' }] },
+  };
   const record = load(fixed(JSON.stringify(v2)), lesson('king-safety-check'));
   assert.deepEqual(record.moves, [{ from: 'e1', to: 'f1' }]);
   assert.equal(record.progress.practiceDone, true);

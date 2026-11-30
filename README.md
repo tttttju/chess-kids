@@ -1,6 +1,6 @@
 # 小小棋手
 
-儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。完整对局和电脑陪练尚未接入页面。
+儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。
 
 ## 运行和测试
 
@@ -12,6 +12,16 @@ npm start
 ```
 
 打开 `http://localhost:8000`。规则介绍动画是独立页面，打开 `http://localhost:8000/rules-animation.html` 即可观看（不依赖 chess.js，也可直接双击打开文件）。Windows 若没有 `python3` 命令，可执行 `python -m http.server 8000`。运行 `npm test` 执行测试。
+
+代码检查与浏览器验证：
+
+```sh
+npm run lint          # ESLint
+npm run format:check  # Prettier 检查；npm run format 自动格式化
+npm run verify:ui     # 桌面/平板/手机视口、键盘操作和陪练流程（需要 Chrome）
+```
+
+`verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；截图写入 `ui-shots/`（不纳入版本库）。
 
 浏览器使用 `node_modules/chess.js/dist/esm/chess.js`，部署静态站点时必须包含该文件，或在后续引入构建工具时将其打包。棋规依赖为 `chess.js` 1.4.0，采用 BSD-2-Clause 许可证；发布时保留其许可证（见 `node_modules/chess.js/LICENSE`）。
 
@@ -27,6 +37,10 @@ npm start
 - `src/rules.js`：基于 chess.js 的合法局面、走法和对局历史适配。
 - `src/lesson.js`：目标判定、求解器、提示线索与示范、走子记录重放（含演练关脚本与可申请和棋）。
 - `src/progress.js`：掌握判定、关卡与知识点状态、复习推荐。
-- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档（含旧版本迁移）。
+- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定与规则事实回顾；不含界面。
+- `src/engine-search.js`：自研浅层搜索与三档难度参数，只在合法局面上运行。
+- `src/engine-worker.js`、`src/engine.js`：工作线程入口与主线程客户端；主线程会再次验证引擎走法，并丢弃旧版本结果。
+- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档（含旧版本迁移、当前对局与辅助偏好）。
 - `src/app.js`：页面与棋盘交互。
+- `scripts/verify-ui.mjs`：浏览器布局、键盘与陪练流程检查。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。
