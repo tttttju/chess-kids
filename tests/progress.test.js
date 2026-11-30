@@ -76,3 +76,8 @@ test('知识点在所有相关关卡掌握后才算掌握', () => {
   assert.deepEqual(result.map(point => point.status), ['practicing', 'practicing', 'new']);
   assert.deepEqual(knowledgeStatus(points, lessons, [mastered, mastered, mastered]).map(p => p.status), ['mastered', 'mastered', 'mastered']);
 });
+
+import { text } from '../src/text.js';
+test('每种课程状态都有对应的界面说明', () => {
+  for (const status of ['new', 'practicing', 'completed', 'mastered']) assert.equal(typeof text.progress[status], 'string');
+});

@@ -240,3 +240,18 @@ test('点击升变格先选择棋子，确认后记录选择并支持读档', t 
     assert.deepEqual(restored.progress.checks, [true]);
   }
 });
+
+test('点击不能移动的白棋子只提示，不计错误也不改变局面', t => {
+  const setup = { board: { a1: 'B', b2: 'P' }, goal: { type: 'reach', square: 'c3' } };
+  const course = { ...lessons.at(-1), id: 'blocked-piece-test', mode: 'diagram', piece: 'b', practice: setup, check: setup };
+  lessons.push(course);
+  t.after(() => lessons.pop());
+  const app = new LearningSession(memory());
+  app.select(course.id);
+  const before = app.board.key;
+  app.click('a1');
+  assert.match(app.feedback, /白象现在不能走/);
+  assert.equal(app.record.errors, 0);
+  assert.equal(app.record.started, false);
+  assert.equal(app.board.key, before);
+});

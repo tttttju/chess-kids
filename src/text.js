@@ -60,6 +60,7 @@ export const text = {
     `共 ${total} 关 · 已掌握 ${c.mastered} 关 · 待独立挑战 ${c.completed} 关 · 练习中 ${c.practicing} 关`,
 
   progress: {
+    new: '这一关：还没开始。先观察，再动手。',
     mastered: '这一关：已掌握。可以随时再做独立挑战复习。',
     completed: '练习已完成。完成一次没有提示、没有出错的独立挑战，就能掌握这一关。',
     checking: '独立挑战：不使用提示，完成新的目标。出错了也可以继续，或者先跳过。',
@@ -74,6 +75,7 @@ export const text = {
     alreadySolved: '任务已完成，可以重新开始或进入下一关。',
     goOn: '走得对！继续完成任务。',
     selected: name => `选好了白${name}，再点要去的格子。`,
+    pieceStuck: name => `白${name}现在不能走，换一枚棋子试试。`,
     pickPiece: '先点一个白棋子，再点要去的格子。',
     lessonLimit: '这一步符合棋子的走法，但走了以后就完不成本题了，换一步试试。',
     legalNotGoal: '可以这样走，但还没有完成任务，再想一想。',

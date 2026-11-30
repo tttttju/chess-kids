@@ -91,9 +91,14 @@ export class LearningSession {
   click(square, promotion) {
     if (this.solved) { this.feedback = text.feedback.alreadySolved; return; }
     const piece = this.board.pieceAt(square);
-    if (piece?.color === 'w' && this.board.legalMoves(square).length) {
-      this.selected = square;
-      this.feedback = text.feedback.selected(pieces[piece.type].name);
+    // Tapping any own piece is a selection attempt, never a mistake.
+    if (piece?.color === 'w') {
+      if (this.board.legalMoves(square).length) {
+        this.selected = square;
+        this.feedback = text.feedback.selected(pieces[piece.type].name);
+      } else {
+        this.feedback = text.feedback.pieceStuck(pieces[piece.type].name);
+      }
       return;
     }
     if (!this.selected) { this.feedback = text.feedback.pickPiece; return; }
