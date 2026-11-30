@@ -18,6 +18,7 @@
           <a href="./" data-nav="home" data-copy="home"></a>
           <a href="./#courses" data-nav="catalog" data-copy="catalog"></a>
           <a href="./#practice" data-nav="practice" data-copy="practice"></a>
+          <a href="./#online" data-nav="online" data-copy="online"></a>
           <a href="./#growth" data-nav="growth" data-copy="growth"></a>
           <a href="rules-animation.html" data-copy="animation"></a>
         </nav>
@@ -33,6 +34,7 @@
             <div class="actions">
               <a class="primary" id="resume"></a>
               <a class="secondary" href="./#practice" data-copy="practiceEntry"></a>
+              <a class="secondary" href="./#online" data-copy="onlineEntry"></a>
               <a class="secondary" href="./#courses" data-copy="catalog"></a>
             </div>
           </div>
@@ -122,6 +124,80 @@
               <ul id="practice-review-list"></ul>
             </div>
             <p id="practice-storage" class="storage" role="status"></p>
+          </section>
+        </div>
+      </section>
+      <section id="online-view" hidden>
+        <h1 data-copy="online"></h1>
+        <p class="lead" data-copy="onlineIntro"></p>
+        <div id="online-setup" class="practice-setup">
+          <span class="tag" id="online-setup-tag"></span>
+          <h2 id="online-setup-heading"></h2>
+          <p id="online-setup-intro"></p>
+          <div class="setup-group">
+            <label for="online-server" id="online-server-label"></label>
+            <input
+              id="online-server"
+              class="online-input"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              spellcheck="false"
+            />
+            <p id="online-server-hint" class="storage"></p>
+          </div>
+          <div class="online-actions">
+            <button id="online-create" class="primary"></button>
+            <div class="online-join">
+              <label for="online-room" id="online-room-label"></label>
+              <div class="online-join-row">
+                <input
+                  id="online-room"
+                  class="online-input"
+                  maxlength="6"
+                  autocomplete="off"
+                  spellcheck="false"
+                  inputmode="text"
+                />
+                <button id="online-join" class="secondary"></button>
+              </div>
+            </div>
+          </div>
+          <p id="online-error" class="feedback" role="status" aria-live="polite"></p>
+        </div>
+        <div id="online-waiting" class="practice-setup" hidden>
+          <span class="tag" id="online-waiting-tag"></span>
+          <h2 id="online-waiting-status"></h2>
+          <p id="online-waiting-hint"></p>
+          <p id="online-room-code" class="online-code"></p>
+          <div class="practice-actions">
+            <button id="online-copy" class="secondary"></button>
+            <button id="online-cancel" class="secondary"></button>
+          </div>
+          <p id="online-copy-status" class="storage" role="status"></p>
+        </div>
+        <div id="online-game" class="layout" hidden>
+          <section class="board-wrap" aria-label="联机棋盘">
+            <div class="board" id="online-board"></div>
+            <p class="caption" id="online-caption"></p>
+          </section>
+          <section class="panel">
+            <p id="online-status" class="practice-status" role="status" aria-live="polite"></p>
+            <p id="online-message" class="feedback" aria-live="polite"></p>
+            <p id="online-meta" class="storage"></p>
+            <div class="practice-actions">
+              <button id="online-claim" class="secondary" hidden></button>
+              <button id="online-resign" class="secondary"></button>
+              <button id="online-restart" class="secondary"></button>
+              <button id="online-leave" class="secondary"></button>
+            </div>
+            <div id="online-restart-request" class="online-restart" hidden>
+              <p id="online-restart-text"></p>
+              <div class="practice-actions">
+                <button id="online-accept-restart" class="primary"></button>
+                <button id="online-decline-restart" class="secondary"></button>
+              </div>
+            </div>
           </section>
         </div>
       </section>

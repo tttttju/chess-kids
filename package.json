@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
+    "relay": "node server/relay.js",
     "test": "node --test",
     "calibrate": "node scripts/calibrate-engine.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
@@ -13,7 +14,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "chess.js": "1.4.0"
+    "chess.js": "1.4.0",
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

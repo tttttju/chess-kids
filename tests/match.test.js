@@ -1,0 +1,189 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { OnlineMatch } from '../src/match.js';
+
+class FakeConnection {
+  constructor() {
+    this.sent = [];
+    this.closed = false;
+  }
+  send(message) {
+    this.sent.push({ v: 1, ...message });
+    return true;
+  }
+  close() {
+    this.closed = true;
+  }
+}
+
+const makeMatch = (color = 'w') => {
+  const connection = new FakeConnection();
+  const match = new OnlineMatch({ connection, color, room: 'ABC234' });
+  match.start();
+  return { match, connection };
+};
+
+const message = (fields) => ({ v: 1, ...fields });
+
+const REPETITION = [
+  { from: 'g1', to: 'f3' },
+  { from: 'g8', to: 'f6' },
+  { from: 'f3', to: 'g1' },
+  { from: 'f6', to: 'g8' },
+  { from: 'g1', to: 'f3' },
+  { from: 'g8', to: 'f6' },
+  { from: 'f3', to: 'g1' },
+  { from: 'f6', to: 'g8' },
+];
+
+test('白方走一步后发送步数与走法，非本方回合不能落子', () => {
+  const { match, connection } = makeMatch('w');
+  assert.equal(match.tap('e2').status, 'select');
+  assert.equal(match.tap('e5').status, 'illegal');
+  assert.equal(connection.sent.length, 0);
+  assert.equal(match.tap('e4').status, 'moved');
+  assert.equal(match.board.pieceAt('e4').type, 'p');
+  assert.deepEqual(connection.sent, [{ v: 1, type: 'move', ply: 0, move: { from: 'e2', to: 'e4' } }]);
+
+  const black = makeMatch('b').match;
+  assert.equal(black.tap('e7').status, 'wait');
+  assert.match(black.feedback, /还没轮到/);
+});
+
+test('收到对方走法后两端局面一致，过期步数请求同步', () => {
+  const { match, connection } = makeMatch('b');
+  match.receive(message({ type: 'move', ply: 0, by: 'w', move: { from: 'e2', to: 'e4' } }));
+  assert.equal(match.board.pieceAt('e4').type, 'p');
+  assert.equal(match.moves.length, 1);
+  assert.equal(match.playerTurn, true);
+
+  match.receive(message({ type: 'move', ply: 0, by: 'w', move: { from: 'd2', to: 'd4' } }));
+  assert.equal(match.board.pieceAt('d4'), null);
+  assert.deepEqual(connection.sent.at(-1), { v: 1, type: 'sync-request' });
+});
+
+test('黑方从完整状态逐步重放；非法状态整体拒绝并保留原局面', () => {
+  const { match } = makeMatch('b');
+  match.receive(
+    message({
+      type: 'state',
+      moves: [
+        { from: 'e2', to: 'e4' },
+        { from: 'e7', to: 'e5' },
+      ],
+    }),
+  );
+  assert.equal(match.moves.length, 2);
+  assert.equal(match.board.pieceAt('e5').type, 'p');
+
+  match.receive(
+    message({
+      type: 'state',
+      moves: [
+        { from: 'e2', to: 'e4' },
+        { from: 'e2', to: 'e4' },
+      ],
+    }),
+  );
+  assert.equal(match.status, 'offline');
+  assert.match(match.feedback, /同步失败/);
+  assert.equal(match.moves.length, 2);
+  assert.equal(match.board.pieceAt('e5').type, 'p');
+});
+
+test('白方作为权威来源响应同步请求，黑方收到状态', () => {
+  const { match, connection } = makeMatch('w');
+  match.tap('e2');
+  match.tap('e4');
+  connection.sent.length = 0;
+  match.receive(message({ type: 'sync-request' }));
+  assert.deepEqual(connection.sent, [{ v: 1, type: 'state', moves: [{ from: 'e2', to: 'e4' }] }]);
+});
+
+test('重新开始必须双方同意；拒绝时保留原局', () => {
+  const white = makeMatch('w');
+  const black = makeMatch('b');
+  white.match.tap('d2');
+  white.match.tap('d4');
+  black.match.receive(message({ type: 'move', ply: 0, by: 'w', move: { from: 'd2', to: 'd4' } }));
+  white.match.requestRestart();
+  assert.equal(white.connection.sent.at(-1).type, 'restart-request');
+  black.match.receive(message({ type: 'restart-request' }));
+  assert.equal(black.match.incomingRestart, true);
+  black.match.answerRestart(false);
+  assert.deepEqual(black.connection.sent.at(-1), { v: 1, type: 'restart-answer', accepted: false });
+  white.match.receive(message({ type: 'restart', accepted: false, by: 'b' }));
+  assert.match(white.match.feedback, /不同意/);
+  assert.equal(white.match.moves.length, 1);
+
+  white.match.requestRestart();
+  black.match.receive(message({ type: 'restart-request' }));
+  black.match.answerRestart(true);
+  white.match.receive(message({ type: 'restart', accepted: true, by: 'b' }));
+  black.match.receive(message({ type: 'restart', accepted: true, by: 'b' }));
+  assert.equal(white.match.moves.length, 0);
+  assert.equal(black.match.moves.length, 0);
+  assert.equal(black.match.status, 'playing');
+});
+
+test('认输与申请和棋在双方视角下结果一致', () => {
+  const white = makeMatch('w');
+  const black = makeMatch('b');
+  assert.equal(white.match.resign(), true);
+  assert.equal(white.match.result.reason, 'resign');
+  assert.equal(white.match.result.winner, 'b');
+  assert.match(white.match.resultText, /你认输/);
+  black.match.receive(message({ type: 'resign', by: 'w' }));
+  assert.equal(black.match.result.winner, 'b');
+  assert.match(black.match.resultText, /对方认输/);
+
+  const claiming = makeMatch('b');
+  claiming.match.receive(message({ type: 'state', moves: [...REPETITION, { from: 'g1', to: 'f3' }] }));
+  assert.equal(claiming.match.claimable, true);
+  assert.equal(claiming.match.claimDraw(), true);
+  assert.equal(claiming.match.result.reason, 'claim');
+  assert.deepEqual(claiming.connection.sent.at(-1), { v: 1, type: 'draw' });
+
+  const answering = makeMatch('b');
+  answering.match.receive(message({ type: 'state', moves: [...REPETITION, { from: 'g1', to: 'f3' }] }));
+  answering.match.receive(message({ type: 'draw', by: 'w' }));
+  assert.equal(answering.match.result.reason, 'claim');
+  assert.equal(answering.match.status, 'ended');
+});
+
+test('双方对将死结果一致', () => {
+  const black = makeMatch('b');
+  black.match.receive(
+    message({
+      type: 'state',
+      moves: [
+        { from: 'f2', to: 'f3' },
+        { from: 'e7', to: 'e5' },
+        { from: 'g2', to: 'g4' },
+        { from: 'd8', to: 'h4' },
+      ],
+    }),
+  );
+  assert.equal(black.match.status, 'ended');
+  assert.deepEqual(black.match.result, { winner: 'b', reason: 'checkmate' });
+  assert.match(black.match.resultText, /你将死了对方/);
+});
+
+test('断线、错误码和关闭连接都会停止落子', () => {
+  const { match } = makeMatch('b');
+  match.receive(message({ type: 'peer-offline' }));
+  assert.equal(match.status, 'offline');
+  assert.match(match.feedback, /对方已离开/);
+  assert.equal(match.tap('e7').status, 'offline');
+
+  const errored = makeMatch('b');
+  errored.match.receive(message({ type: 'error', code: 'room-not-found' }));
+  assert.match(errored.match.feedback, /没有找到/);
+  errored.match.receive(message({ type: 'error', code: 'bad-ply' }));
+  assert.deepEqual(errored.connection.sent.at(-1), { v: 1, type: 'sync-request' });
+
+  const closed = makeMatch('w');
+  closed.match.close();
+  assert.equal(closed.connection.closed, true);
+  assert.equal(closed.match.status, 'offline');
+});

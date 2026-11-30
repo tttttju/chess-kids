@@ -10,6 +10,7 @@ const ACTIVE_KEY = 'chess-kids-active-lesson';
 const GAME_KEY = 'chess-kids-game-v1';
 const PREFERENCE_KEY = 'chess-kids-preferences-v1';
 const HISTORY_KEY = 'chess-kids-practice-history-v1';
+const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
 const VERSION = 3;
 const GAME_VERSION = 1;
 const HISTORY_VERSION = 1;
@@ -284,6 +285,26 @@ export function savePracticeResult(storage, record) {
   const games = [record, ...current.games.filter((game) => game.id !== record.id)].slice(0, HISTORY_LIMIT);
   try {
     storage.setItem(HISTORY_KEY, JSON.stringify({ version: HISTORY_VERSION, games }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Only the relay address is kept; online games themselves are never stored.
+export function loadOnlineServer(storage) {
+  try {
+    const value = storage.getItem(ONLINE_SERVER_KEY);
+    return typeof value === 'string' && /^wss?:\/\/\S+$/i.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveOnlineServer(storage, url) {
+  if (typeof url !== 'string' || !/^wss?:\/\/\S+$/i.test(url)) return false;
+  try {
+    storage.setItem(ONLINE_SERVER_KEY, url);
     return true;
   } catch {
     return false;

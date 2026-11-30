@@ -1,13 +1,16 @@
 # 小小棋手
 
-儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。棋盘支持点击、拖拽和键盘走子；已结束的对局保存在本机，可在陪练设置页和成长页回顾；学习页和陪练页均可选本机朗读。
+儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。
 
 ## 文档地图
 
+- [`docs/progress.md`](docs/progress.md)：当前阶段、功能状态、待办事项和验证基线。
 - [`2026-11-02-chess-kids-design.md`](2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
 - [`AGENTS.md`](AGENTS.md)：模块边界、代码风格、测试要求和提交约定。
 - [`docs/reference/fide-laws-of-chess-2023.md`](docs/reference/fide-laws-of-chess-2023.md)：FIDE 国际象棋规则原文，用于核对规则准确性与覆盖范围。
 - [`2026-11-30-v1-completion-design.md`](2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
+- [`2026-11-30-online-match-design.md`](2026-11-30-online-match-design.md)：双人联机实现方案（房间码、转发服务、同步与异常处理）。
+- [`docs/online-match.md`](docs/online-match.md)：联机协议、运行方式和部署约束。
 - [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度的固定局面标定结果，由 `npm run calibrate` 生成。
 
 ## 运行和测试
@@ -21,22 +24,32 @@ npm start
 
 打开 `http://localhost:8000`。规则介绍动画是独立页面，打开 `http://localhost:8000/rules-animation.html` 即可观看（不依赖 chess.js，也可直接双击打开文件）。Windows 若没有 `python3` 命令，可执行 `python -m http.server 8000`。运行 `npm test` 执行测试。
 
+双人联机还需要在另一个终端启动转发服务：
+
+```sh
+npm run relay   # 默认监听 8080；PORT 和 HOST 可调整
+```
+
+打开两个窗口进入 `http://localhost:8000/#online`，A 创建房间，B 输入房间码加入；转发地址默认 `ws://localhost:8080`。协议和部署说明见 [`docs/online-match.md`](docs/online-match.md)。
+
 代码检查与浏览器验证：
 
 ```sh
 npm run lint          # ESLint
 npm run format:check  # Prettier 检查；npm run format 自动格式化
-npm run verify:ui     # 桌面/平板/手机视口、拖拽、键盘、朗读和陪练流程（需要 Chrome）
+npm run verify:ui     # 桌面/平板/手机、拖拽、键盘、朗读、陪练和双人联机流程（需要 Chrome）
 npm run calibrate     # 三档难度固定局面标定，写入 docs/engine-calibration.md
 ```
 
 `verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；截图写入 `ui-shots/`（不纳入版本库）。
 
-浏览器使用 `node_modules/chess.js/dist/esm/chess.js`，部署静态站点时必须包含该文件，或在后续引入构建工具时将其打包。棋规依赖为 `chess.js` 1.4.0，采用 BSD-2-Clause 许可证；发布时保留其许可证（见 `node_modules/chess.js/LICENSE`）。
+浏览器使用 `node_modules/chess.js/dist/esm/chess.js`，部署静态站点时必须包含该文件，或在后续引入构建工具时将其打包。棋规依赖为 `chess.js` 1.4.0，采用 BSD-2-Clause 许可证；发布时保留其许可证（见 `node_modules/chess.js/LICENSE`）。联机转发服务使用 `ws` 8.23.1（MIT），只在 Node.js 服务端运行，不进入静态页面。
 
 ## 发布到 GitHub Pages
 
 在仓库的 Settings → Pages → Build and deployment 中选择 GitHub Actions。推送到默认分支后，发布工作流安装依赖并运行测试，随后发布练习页面、规则动画和所需的 chess.js 文件及许可证。也可以在 Actions 中选择 Publish chess lessons，从默认分支手动运行。部署成功后的页面地址显示在该次运行的 github-pages 环境中。
+
+GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署到支持 Node.js 长连接的主机，并以 `wss://` 提供给 HTTPS 页面，详见 [`docs/online-match.md`](docs/online-match.md)。
 
 ## 模块
 
@@ -49,8 +62,12 @@ npm run calibrate     # 三档难度固定局面标定，写入 docs/engine-cali
 - `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定与规则事实回顾，并在结束时写入对局历史；不含界面。
 - `src/engine-search.js`：自研浅层搜索与三档难度参数，只在合法局面上运行。
 - `src/engine-worker.js`、`src/engine.js`：工作线程入口与主线程客户端；主线程会再次验证引擎走法，并丢弃旧版本结果。
-- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好和最近十局对局历史。
-- `src/app.js`、`src/navigation.js`：页面与棋盘交互（点击、拖拽、键盘）、朗读、历史展示和页面导航。
-- `scripts/verify-ui.mjs`：浏览器布局、拖拽、键盘、朗读与陪练流程检查。
+- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好、最近十局对局历史和联机转发地址。
+- `src/online.js`、`src/match.js`：联机 WebSocket 封装，以及单端对局状态、同步、重开、认输和和棋；不包含 DOM。
+- `server/relay.js`：双人联机转发服务，只管理房间、角色、步数并转发消息。
+- `src/app.js`、`src/navigation.js`：页面与棋盘交互（点击、拖拽、键盘、黑方翻转视角）、朗读、历史展示和页面导航。
+- `scripts/verify-ui.mjs`：浏览器布局、拖拽、键盘、朗读、陪练和双人联机流程检查。
 - `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
+- `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`：联机协议、状态和连接测试。
+- `docs/online-match.md`：联机协议、运行方式和部署约束。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。
