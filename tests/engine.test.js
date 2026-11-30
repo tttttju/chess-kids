@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { chooseMove, evaluate, LEVELS } from '../src/engine-search.js';
+import { chooseMove, evaluate, analyzePosition, LEVELS } from '../src/engine-search.js';
 import { EngineClient } from '../src/engine.js';
 import { CALIBRATION_POSITIONS, moveKey } from './engine-positions.js';
 
@@ -55,6 +55,47 @@ test('评估从白方视角计算子力与位置，深搜受节点上限约束�
   const move = chooseMove(start.fen(), { depth: 5, nodeLimit: 40, quiescence: 1, random: steady, stats });
   assert.ok(isLegal(start.fen(), move));
   assert.ok(stats.nodes > 0);
+});
+
+test('分析接口返回合法建议、行动方视角评分和完成深度', () => {
+  const start = new Chess().fen();
+  const white = analyzePosition(start, { depth: 2, timeLimitMs: 0 });
+  assert.equal(white.failed, false);
+  assert.equal(white.terminal, null);
+  assert.ok(white.bestMove);
+  assert.ok(isLegal(start, white.bestMove));
+  assert.equal(Number.isFinite(white.score), true);
+  assert.ok(white.completedDepth >= 1);
+  assert.ok(white.nodes > 0);
+
+  const blackUp = '4k3/8/8/8/8/8/8/4K2q b - - 0 1';
+  const black = analyzePosition(blackUp, { depth: 1, timeLimitMs: 0 });
+  assert.ok(black.score > 800, `黑方视角应领先，实际 ${black.score}`);
+});
+
+test('分析接口区分将死、逼和与预算耗尽', () => {
+  const mate = analyzePosition('6k1/5ppp/8/8/8/8/8/R6K w - - 0 1', { depth: 2, timeLimitMs: 0 });
+  assert.deepEqual(mate.bestMove, { from: 'a1', to: 'a8' });
+  assert.ok(mate.mateIn >= 1);
+  assert.equal(mate.score > 90000, true);
+
+  const mated = analyzePosition('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1');
+  assert.equal(mated.bestMove, null);
+  assert.equal(mated.score, null);
+  assert.equal(mated.terminal, 'checkmate');
+
+  const stalemate = analyzePosition('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+  assert.equal(stalemate.terminal, 'stalemate');
+
+  const failed = analyzePosition(new Chess().fen(), {
+    depth: 5,
+    quiescence: 2,
+    nodeLimit: 1,
+    timeLimitMs: 1,
+  });
+  assert.equal(failed.failed, true);
+  assert.equal(failed.bestMove, null);
+  assert.equal(failed.completedDepth, 0);
 });
 
 test('固定局面集：每档返回合法走法，终局返回空，特殊走法与两步将杀符合预期', () => {
@@ -143,4 +184,20 @@ test('连续请求复用空闲的工作线程，只有搜索进行中才会重�
   await second;
   assert.equal(workers.length, 1);
   assert.equal(workers[0].terminated, false);
+});
+
+test('客户端区分走子与分析请求，并只解析对应结果', async () => {
+  const workers = [];
+  const client = new EngineClient(() => {
+    const worker = new FakeWorker();
+    workers.push(worker);
+    return worker;
+  });
+  const move = client.request('fen-1', 1);
+  const analysis = client.analyze('fen-1');
+  await assert.rejects(move, /取消/);
+  assert.equal(workers[1].messages.at(-1).type, 'analyze');
+  const payload = { bestMove: { from: 'e2', to: 'e4' }, score: 120, completedDepth: 3 };
+  workers[1].onmessage({ data: { id: 2, analysis: payload } });
+  assert.deepEqual(await analysis, payload);
 });

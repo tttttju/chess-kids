@@ -1,13 +1,12 @@
-// Repeatable difficulty calibration. It runs the fixed positions from
-// tests/engine-positions.js, records choices, node counts and timings, and writes
-// docs/engine-calibration.md. Wall-clock times are informational, not CI thresholds.
-// Usage: npm run calibrate [-- --games=2]
+// Repeatable difficulty and review-profile calibration. It runs the fixed positions
+// from tests/engine-positions.js, records choices/depth/node counts/timings, and
+// writes docs/engine-calibration.md. Wall-clock times are informational only.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Chess } from 'chess.js';
-import { chooseMove, LEVELS } from '../src/engine-search.js';
-import { CALIBRATION_POSITIONS, moveKey } from '../tests/engine-positions.js';
+import { analyzePosition, chooseMove, LEVELS, REVIEW_ANALYSIS } from '../src/engine-search.js';
+import { CALIBRATION_POSITIONS, REVIEW_POSITIONS, moveKey } from '../tests/engine-positions.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -52,6 +51,19 @@ for (const level of [1, 2, 3]) {
 }
 
 const failures = results.filter((result) => !result.hit);
+
+const reviewResults = REVIEW_POSITIONS.map((position) => {
+  const started = performance.now();
+  const analysis = analyzePosition(position.fen, REVIEW_ANALYSIS);
+  const elapsed = performance.now() - started;
+  return {
+    position,
+    analysis,
+    elapsed,
+    hit: !analysis.failed && analysis.completedDepth >= position.minDepth,
+  };
+});
+const reviewFailures = reviewResults.filter((result) => !result.hit);
 const params = [1, 2, 3]
   .map((level) => {
     const preset = LEVELS[level];
@@ -110,6 +122,14 @@ const performanceRows = [1, 2, 3]
   })
   .join('\n');
 
+const reviewRows = reviewResults
+  .map(
+    ({ position, analysis, elapsed, hit }) =>
+      `| ${position.id} | ${analysis.completedDepth} | ${position.minDepth} | ${analysis.aborted ? '是' : '否'} | ${analysis.score ?? '—'} | ${analysis.nodes} | ${elapsed.toFixed(1)} | ${hit ? '通过' : '未通过'} |`,
+  )
+  .join('\n');
+const reviewProfile = `深度 ${REVIEW_ANALYSIS.depth}，静态搜索 ${REVIEW_ANALYSIS.quiescence}，节点上限 ${REVIEW_ANALYSIS.nodeLimit}，单次时间上限 ${REVIEW_ANALYSIS.timeLimitMs} ms，展示阈值 250 分。`;
+
 const selfPlayLines = selfPlay
   ? [
       '## 自对弈',
@@ -130,7 +150,7 @@ const selfPlayLines = selfPlay
     ]
   : [];
 
-const markdown = `# 引擎难度标定
+const markdown = `# 引擎难度与复盘分析标定
 
 运行日期：${new Date().toISOString().slice(0, 10)}
 chess.js：${pkg.dependencies['chess.js']}
@@ -154,15 +174,27 @@ ${rows}
 | --- | --- | --- | --- |
 ${performanceRows}
 
+## 复盘分析
+
+${reviewProfile}
+
+| 局面 | 完成深度 | 要求 | 中断 | 评分 | 节点 | 耗时(ms) | 结果 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${reviewRows}
+
 ## 结论
 
-共 ${results.length} 项，${failures.length} 项未通过。
+共 ${results.length + reviewResults.length} 项，${failures.length + reviewFailures.length} 项未通过。
 
-${failures.length ? failures.map((failure) => `- 档位 ${failure.level} / ${failure.position.id}：${failure.error || `选择了 ${failure.key || '无'}`}`).join('\n') : '全部通过。'}
+${failures.length ? failures.map((failure) => `- 档位 ${failure.level} / ${failure.position.id}：${failure.error || `选择了 ${failure.key || '无'}`}`).join('\n') : ''}
+${reviewFailures.length ? reviewFailures.map((failure) => `- 复盘 / ${failure.position.id}：完成深度 ${failure.analysis.completedDepth}，中止 ${failure.analysis.aborted}`).join('\n') : ''}
+${!failures.length && !reviewFailures.length ? '全部通过。' : ''}
 
 ${selfPlayLines.join('\n')}
 `;
 
 writeFileSync(join(root, 'docs/engine-calibration.md'), markdown);
-console.log(`标定结果已写入 docs/engine-calibration.md（${results.length} 项，${failures.length} 项未通过）`);
-if (failures.length) process.exitCode = 1;
+console.log(
+  `标定结果已写入 docs/engine-calibration.md（${results.length + reviewResults.length} 项，${failures.length + reviewFailures.length} 项未通过）`,
+);
+if (failures.length || reviewFailures.length) process.exitCode = 1;

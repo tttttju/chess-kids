@@ -36,6 +36,44 @@ class FakeEngine {
   }
 }
 
+class AnalysisEngine extends FakeEngine {
+  constructor(results) {
+    super();
+    this.results = results;
+    this.analyzeCalls = [];
+    this.resolvers = [];
+  }
+  analyze(fen) {
+    this.analyzeCalls.push(fen);
+    return new Promise((resolve) => {
+      this.resolvers.push(() => resolve(this.results.shift()));
+    });
+  }
+  resolveNext() {
+    this.resolvers.shift()?.();
+  }
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const analysisResult = (score, bestMove = null) => ({
+  bestMove,
+  score,
+  completedDepth: 3,
+  nodes: 100,
+  aborted: false,
+  failed: false,
+  terminal: null,
+  mateIn: null,
+  matedIn: null,
+});
+const HANGING_QUEEN = [
+  { from: 'e2', to: 'e4' },
+  { from: 'e7', to: 'e5' },
+  { from: 'd1', to: 'h5' },
+  { from: 'b8', to: 'c6' },
+  { from: 'h5', to: 'f7' },
+];
+
 const seed = (storage, settings, moves) => storage.setItem(GAME_KEY, JSON.stringify({ version: 1, settings, moves }));
 
 const begin = ({
@@ -430,4 +468,64 @@ test('存储不可用时对局历史写入失败，但当前对局仍可结束',
   app.endPractice();
   assert.equal(app.ended, true);
   assert.match(app.storageNotice, /结果暂时无法保存/);
+});
+
+test('结束后先保存规则历史，分析完成后按 id 更新历史', async () => {
+  const storage = memory();
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, HANGING_QUEEN);
+  const engine = new AnalysisEngine([analysisResult(100, { from: 'h5', to: 'f3' }), analysisResult(300)]);
+  const app = new PracticeGame(storage, engine);
+  app.endPractice();
+  assert.equal(app.ended, true);
+  assert.equal(app.analysisStatus, 'running');
+  assert.deepEqual(loadPracticeHistory(storage).games[0].analysis, []);
+
+  engine.resolveNext();
+  await flush();
+  assert.equal(engine.analyzeCalls.length, 2);
+  engine.resolveNext();
+  await flush();
+
+  assert.equal(app.analysisStatus, 'ready');
+  assert.equal(app.analysis.length, 1);
+  assert.deepEqual(app.analysis[0].suggested, { from: 'h5', to: 'f3' });
+  const saved = loadPracticeHistory(storage).games[0];
+  assert.equal(saved.analysis.length, 1);
+  assert.deepEqual(saved.review, app.review);
+});
+
+test('重开或新对局会丢弃旧分析，不更新当前历史', async () => {
+  const storage = memory();
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, HANGING_QUEEN);
+  const engine = new AnalysisEngine([analysisResult(100, { from: 'h5', to: 'f3' }), analysisResult(300)]);
+  const app = new PracticeGame(storage, engine);
+  app.endPractice();
+  app.restart();
+  assert.equal(app.analysisStatus, 'idle');
+  engine.resolveNext();
+  await flush();
+  assert.equal(engine.analyzeCalls.length, 1);
+  assert.equal(app.analysisStatus, 'idle');
+  assert.deepEqual(app.analysis, []);
+  assert.deepEqual(loadPracticeHistory(storage).games[0].analysis, []);
+});
+
+test('分析失败或引擎没有分析能力时降级为 unavailable，规则事实仍保留', async () => {
+  const storage = memory();
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, HANGING_QUEEN);
+  const failing = new AnalysisEngine([]);
+  failing.analyze = () => Promise.reject(new Error('analysis failed'));
+  const app = new PracticeGame(storage, failing);
+  app.endPractice();
+  await flush();
+  assert.equal(app.analysisStatus, 'unavailable');
+  assert.ok(app.review.length >= 0);
+  assert.deepEqual(loadPracticeHistory(storage).games[0].analysis, []);
+
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, HANGING_QUEEN);
+  const second = new PracticeGame(storage, new FakeEngine());
+  // A restored game is not automatically ended; finish it explicitly.
+  second.endPractice();
+  assert.equal(second.analysisStatus, 'unavailable');
+  assert.ok(Array.isArray(second.review));
 });

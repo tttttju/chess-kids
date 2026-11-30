@@ -2,22 +2,23 @@
 
 ## Project Structure & Module Organization
 
-The project is in its first implementation stage. `docs/design/2026-11-02-chess-kids-design.md` describes a Chinese-language chess learning app with lessons, computer practice, progressive hints, and browser-local progress. The revised design was reviewed on 2026-11-30 (section 13), and the decisions in section 12 were settled from that review. `docs/design/2026-11-30-online-match-design.md` adds casual two-player online games; `README.md` is the human entry point and the single source for run, test and verification commands.
+The project is in its first implementation stage. `docs/design/2026-11-02-chess-kids-design.md` describes a Chinese-language chess learning app with lessons, computer practice, progressive hints, and browser-local progress. The revised design was reviewed on 2026-11-30 (section 13), and the decisions in section 12 were settled from that review. `docs/design/2026-11-30-online-match-design.md` adds casual two-player online games, and `docs/design/2026-11-30-engine-review-design.md` adds engine-assisted practice review; `README.md` is the human entry point and the single source for run, test and verification commands.
 
 The architecture separates UI, chess rules, teaching logic, and the chess engine running in a Web Worker. Preserve these boundaries:
 
 - `src/app.js`, `src/navigation.js`, `src/style.css`, `index.html`: UI only; no chess rules or goal checks.
 - `src/rules.js`: legal positions via `chess.js`. `src/diagram.js`: movement-exercise boards (no king safety); never pass these to an engine.
 - `src/lesson.js`: goal types, solver, move attempts, replay, clues and demonstrations. `src/progress.js`: mastery, status, recommendations, knowledge points.
-- `src/session.js`: the single owner of lesson state; the board is rebuilt from saved moves only when the record changes. `src/practice.js`: the single owner of practice-game state, engine turns, undo limits, rule-fact review and finished-game records. `src/storage.js`: versioned lesson records, current game, preferences, recent practice history, relay address and migration.
+- `src/session.js`: the single owner of lesson state; the board is rebuilt from saved moves only when the record changes. `src/practice.js`: the single owner of practice-game state, engine turns, undo limits, rule-fact review, finished-game records and background engine review. `src/storage.js`: versioned lesson records, current game, preferences, recent practice history with optional analysis, relay address and migration.
+- `src/review.js`: rule-checkable review facts and hanging-piece checks shared by practice and review analysis. `src/review-analysis.js`: candidate selection, score conversion, thresholds and deduplication; it receives an injected `analyze(fen)` and never touches the DOM.
 - `src/match.js`: the single owner of one player's online match state, using `RulesGame` for every move; it never touches the DOM. `src/online.js`: browser WebSocket wrapper only. `server/relay.js`: server-side rooms, roles, ply checks and forwarding; it never validates chess positions and stores nothing.
-- `src/engine-search.js`: self-developed search over legal positions only. `src/engine-worker.js` and `src/engine.js`: worker entry and main-thread client; the main thread re-validates every engine move and discards replies from superseded game versions.
+- `src/engine-search.js`: self-developed search over legal positions only, including `chooseMove` and `analyzePosition`. `src/engine-worker.js` and `src/engine.js`: worker entry and main-thread client for move and analysis requests; the main thread re-validates every engine move and discards replies from superseded game versions.
 - `src/courses.js`: lesson content and knowledge points. `src/text.js`: all other learner-facing wording.
 - `docs/design/`: dated product and implementation design documents; the main product requirements and acceptance criteria live in `docs/design/2026-11-02-chess-kids-design.md`.
 - `docs/reference/fide-laws-summary.md`: paraphrased summary of the FIDE Laws of Chess (effective 1 January 2023, Handbook E012023) for evaluating rule accuracy and coverage, with a link to the official text. The verbatim FIDE text is copyrighted and is not redistributed in this repository.
 - `docs/progress.md`: living status tracker for the current stage, feature status, remaining work and verification baseline; update it when a feature status or PR merge changes.
 - `docs/online-match.md`: online protocol, local run steps and deployment constraints.
-- `tests/`: Node tests named `*.test.js`. `tests/engine-positions.js` holds the fixed positions shared by engine tests and calibration; `tests/relay.test.js` drives the relay over real WebSocket connections.
+- `tests/`: Node tests named `*.test.js`. `tests/engine-positions.js` holds the fixed positions shared by engine tests and calibration; `tests/relay.test.js` drives the relay over real WebSocket connections; `tests/review-analysis.test.js` uses a fake analyzer.
 
 ## Build, Test, and Development Commands
 
@@ -29,7 +30,7 @@ Constraints the commands assume:
 - There is no build step yet; do not add build output. The one generated report kept in the repository is `docs/engine-calibration.md`.
 - `npm run relay` starts the online relay on port 8080 (`PORT`/`HOST` override). GitHub Pages only hosts the static page; the relay needs a separate Node.js host and `wss://` under HTTPS.
 - `npm run verify:ui` needs Chrome (default `/usr/bin/google-chrome`, override with `CHROME_PATH`) and writes ignored screenshots to `ui-shots/`.
-- `npm run calibrate` is a manual check, not part of CI. It uses fixed seeds and rewrites `docs/engine-calibration.md`; refresh and commit that report when difficulty parameters change. Wall-clock timings are informational only.
+- `npm run calibrate` is a manual check, not part of CI. It uses fixed seeds and rewrites `docs/engine-calibration.md`; refresh and commit that report when difficulty or review-analysis parameters change. Wall-clock timings are informational only.
 
 Useful inspection commands from the repository root:
 
@@ -48,7 +49,7 @@ Use descriptive Markdown headings, short paragraphs, and actionable examples. Fo
 
 Tests use the Node built-in test runner; no coverage threshold is configured. Use section 9 of the design document as the acceptance checklist. When adding tests, name cases by observable behavior and adopt the selected framework’s file convention.
 
-Prioritize special moves, king safety, history-dependent draws, save restoration and migration, finished-game history, rejection of stale engine responses after undo or restart, relay role/ply checks, online state resynchronisation and restart consent. Every lesson is checked automatically to be solvable in both phases; keep that test passing when adding lessons. `npm run verify:ui` covers desktop/tablet/phone layouts, mouse and touch dragging, keyboard play, practice speech, the practice flow and a two-context online match; still check the screenshots in `ui-shots/`. Child usability sessions and real two-device network checks require actual participants.
+Prioritize special moves, king safety, history-dependent draws, save restoration and migration, finished-game history, rejection of stale engine responses after undo or restart, relay role/ply checks, online state resynchronisation and restart consent, and engine-review score perspective, thresholds, deduplication and cancellation. Every lesson is checked automatically to be solvable in both phases; keep that test passing when adding lessons. `npm run verify:ui` covers desktop/tablet/phone layouts, mouse and touch dragging, keyboard play, practice speech, the practice flow, engine review success/failure and a two-context online match; still check the screenshots in `ui-shots/`. Child usability sessions and real two-device network checks require actual participants.
 
 ## Commit & Pull Request Guidelines
 

@@ -32,6 +32,13 @@ const failures = [];
 const check = (condition, message) => {
   if (!condition) failures.push(message);
 };
+const REVIEW_MOVES = [
+  { from: 'e2', to: 'e4' },
+  { from: 'e7', to: 'e5' },
+  { from: 'd1', to: 'h5' },
+  { from: 'b8', to: 'c6' },
+  { from: 'h5', to: 'f7' },
+];
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -48,6 +55,7 @@ async function waitForServer() {
 
 let browser;
 let contextB;
+let contextC;
 try {
   await waitForServer();
   await relay.ready;
@@ -296,6 +304,87 @@ try {
   });
   check(blackMoved, '执黑时玩家没有走出 d7-d5');
 
+  // Engine-assisted review: a hanging queen should add one computer suggestion
+  // after the rule review, and the suggestion should survive a refresh.
+  await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await page.evaluate((moves) => {
+    localStorage.setItem(
+      'chess-kids-game-v1',
+      JSON.stringify({
+        version: 1,
+        id: 'review-fixture',
+        settings: { side: 'w', assistance: 'learn', level: 1 },
+        moves,
+      }),
+    );
+  }, REVIEW_MOVES);
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('#practice-game:not([hidden])');
+  await page.click('#practice-end');
+  await page.waitForFunction(
+    () => document.querySelector('#practice-analysis-status').textContent.includes('电脑正在回顾'),
+    { timeout: 5000 },
+  );
+  await page.waitForFunction(() => document.querySelectorAll('#practice-analysis-list li').length > 0, {
+    timeout: 15000,
+  });
+  const reviewAnalysis = await page.$eval('#practice-analysis', (element) => element.textContent);
+  check(reviewAnalysis.includes('电脑建议'), '结束页没有显示电脑建议');
+  check(reviewAnalysis.includes('h5-f7'), '电脑建议没有说明实际走法');
+  const savedAnalysis = await page.evaluate(() => {
+    const history = JSON.parse(localStorage.getItem('chess-kids-practice-history-v1') || 'null');
+    return history?.games?.[0]?.analysis?.length || 0;
+  });
+  check(savedAnalysis === 1, `对局历史没有保存分析结果（${savedAnalysis}）`);
+  await page.screenshot({ path: join(shots, 'practice-analysis.png'), fullPage: true });
+
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('#practice-setup:not([hidden])');
+  const lastAnalysis = await page.$eval('#practice-last-analysis', (element) => !element.hidden);
+  check(lastAnalysis, '刷新后上一局回顾没有恢复电脑建议');
+
+  // Worker failure degrades to the rule review without a page error.
+  contextC = await browser.createBrowserContext();
+  const pageC = await contextC.newPage();
+  pageC.on('dialog', (dialog) => dialog.accept());
+  pageC.on('pageerror', (error) => errors.push(`C pageerror: ${error.message}`));
+  pageC.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`C console: ${message.text()}`);
+  });
+  await pageC.evaluateOnNewDocument(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error('worker disabled for review test');
+      }
+    };
+  });
+  await pageC.setViewport({ width: 1024, height: 768 });
+  await pageC.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await pageC.evaluate((moves) => {
+    localStorage.setItem(
+      'chess-kids-game-v1',
+      JSON.stringify({
+        version: 1,
+        id: 'review-failure',
+        settings: { side: 'w', assistance: 'learn', level: 1 },
+        moves,
+      }),
+    );
+  }, REVIEW_MOVES);
+  await pageC.reload({ waitUntil: 'networkidle0' });
+  await pageC.waitForSelector('#practice-game:not([hidden])');
+  await pageC.click('#practice-end');
+  await pageC.waitForFunction(
+    () => document.querySelector('#practice-analysis-status').textContent.includes('没有完成'),
+    { timeout: 5000 },
+  );
+  const fallbackReview = await pageC.$eval('#practice-review', (element) => element.textContent);
+  check(fallbackReview.includes('本局回顾'), '分析失败时没有保留规则回顾');
+  check(
+    (await pageC.$$eval('#practice-analysis-list li', (items) => items.length)) === 0,
+    '分析失败时不应显示电脑建议',
+  );
+
   // Interactive targets must stay at least 44 CSS pixels tall.
   await page.goto(base + '/?lesson=castle-intro', { waitUntil: 'networkidle0' });
   const small = await page.evaluate(() =>
@@ -436,6 +525,7 @@ try {
 
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
+  await contextC?.close();
   await contextB?.close();
   await browser?.close();
   await relay.close();

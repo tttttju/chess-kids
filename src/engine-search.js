@@ -151,23 +151,23 @@ function negamax(chess, depth, alpha, beta, context) {
   return best;
 }
 
-// Search every root move up to `depth` (iterative deepening) and choose one.
-// `margin` keeps low levels inside a band around the best move; `weighted` picks by
-// weight inside that band instead of always taking the very best move.
-export function chooseMove(fen, options = {}) {
-  const {
-    depth = 2,
-    nodeLimit = 20000,
-    timeLimitMs = 0,
-    quiescence = 0,
-    margin = 0,
-    weighted = false,
-    random = Math.random,
-    stats = null,
-  } = options;
+function terminalOf(chess) {
+  if (chess.isCheckmate()) return 'checkmate';
+  if (chess.isStalemate()) return 'stalemate';
+  if (chess.isInsufficientMaterial()) return 'insufficient_material';
+  if (chess.isDraw()) return 'draw';
+  return null;
+}
+
+// Shared iterative-deepening root search. `chooseMove` keeps its fallback and
+// randomized band; `analyzePosition` reports the last fully completed depth.
+function searchRoot(fen, options = {}) {
+  const { depth = 2, nodeLimit = 20000, timeLimitMs = 0, quiescence = 0 } = options;
   const chess = new Chess(fen);
   const root = chess.moves({ verbose: true });
-  if (!root.length) return null;
+  if (!root.length) {
+    return { chess, root, scores: null, completedDepth: 0, aborted: false, nodes: 0, terminal: terminalOf(chess) };
+  }
   const budget = {
     nodes: 0,
     limit: Math.max(nodeLimit, root.length + 8),
@@ -175,6 +175,8 @@ export function chooseMove(fen, options = {}) {
   };
   const context = { budget, quiescence, ply: 1 };
   let scores = null;
+  let completedDepth = 0;
+  let aborted = false;
   for (let level = 1; level <= depth; level++) {
     const current = [];
     try {
@@ -185,11 +187,36 @@ export function chooseMove(fen, options = {}) {
       }
     } catch (error) {
       if (error !== ABORT) throw error;
+      aborted = true;
       break;
     }
     scores = current;
-    if (Date.now() > budget.deadline) break;
+    completedDepth = level;
+    if (Date.now() > budget.deadline) {
+      aborted = level < depth;
+      break;
+    }
   }
+  return {
+    chess,
+    root,
+    scores,
+    completedDepth,
+    aborted: aborted || completedDepth < depth,
+    nodes: budget.nodes,
+    terminal: null,
+  };
+}
+
+// Search every root move up to `depth` (iterative deepening) and choose one.
+// `margin` keeps low levels inside a band around the best move; `weighted` picks by
+// weight inside that band instead of always taking the very best move.
+export function chooseMove(fen, options = {}) {
+  const { margin = 0, weighted = false, random = Math.random, stats = null } = options;
+  const result = searchRoot(fen, options);
+  const { chess, root } = result;
+  if (!root.length) return null;
+  let scores = result.scores;
   if (!scores) {
     // The budget ran out before depth one finished; fall back to static evaluation.
     scores = root.map((move) => {
@@ -200,7 +227,11 @@ export function chooseMove(fen, options = {}) {
     });
   }
   const best = Math.max(...scores.map((item) => item.score));
-  if (stats) stats.nodes = budget.nodes;
+  if (stats) {
+    stats.nodes = result.nodes;
+    stats.completedDepth = result.completedDepth;
+    stats.aborted = result.aborted;
+  }
   const pool = scores.filter((item) => item.score >= best - margin);
   if (!weighted || pool.length === 1) {
     const top = Math.max(...pool.map((item) => item.score));
@@ -216,6 +247,53 @@ export function chooseMove(fen, options = {}) {
     if (roll <= 0) return pool[index].move;
   }
   return pool.at(-1).move;
+}
+
+// A review-oriented analysis: deterministic best move, score for the side to move,
+// completed depth and mate distance. The review profile was calibrated to finish
+// depth two on typical midgame positions within the per-request budget.
+export const REVIEW_ANALYSIS = { depth: 2, quiescence: 0, nodeLimit: 12000, timeLimitMs: 3200 };
+
+export function analyzePosition(fen, options = {}) {
+  const result = searchRoot(fen, { ...REVIEW_ANALYSIS, ...options });
+  if (result.terminal) {
+    return {
+      bestMove: null,
+      score: null,
+      completedDepth: 0,
+      nodes: result.nodes,
+      aborted: false,
+      failed: false,
+      terminal: result.terminal,
+    };
+  }
+  if (!result.scores || result.completedDepth === 0) {
+    return {
+      bestMove: null,
+      score: null,
+      completedDepth: 0,
+      nodes: result.nodes,
+      aborted: true,
+      failed: true,
+      terminal: null,
+    };
+  }
+  let best = result.scores[0];
+  for (const item of result.scores) {
+    if (item.score > best.score) best = item;
+  }
+  const score = best.score;
+  return {
+    bestMove: best.move,
+    score,
+    completedDepth: result.completedDepth,
+    nodes: result.nodes,
+    aborted: result.aborted,
+    failed: false,
+    terminal: null,
+    mateIn: score >= MATE - 1000 ? Math.max(1, Math.ceil((MATE - score) / 2)) : null,
+    matedIn: score <= -MATE + 1000 ? Math.max(1, Math.ceil((MATE + score) / 2)) : null,
+  };
 }
 
 // Difficulty presets used by the worker. Levels 1 and 2 stay shallow; level 3 only

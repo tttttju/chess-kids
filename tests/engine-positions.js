@@ -67,3 +67,22 @@ export const CALIBRATION_POSITIONS = [
 ];
 
 export const moveKey = (move) => (move ? `${move.from}${move.to}${move.promotion || ''}` : null);
+
+// Positions used to check the review profile completes a trustworthy depth.
+export const REVIEW_POSITIONS = [
+  {
+    id: 'review-hanging-queen-before',
+    fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3',
+    minDepth: 2,
+  },
+  {
+    id: 'review-hanging-queen-after',
+    fen: 'r1bqkbnr/pppp1Qpp/2n5/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3',
+    minDepth: 2,
+  },
+  {
+    id: 'review-mate-in-one',
+    fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+    minDepth: 1,
+  },
+];

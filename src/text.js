@@ -175,6 +175,13 @@ export const text = {
       lostPiece: (name, square, from, to) => `对方走 ${from}-${to}，吃掉了你没有保护的${name}（${square}）。`,
       wonPiece: (name, square, from, to) => `你走 ${from}-${to}，吃掉了一个没有被保护的${name}（${square}）。`,
       respondedCheck: (from, to) => `被将军时，你走 ${from}-${to} 成功应将。`,
+      analysisTitle: '电脑建议',
+      analysisRunning: '电脑正在回顾这局棋…',
+      analysisUnavailable: '这次电脑分析没有完成，先回顾这些规则事实。',
+      analysisMissedMate: (from, to, suggested) => `在 ${from}-${to} 之前，你本来可以走 ${suggested} 将死对方。`,
+      analysisMaterial: (from, to, suggested) => `走 ${from}-${to} 后，你的棋子会丢失。电脑建议先看看 ${suggested}。`,
+      analysisPosition: (from, to, suggested) => `走 ${from}-${to} 后，局面会变得被动。电脑建议看看 ${suggested}。`,
+      analysisMove: (from, to) => `${from}-${to}`,
       again: '再来一局',
     },
     history: {

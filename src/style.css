@@ -865,6 +865,18 @@ progress {
   line-height: 1.6;
 }
 
+#practice-analysis,
+#practice-last-analysis {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--line);
+}
+
+.practice-review h3 {
+  margin: 0 0 0.6rem;
+  color: #385e4d;
+}
+
 .mini-board {
   flex: none;
   display: grid;
