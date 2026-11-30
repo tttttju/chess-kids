@@ -23,6 +23,8 @@ npm ci
 npm start
 ```
 
+也可以执行 `./start.sh` 一键启动：首次运行会自动安装依赖，`./start.sh relay` 则直接启动双人联机转发服务。
+
 打开 `http://localhost:8000`。规则介绍动画是独立页面，打开 `http://localhost:8000/rules-animation.html` 即可观看（不依赖 chess.js，也可直接双击打开文件）。Windows 若没有 `python3` 命令，可执行 `python -m http.server 8000`。运行 `npm test` 执行测试。
 
 双人联机还需要在另一个终端启动转发服务：
