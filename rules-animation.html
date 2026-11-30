@@ -347,31 +347,39 @@ const CH = [
 { title:'王', latin:'Rex', motto:'走得最慢，却最要紧',
   points:[
     '王可以朝任意方向走，但每次只走一格。',
-    '王不能走进被对方攻击的格子。图中黑车控制着整条横线，红色的三格王不能去。',
-    '谁的王被将死，谁就输掉这盘棋。所以每一步都要先想王的安全。'],
+    '王不能走进被对方攻击的格子，两只王也不能紧挨在一起。',
+    '移动己方其他棋子时，也不能把自己的王暴露在攻击下。图中白象移开就会露王，因此不能走。',
+    '王永远不会被吃掉。谁的王被将死，谁就输掉这盘棋；棋手也可以随时认输结束对局。'],
   async run(s){
-    await s.setup('wKe4'); s.say(0); s.reach('e4'); await s.wait(2800);
-    s.clear(); await s.move('e4','e5'); await s.wait(700);
-    s.say(1); await s.add('bRa6'); s.path('a6 h6','red'); await s.wait(900);
-    s.mark('d6 e6 f6','danger',90); s.mark('d5 f5 d4 e4 f4','dot',60); s.mark('e5','from'); await s.wait(5200);
-    s.clear(); await s.move('e5','d4'); await s.wait(900);
-    s.say(2); s.pulse(['d4']); await s.wait(4200);
+    await s.setup('wKe4'); s.say(0); s.reach('e4'); await s.wait(2600);
+    s.clear(); await s.move('e4','e5'); await s.wait(600);
+    s.say(1); await s.add('bRa6'); s.path('a6 h6','red'); await s.wait(800);
+    s.mark('d6 e6 f6','danger',90); s.mark('d5 f5 d4 e4 f4','dot',60); s.mark('e5','from'); await s.wait(3200);
+    s.clear(); await s.move('e5','d4'); await s.wait(600);
+    await s.setup('wKd4 bKd6'); s.mark('c5 d5 e5','danger',80); s.mark('d4','from'); s.note('两只王不能紧挨在一起'); await s.wait(3200);
+    s.say(2); await s.setup('wKe1 wBe3 bRe8 bKg8'); s.path('e8 e1','red'); await s.wait(800);
+    s.mark('e3','block'); s.note('白象移开就会暴露白王，不能走'); await s.wait(1400);
+    s.flag('e3','deny'); await s.wait(2800);
+    s.clear(); s.say(3); s.pulse(['e1']); await s.wait(4200);
   }},
 { title:'王车易位', latin:'Arx', motto:'一步棋，动两个子', long:true,
   points:[
     '易位时，王朝车的方向走两格，车越过王，落在王的另一侧。往王翼是短易位，往后翼是长易位。',
     '条件：王和那只车都还没走过，两者之间没有任何棋子。',
-    '王正被将军时不能易位；王经过和到达的格子，也不能受对方攻击。'],
+    '王正被将军、或王经过和到达的格子受攻击时不能易位；但仅车或车经过的格受攻击，仍可易位。'],
   async run(s){
     const home = 'wKe1 wRa1 wRh1 wPa2 wPb2 wPc2 wPf2 wPg2 wPh2 bKe8';
     await s.setup(home); s.say(0); s.mark('e1 h1','from'); s.path('e1 g1'); await s.wait(2600);
     s.clear(); s.note('短易位'); await s.both(['e1','g1'],['h1','f1']); await s.wait(2000);
     await s.setup(home); s.mark('e1 a1','from'); s.path('e1 c1'); await s.wait(1500);
     s.clear(); s.note('长易位'); await s.both(['e1','c1'],['a1','d1']); await s.wait(2000);
-    await s.setup(home); s.say(1); s.mark('f1 g1','dot',120); s.mark('b1 c1 d1','dot',120); s.pulse(['e1','a1','h1']); await s.wait(4600);
+    await s.setup(home); s.say(1); s.mark('f1 g1','dot',120); s.mark('b1 c1 d1','dot',120); s.pulse(['e1','a1','h1']); await s.wait(4400);
     s.say(2); await s.setup('wKe1 wRa1 wRh1 wPa2 wPb2 wPc2 wPg2 wPh2 bKe8 bRf8');
-    s.path('f8 f1','red'); await s.wait(900); s.mark('f1','danger'); s.note('王要经过 f1，这一格被黑车攻击'); await s.wait(2400);
-    s.flag('e1','deny'); await s.wait(3200);
+    s.path('f8 f1','red'); await s.wait(800); s.mark('f1','danger'); s.note('王要经过 f1，这一格被黑车攻击'); await s.wait(2000);
+    s.flag('e1','deny'); await s.wait(2200);
+    await s.setup('wKe1 wRa1 wPa2 wPc2 wPf2 wPg2 wPh2 bKe8 bRb8');
+    s.path('b8 b1','red'); s.mark('b1','danger'); s.note('仅车经过的 b1 受攻击，仍可长易位'); await s.wait(2000);
+    await s.both(['e1','c1'],['a1','d1']); await s.wait(2400);
   }},
 { title:'吃过路兵', latin:'In Transitu', motto:'只有一步的机会', long:true,
   points:[
@@ -387,15 +395,18 @@ const CH = [
   }},
 { title:'升变', latin:'Promotio', motto:'走到尽头的兵会变身',
   points:[
-    '兵走到对方的底线，必须立刻变成后、车、象或马，由棋手自己选。',
+    '兵走到或吃子到达对方底线，必须立刻变成后、车、象或马（不能变王或留作兵），新棋子当步立即生效。',
     '绝大多数时候选后，因为她最强。偶尔选马或别的子，是为了一步特别的好棋。',
     '升变不看原来有几个子，棋盘上可以同时有两个甚至更多的后。'],
   async run(s){
     await s.setup('wPe7 wKg2 bKb3'); s.say(0); s.mark('e7','from'); s.mark('e8','dot'); await s.wait(2600);
     s.clear(); await s.move('e7','e8'); await s.wait(300);
     for (const [t, n] of [['N','马'],['B','象'],['R','车'],['Q','后']]) { s.morph('e8', t); s.note('升变为' + n); await s.wait(t === 'Q' ? 600 : 1100); }
-    s.say(1); s.sparkle('e8'); await s.wait(1200); s.reach('e8'); await s.wait(3800);
-    s.clear(); s.say(2); await s.add('wPa7'); await s.move('a7','a8'); s.morph('a8','Q'); s.sparkle('a8'); await s.wait(3600);
+    s.say(1); s.sparkle('e8'); await s.wait(1200); s.reach('e8'); await s.wait(3600);
+    s.clear(); s.say(2); await s.add('wPa7 bRb8'); s.mark('a7','from'); s.mark('b8','cap'); await s.wait(1200);
+    s.clear(); await s.move('a7','b8'); s.morph('b8','Q'); s.sparkle('b8');
+    s.flag('b3','check'); s.path('b8 b3','red'); s.note('吃子到底线同样升变，并立即将军'); await s.wait(3800);
+    s.flag('b3','check',false);
   }},
 { title:'将军与将死', latin:'Scaccus Mattus', motto:'棋局在这里结束', long:true,
   points:[
@@ -418,15 +429,16 @@ const CH = [
 { title:'和棋', latin:'Pax', motto:'没有赢家的结局',
   points:[
     '逼和：轮到一方走棋，他的王没有被将军，却没有任何合乎规则的走法，这盘棋判和。',
-    '子力不足：双方剩下的子都无法将死对方，比如只剩两只王。',
-    '同一局面出现三次、连续五十回合没有吃子也没有走兵，或者双方同意，也都是和棋。'],
+    '死局（子力不足）：任何合法走法都无法将死对方，如仅剩双王，或王对王加单象、单马，立即判和。',
+    '双方各走至少一步后可协议和棋；同一局面出现三次或连续五十回合无吃子无走兵可申请和棋，达五次或七十五回合自动判和（将死优先）。'],
   async run(s){
     await s.setup('bKa8 wQc2 wKe5'); s.say(0); await s.wait(1200);
     await s.move('c2','c7'); s.note('轮到黑方走'); await s.wait(1300);
     s.mark('a7 b7 b8','danger',140); await s.wait(1500); s.note('黑王没有被将军，却无路可走'); await s.wait(3400);
     s.stamp('逼和','Pax'); await s.wait(3000);
-    s.say(1); await s.setup('wKe4 bKe6'); s.pulse(['e4','e6']); await s.wait(4200);
-    s.say(2); s.stamp('和棋','Pax'); await s.wait(5200);
+    s.say(1); await s.setup('wKe4 bKe6'); s.pulse(['e4','e6']); await s.wait(2200);
+    await s.add('wBc4'); s.note('王加单象也无法将死'); s.pulse(['c4','e4','e6']); await s.wait(2800);
+    s.clear(); s.say(2); s.stamp('和棋','Pax'); await s.wait(5200);
   }},
 { title:'一局棋', latin:'Ludus', motto:'把所有规则串起来',
   points:[

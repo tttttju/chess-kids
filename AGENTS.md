@@ -11,6 +11,7 @@ The architecture separates UI, chess rules, teaching logic, and (not yet built) 
 - `src/lesson.js`: goal types, solver, move attempts, replay, clues and demonstrations. `src/progress.js`: mastery, status, recommendations, knowledge points.
 - `src/session.js`: the single owner of lesson state; the board is rebuilt from saved moves only when the record changes. `src/storage.js`: versioned per-lesson records and migration.
 - `src/courses.js`: lesson content and knowledge points. `src/text.js`: all other learner-facing wording.
+- `docs/reference/fide-laws-of-chess-2023.md`: official FIDE Laws of Chess (effective 1 January 2023, Handbook E012023) verbatim reference for evaluating rule accuracy and coverage.
 - `tests/`: Node tests named `*.test.js`.
 
 ## Build, Test, and Development Commands
