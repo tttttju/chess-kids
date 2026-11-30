@@ -14,6 +14,7 @@ function finish(app) {
     if (app.selected !== step.from) app.click(step.from);
     app.click(step.to, step.promotion);
   }
+  if (app.claimable) app.claim();
 }
 
 test('每关：提示通关→切换→刷新→独立挑战→完成→刷新，阶段与记录一致', () => {
@@ -47,6 +48,7 @@ test('每关：提示通关→切换→刷新→独立挑战→完成→刷新�
 
 test('练习中出错不影响后续，无错误无提示完成即掌握', () => {
   const app = new LearningSession(memory());
+  app.select('rook-vertical');
   app.click('b2');
   assert.equal(app.board.pieceAt('a1').type, 'r');
   app.click('a3');
@@ -61,6 +63,7 @@ test('练习中出错不影响后续，无错误无提示完成即掌握', () =>
 
 test('独立挑战出错记为未通过，跳过不产生记录', () => {
   const app = new LearningSession(memory());
+  app.select('rook-vertical');
   app.hint(); app.click('a5');
   app.check();
   app.skipCheck();
@@ -77,6 +80,7 @@ test('独立挑战出错记为未通过，跳过不产生记录', () => {
 
 test('独立挑战期间不提供提示', () => {
   const app = new LearningSession(memory());
+  app.select('rook-vertical');
   app.click('a5');
   app.check();
   app.hint();
@@ -87,6 +91,7 @@ test('独立挑战期间不提供提示', () => {
 test('存储不可用或写满：切换课程仍保留内存进度且不显示保存成功', () => {
   for (const storage of [null, { getItem: () => null, setItem() { throw Error('quota'); } }]) {
     const app = new LearningSession(storage);
+    app.select('rook-vertical');
     app.click('a3');
     app.select('bishop-diagonal'); app.select('rook-vertical');
     assert.equal(app.board.pieceAt('a3').type, 'r');
@@ -113,6 +118,7 @@ test('与关卡不符的走子记录标记为损坏，不被覆盖', () => {
     progress: { hintLevel: 0, practiceDone: false, checks: [] } });
   storage.setItem('chess-kids-lesson-v1', raw);
   const app = new LearningSession(storage);
+  app.select('rook-vertical');
   assert.equal(app.record.recoveryRequired, true);
   app.click('a5');
   assert.equal(storage.getItem('chess-kids-lesson-v1'), raw);
@@ -201,7 +207,9 @@ test('三级提示给出可复现的示范', () => {
 test('棋步字段损坏时保留掌握记录，直到明确重开才替换原档', () => {
   const storage = memory();
   const key = 'chess-kids-lesson-v1';
-  new LearningSession(storage).click('a5');
+  const seed = new LearningSession(storage);
+  seed.select('rook-vertical');
+  seed.click('a5');
   const saved = JSON.parse(storage.getItem(key));
   const damaged = JSON.stringify({ ...saved, moves: null });
   storage.setItem(key, damaged);
@@ -266,4 +274,39 @@ test('逼和不算完成，并说明与将死的区别', () => {
   assert.equal(app.record.errors, 1);
   app.click('g7');
   assert.equal(app.solved, true);
+});
+
+test('演练关：黑方回应计入记录，刷新后恢复双方走步', () => {
+  const storage = memory();
+  let app = new LearningSession(storage);
+  app.select('take-turns');
+  app.click('e2'); app.click('e4');
+  assert.equal(app.board.game.history().length, 2);
+  app = new LearningSession(storage);
+  assert.equal(app.board.game.history().length, 2);
+  assert.equal(app.board.pieceAt('e4').type, 'p');
+  assert.equal(app.board.pieceAt('d5').type, 'p');
+  app.click('g1'); app.click('f3');
+  app.click('f3'); app.click('e5');
+  assert.equal(app.solved, true);
+  app = new LearningSession(storage);
+  assert.equal(app.solved, true);
+});
+
+test('和棋演练：重复三次后可申请，点击完成并读档', () => {
+  const storage = memory();
+  let app = new LearningSession(storage);
+  app.select('threefold-repeat');
+  assert.equal(app.claimable, false);
+  for (const [first, second] of [['a1', 'a2'], ['a2', 'a1'], ['a1', 'a2'], ['a2', 'a1']]) {
+    app.click(first); app.click(second);
+  }
+  assert.equal(app.solved, false);
+  assert.equal(app.claimable, true);
+  app.claim();
+  assert.equal(app.solved, true);
+  assert.equal(app.status, 'mastered');
+  app = new LearningSession(storage);
+  assert.equal(app.solved, true);
+  assert.equal(app.claimable, false);
 });

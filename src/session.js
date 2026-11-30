@@ -2,7 +2,7 @@
 // board is rebuilt from the saved moves only when the record changes, never on read.
 import { lessons, pieces } from './courses.js';
 import { text } from './text.js';
-import { createBoard, replay, attempt, errorMessage, movableSquares, clueSquares, demonstration } from './lesson.js';
+import { createBoard, replay, attempt, errorMessage, movableSquares, clueSquares, demonstration, claimReady } from './lesson.js';
 import { load, save, freshRecord, loadActiveLesson, saveActiveLesson, storageMessage } from './storage.js';
 import { requestHint, completeAttempt, restartProgress, lessonStatus } from './progress.js';
 
@@ -52,6 +52,9 @@ export class LearningSession {
   get targetSquares() { return this.goal.square && !this.solved ? [this.goal.square] : []; }
   get hintsAvailable() { return this.phase === 'practice' && !this.solved; }
   get storageNotice() { return storageMessage(this.record.storageStatus); }
+
+  // Claim-type goals finish from the panel once the position allows the claim.
+  get claimable() { return this.goal.type === 'claim-draw' && !this.solved && claimReady(this.goal, this.board); }
 
   get clueSquares() {
     if (!this.hintsAvailable || this.progress.hintLevel < 2) return [];
@@ -110,12 +113,15 @@ export class LearningSession {
     if (result.status === 'moved' || result.status === 'solved') {
       const { to, promotion: promoted } = result.move;
       record.moves = [...record.moves, { from, to, ...(promoted ? { promotion: promoted } : {}) }];
+      if (result.reply) record.moves = [...record.moves, { from: result.reply.from, to: result.reply.to }];
       this.selected = this.course.mode === 'legal' ? null : to;
     } else {
       record.errors++;
-      this.feedback = errorMessage(this.course, this.board, from, result.status);
+      this.feedback = errorMessage(this.course, this.board, from, result);
     }
-    if (result.status === 'moved') this.feedback = text.feedback.goOn;
+    if (result.status === 'moved') {
+      this.feedback = this.goal.type === 'claim-draw' ? text.feedback.claimReady(this.goal.kind) : text.feedback.goOn;
+    }
     if (result.status === 'solved') {
       this.solved = true;
       record.progress = completeAttempt(this.progress, this.phase, record.errors);
@@ -129,6 +135,16 @@ export class LearningSession {
     if (!this.hintsAvailable) return;
     this.record.progress = requestHint(this.progress);
     this.record.started = true;
+    this.persist();
+  }
+
+  // Completing a claim-type goal: the child presses 申请和棋 when it becomes available.
+  claim() {
+    if (!this.claimable) return;
+    this.solved = true;
+    this.record.progress = completeAttempt(this.progress, this.phase, this.record.errors);
+    this.feedback = this.phase === 'practice' ? text.feedback.solved :
+      this.record.errors ? text.feedback.checkFinishedWithErrors : text.feedback.checkPassed;
     this.persist();
   }
 

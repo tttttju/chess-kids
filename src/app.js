@@ -16,6 +16,7 @@ const board = $('#board');
 const hintButton = $('#hint-button');
 const checkButton = $('#check-button');
 const skipButton = $('#skip-button');
+const claimButton = $('#claim-button');
 const nextButton = $('#next-button');
 const speakButton = $('#speak-button');
 const promotionDialog = $('#promotion-dialog');
@@ -33,6 +34,7 @@ function fillStaticText() {
   $('#how-to-body').textContent = text.howToBody;
   hintButton.textContent = text.button.hint;
   skipButton.textContent = text.button.skip;
+  claimButton.textContent = text.button.claimDraw;
   speakButton.textContent = text.button.speak;
   speakButton.hidden = !('speechSynthesis' in window);
   $('#promotion-title').textContent = text.promotionTitle;
@@ -134,6 +136,7 @@ function renderPanel() {
   checkButton.hidden = !progress.practiceDone || (checking && !session.solved);
   checkButton.textContent = checking || status === 'mastered' ? text.button.checkAgain : text.button.check;
   skipButton.hidden = !checking || session.solved;
+  claimButton.hidden = !session.claimable;
   hintButton.disabled = !session.hintsAvailable || progress.hintLevel >= 3;
   $('#progress').textContent = checking && !session.solved ? text.progress.checking : text.progress[status] || text.progress.practicing;
 }
@@ -227,6 +230,7 @@ $('#promotion-cancel').addEventListener('click', () => promotionDialog.close());
 hintButton.addEventListener('click', () => { session.hint(); render(); });
 checkButton.addEventListener('click', () => { session.check(); afterAction(); });
 skipButton.addEventListener('click', () => { session.skipCheck(); afterAction(); });
+claimButton.addEventListener('click', () => { session.claim(); afterAction(); });
 $('#reset').addEventListener('click', () => { session.restart(); afterAction(); });
 speakButton.addEventListener('click', () => {
   speechSynthesis.cancel();

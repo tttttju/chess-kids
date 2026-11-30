@@ -93,3 +93,19 @@ test('五次重复自动和棋，三次重复仅可申请，刷新恢复历史�
   assert.equal(game.status.result, 'fivefold_repetition');
   assert.deepEqual(RulesGame.restore(game.snapshot()).status, game.status);
 });
+test('易位受限的三种原因：无权利、正被将军、穿越受攻击格', () => {
+  const moved = new RulesGame('k7/8/8/8/8/8/8/4K3 w - - 0 1');
+  assert.deepEqual(moved.castleStatus('w', 'k'), { ok: false, reason: 'castleRights' });
+  const checked = new RulesGame('k3r3/8/8/8/8/8/8/4K2R w K - 0 1');
+  assert.deepEqual(checked.castleStatus('w', 'k'), { ok: false, reason: 'castleCheck' });
+  const through = new RulesGame('k4r2/8/8/8/8/8/8/4K2R w K - 0 1');
+  assert.deepEqual(through.castleStatus('w', 'k'), { ok: false, reason: 'castlePath' });
+  const clear = new RulesGame('k7/8/8/8/8/8/8/4K2R w K - 0 1');
+  assert.deepEqual(clear.castleStatus('w', 'k'), { ok: true, reason: null });
+});
+test('过路兵目标格随局面暴露，用于时机说明', () => {
+  const fresh = new RulesGame('4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1');
+  assert.equal(fresh.epSquare, 'e6');
+  fresh.move('d5', 'd6');
+  assert.equal(fresh.epSquare, null);
+});

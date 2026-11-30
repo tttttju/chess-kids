@@ -14,6 +14,23 @@ export class RulesGame {
   get fen() { return this.game.fen(); }
   get turn() { return this.game.turn(); }
   get inCheck() { return this.game.isCheck(); }
+  get epSquare() {
+    const field = this.fen.split(' ')[3];
+    return field === '-' ? null : field;
+  }
+  // Why a castling attempt by `color` toward `side` is impossible; lesson feedback only.
+  castleStatus(color = 'w', side = 'k') {
+    const rights = this.fen.split(' ')[2] || '-';
+    const letter = color === 'w' ? (side === 'k' ? 'K' : 'Q') : (side === 'k' ? 'k' : 'q');
+    if (!rights.includes(letter)) return { ok: false, reason: 'castleRights' };
+    if (this.game.isCheck()) return { ok: false, reason: 'castleCheck' };
+    const path = color === 'w'
+      ? (side === 'k' ? ['e1', 'f1', 'g1'] : ['e1', 'd1', 'c1'])
+      : (side === 'k' ? ['e8', 'f8', 'g8'] : ['e8', 'd8', 'c8']);
+    const enemy = color === 'w' ? 'b' : 'w';
+    if (path.some(square => this.game.isAttacked(square, enemy))) return { ok: false, reason: 'castlePath' };
+    return { ok: true, reason: null };
+  }
   // A claimable draw is exposed as an option, not automatically ended.
   get canClaimThreefold() { return this.game.isThreefoldRepetition(); }
   get status() {

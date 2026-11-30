@@ -51,6 +51,7 @@ export const text = {
     restart: '重新开始',
     restartDamaged: '重新开始并替换本关存档',
     speak: '读给我听',
+    claimDraw: '申请和棋',
     recommended: title => `推荐练习：${title}`,
   },
 
@@ -80,6 +81,12 @@ export const text = {
     lessonLimit: '这一步符合棋子的走法，但走了以后就完不成本题了，换一步试试。',
     legalNotGoal: '可以这样走，但还没有完成任务，再想一想。',
     stalemate: '黑王没有受到将军，也没有别的走法，这叫逼和，不算赢。换一步，找真正的将死。',
+    scriptLimit: '可以这样走，但会离开本题的路线，换一步试试。',
+    castleRights: '王或车一旦动过，就不能再易位了。',
+    castleCheck: '正在被将军时不能易位，先解决将军。',
+    castlePath: '易位要经过的格子正被黑棋攻击，先解决攻击再易位。',
+    epExpired: '吃过路兵只有黑兵刚走两格后的那一步机会，现在已经错过了，点重新开始再试。',
+    claimReady: kind => kind === 'fifty' ? '五十回合的机会到了！点"申请和棋"。' : '同样的局面第三次出现了！点"申请和棋"。',
     illegal: '这一步不符合规则，再观察一下。',
     checkStart: '新题目来了，加油！',
     checkPassed: '独立挑战通过！这一关已掌握。',
@@ -91,6 +98,7 @@ export const text = {
   demo: {
     path: squares => `示范：${squares.join(' → ')}。`,
     legal: (name, from, to) => `示范：白${name}可以从 ${from} 走到 ${to}。`,
+    claim: '然后点"申请和棋"。',
     none: '这次找不到能完成任务的走法，请重新开始。',
   },
 

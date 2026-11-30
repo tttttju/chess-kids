@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DiagramBoard } from '../src/diagram.js';
 import { RulesGame } from '../src/rules.js';
 import { lessons, knowledge, pieces } from '../src/courses.js';
-import { createBoard, solve, attempt, errorMessage, replay, clueSquares, demonstration, nextLesson, goalMet } from '../src/lesson.js';
+import { createBoard, solve, attempt, errorMessage, replay, clueSquares, demonstration, nextLesson, goalMet, claimReady } from '../src/lesson.js';
 import { adjacentSquare } from '../src/navigation.js';
 
 const diagram = { mode: 'diagram' };
@@ -75,8 +75,20 @@ test('每关的练习和独立挑战都能完成，示范每一步合法', () =>
       const board = createBoard(course, phase);
       const path = solve(course, board, course[phase].goal);
       assert.ok(path, `${course.id} ${phase}`);
-      const { solved } = replay(course, phase, path.map(({ from, to, promotion }) => ({ from, to, promotion })));
-      assert.equal(solved, true, `${course.id} ${phase}`);
+      if (course[phase].script) {
+        // 演练关：按路线落子，黑方回应由 attempt 自动补齐。
+        const probe = createBoard(course, phase);
+        let result;
+        for (const move of path) result = attempt(course, probe, course[phase].goal, move.from, move.to);
+        if (course[phase].goal.type === 'claim-draw') {
+          assert.equal(claimReady(course[phase].goal, probe), true, `${course.id} ${phase}`);
+        } else {
+          assert.equal(result.status, 'solved', `${course.id} ${phase}`);
+        }
+      } else {
+        const { solved } = replay(course, phase, path.map(({ from, to, promotion }) => ({ from, to, promotion })));
+        assert.equal(solved, true, `${course.id} ${phase}`);
+      }
       if (course[phase].goal.type === 'escape-check') assert.equal(board.inCheck, true, course.id);
     }
     assert.notDeepEqual(course.practice, course.check, `${course.id} 独立挑战需要不同的题目`);
@@ -131,7 +143,7 @@ test('线索只标记仍能完成目标的格子', () => {
 });
 
 test('重放拒绝不符合关卡的走子记录', () => {
-  const rook = lessons[0];
+  const rook = lessons.find(course => course.id === 'rook-vertical');
   assert.throws(() => replay(rook, 'practice', [{ from: 'a1', to: 'b2' }]));
   assert.throws(() => replay(rook, 'practice', [{ from: 'a1', to: 'a5' }, { from: 'a5', to: 'a6' }]));
   const king = lessons.find(course => course.id === 'king-safety-check');
@@ -210,4 +222,92 @@ test('把黑王逼和时给出专门提示，且不算完成', () => {
   assert.match(errorMessage(course, board, 'g5', 'stalemate'), /逼和/);
   const mate = createBoard(course, 'practice');
   assert.equal(attempt(course, mate, course.practice.goal, 'g5', 'g7').status, 'solved');
+});
+
+test('演练关按路线落子，偏离路线不落子并用专门提示', () => {
+  const course = lessons.find(item => item.id === 'take-turns');
+  const board = createBoard(course, 'practice');
+  const before = board.fen;
+  assert.equal(attempt(course, board, course.practice.goal, 'a2', 'a3').status, 'not-goal');
+  assert.equal(board.fen, before);
+  assert.match(errorMessage(course, board, 'a2', { status: 'not-goal', reason: 'scriptLimit' }), /路线/);
+  const first = attempt(course, board, course.practice.goal, 'e2', 'e4');
+  assert.equal(first.status, 'moved');
+  assert.equal(first.reply.from, 'd7');
+  assert.equal(board.game.history().length, 2);
+  assert.equal(attempt(course, board, course.practice.goal, 'g1', 'f3').status, 'moved');
+  assert.equal(attempt(course, board, course.practice.goal, 'f3', 'e5').status, 'solved');
+});
+
+test('自由步演练关错过过路兵时机后给出专门说明', () => {
+  const course = lessons.find(item => item.id === 'en-passant-timing');
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'd5', 'e6').status, 'solved');
+  const delayed = createBoard(course, 'practice');
+  assert.equal(attempt(course, delayed, course.practice.goal, 'e1', 'e2').status, 'moved');
+  const late = attempt(course, delayed, course.practice.goal, 'd5', 'e6');
+  assert.equal(late.status, 'limit');
+  assert.equal(late.reason, 'epExpired');
+  assert.match(errorMessage(course, delayed, 'd5', late), /错过/);
+});
+
+test('易位受限时说明原因，解除攻击后才能易位', () => {
+  const course = lessons.find(item => item.id === 'castle-safety');
+  const board = createBoard(course, 'practice');
+  const blocked = attempt(course, board, course.practice.goal, 'e1', 'g1');
+  assert.equal(blocked.status, 'illegal');
+  assert.equal(blocked.reason, 'castlePath');
+  assert.match(errorMessage(course, board, 'e1', blocked), /易位/);
+  assert.equal(attempt(course, board, course.practice.goal, 'd3', 'f3').status, 'moved');
+  assert.equal(attempt(course, board, course.practice.goal, 'e1', 'g1').status, 'solved');
+});
+
+test('识别将军：吃掉攻击者才算完成，躲开不算', () => {
+  const course = lessons.find(item => item.id === 'find-checker');
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'e1', 'e2').status, 'not-goal');
+  assert.equal(attempt(course, board, course.practice.goal, 'c3', 'f3').status, 'solved');
+});
+
+test('保护目标：走开或建立保护都算，威胁仍在不算', () => {
+  const course = lessons.find(item => item.id === 'defend-piece');
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'd1', 'd4').status, 'not-goal');
+  assert.equal(attempt(course, board, course.practice.goal, 'c3', 'a4').status, 'solved');
+  const defended = createBoard(course, 'practice');
+  assert.equal(attempt(defended, defended, course.practice.goal, 'd1', 'd3').status, 'solved');
+});
+
+test('和棋目标：吃到子力不足判和，局面仍有棋力时不算', () => {
+  const rich = new RulesGame('4k3/8/8/8/3b4/8/2N5/QK6 w - - 0 1');
+  const queenMove = rich.move('a1', 'a5');
+  assert.equal(goalMet({ type: 'draw', result: 'insufficient_material' }, rich, queenMove), false);
+  const course = lessons.find(item => item.id === 'insufficient-material');
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'c2', 'd4').status, 'solved');
+});
+
+test('五十步和棋：不吃子不动兵后可申请，吃子重置计数', () => {
+  const course = lessons.find(item => item.id === 'fifty-move-claim');
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'h1', 'h5').status, 'not-goal');
+  const quiet = createBoard(course, 'practice');
+  assert.equal(attempt(course, quiet, course.practice.goal, 'h1', 'h2').status, 'moved');
+  assert.equal(claimReady(course.practice.goal, quiet), true);
+});
+
+test('演练关重放校验双方棋步，偏离即损坏，中途读档恢复局面', () => {
+  const course = lessons.find(item => item.id === 'take-turns');
+  const full = replay(course, 'practice', [
+    { from: 'e2', to: 'e4' }, { from: 'd7', to: 'd5' },
+    { from: 'g1', to: 'f3' }, { from: 'd5', to: 'd4' },
+    { from: 'f3', to: 'e5' },
+  ]);
+  assert.equal(full.solved, true);
+  assert.throws(() => replay(course, 'practice', [
+    { from: 'e2', to: 'e4' }, { from: 'e7', to: 'e5' },
+  ]));
+  const mid = replay(course, 'practice', [{ from: 'e2', to: 'e4' }, { from: 'd7', to: 'd5' }]);
+  assert.equal(mid.solved, false);
+  assert.equal(mid.board.game.history().length, 2);
 });
