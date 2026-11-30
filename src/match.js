@@ -60,6 +60,10 @@ export class OnlineMatch {
   }
   get claimable() {
     if (this.status !== 'playing' || this.game.turn !== this.color) return false;
+    return this.#positionClaimable();
+  }
+  // Verifying the opponent's claim must not depend on whose turn it is locally.
+  #positionClaimable() {
     return this.game.status.canClaimThreefold || this.game.status.canClaimFiftyMoves;
   }
   get guideSquares() {
@@ -93,8 +97,10 @@ export class OnlineMatch {
     if (!message || message.v !== 1) return;
     switch (message.type) {
       case 'start':
-        this.status = 'playing';
-        this.feedback = text.online.feedback.ready;
+        if (this.status === 'waiting') {
+          this.status = 'playing';
+          this.feedback = text.online.feedback.ready;
+        }
         break;
       case 'move':
         this.#receiveMove(message);
@@ -103,13 +109,15 @@ export class OnlineMatch {
         this.#receiveState(message);
         break;
       case 'sync-request':
-        if (this.color === 'w') this.#sendState();
+        if (this.color === 'w' && this.status === 'playing') this.#sendState();
         break;
       case 'restart-request':
+        if (this.status !== 'playing' && this.status !== 'ended') return;
         this.incomingRestart = true;
         this.feedback = text.online.feedback.restartIncoming;
         break;
       case 'restart':
+        if (this.status !== 'playing' && this.status !== 'ended') return;
         this.#receiveRestart(message);
         break;
       case 'resign':
@@ -230,9 +238,18 @@ export class OnlineMatch {
     this.game.move(from, to, promotion);
     const move = normalMove({ from: played.from, to: played.to, promotion: played.promotion });
     this.moves.push(move);
-    this.selected = null;
     const sent = this.connection?.send({ type: 'move', ply: this.moves.length - 1, move });
-    this.feedback = sent ? '' : text.online.feedback.connectionClosed;
+    if (!sent) {
+      // Never keep a local move that the opponent could not receive.
+      this.game.undo();
+      this.moves.pop();
+      this.selected = null;
+      this.status = 'offline';
+      this.feedback = text.online.feedback.connectionClosed;
+      return { status: 'offline' };
+    }
+    this.selected = null;
+    this.feedback = '';
     this.#checkEnd();
     return { status: this.status === 'ended' ? 'ended' : 'moved' };
   }
@@ -284,7 +301,7 @@ export class OnlineMatch {
   }
 
   #requestSync() {
-    if (this.syncing || !this.connection) return;
+    if (this.syncing || !this.connection || this.status !== 'playing') return;
     this.syncing = true;
     this.feedback = text.online.feedback.syncing;
     if (this.color === 'w') this.#sendState();
@@ -298,7 +315,7 @@ export class OnlineMatch {
   }
 
   #receiveState(message) {
-    if (this.color !== 'b' || !Array.isArray(message.moves)) return;
+    if (this.color !== 'b' || this.status !== 'playing' || !Array.isArray(message.moves)) return;
     const replay = new RulesGame();
     const moves = [];
     for (const move of message.moves) {
@@ -320,11 +337,15 @@ export class OnlineMatch {
     this.status = 'playing';
     this.feedback = '';
     this.#checkEnd();
-    if (this.pendingDraw && this.claimable) {
+    if (this.pendingDraw) {
       this.pendingDraw = false;
-      this.result = { winner: null, reason: 'claim' };
-      this.status = 'ended';
-      this.feedback = this.resultText;
+      if (this.#positionClaimable()) {
+        this.result = { winner: null, reason: 'claim' };
+        this.status = 'ended';
+        this.feedback = this.resultText;
+      } else {
+        this.#syncFailed();
+      }
     }
   }
 
@@ -345,15 +366,15 @@ export class OnlineMatch {
   }
 
   #receiveResign(message) {
-    if (!message.by) return;
+    if (this.status !== 'playing' || !['w', 'b'].includes(message.by)) return;
     this.result = { winner: message.by === this.color ? this.opponentColor : this.color, reason: 'resign' };
     this.status = 'ended';
     this.feedback = this.resultText;
   }
 
   #receiveDraw(message) {
-    if (message.by === this.color) return;
-    if (this.claimable) {
+    if (this.status !== 'playing' || message.by !== this.opponentColor) return;
+    if (this.#positionClaimable()) {
       this.result = { winner: null, reason: 'claim' };
       this.status = 'ended';
       this.feedback = this.resultText;

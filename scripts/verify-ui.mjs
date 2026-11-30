@@ -392,6 +392,33 @@ try {
   await pageB.waitForFunction(() => !document.querySelector('#online-board [data-square="e5"] .piece'), {
     timeout: 5000,
   });
+
+  // Threefold repetition: White claims while Black is not the side to move.
+  const repetition = [
+    [page, 'g1', 'f3', pageB],
+    [pageB, 'g8', 'f6', page],
+    [page, 'f3', 'g1', pageB],
+    [pageB, 'f6', 'g8', page],
+    [page, 'g1', 'f3', pageB],
+    [pageB, 'g8', 'f6', page],
+    [page, 'f3', 'g1', pageB],
+    [pageB, 'f6', 'g8', page],
+  ];
+  for (const [actor, from, to, observer] of repetition) {
+    await actor.click(`#online-board [data-square="${from}"]`);
+    await actor.click(`#online-board [data-square="${to}"]`);
+    await observer.waitForFunction(() => document.querySelector('#online-status').textContent.includes('轮到你'), {
+      timeout: 5000,
+    });
+  }
+  await page.waitForSelector('#online-claim:not([hidden])');
+  await page.click('#online-claim');
+  for (const player of [page, pageB]) {
+    await player.waitForFunction(() => document.querySelector('#online-status').textContent.includes('和棋'), {
+      timeout: 5000,
+    });
+  }
+
   await page.screenshot({ path: join(shots, 'online-1024.png'), fullPage: true });
 
   await page.setViewport({ width: 390, height: 844 });

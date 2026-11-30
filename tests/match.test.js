@@ -187,3 +187,84 @@ test('断线、错误码和关闭连接都会停止落子', () => {
   assert.equal(closed.connection.closed, true);
   assert.equal(closed.match.status, 'offline');
 });
+
+test('对方申请和棋时按局面验证，不受本地回合限制', () => {
+  // 白方申请时轮到白方，黑方接收端自己的 claimable 必须为 false，但仍应结束。
+  const black = makeMatch('b');
+  black.match.receive(message({ type: 'state', moves: REPETITION }));
+  assert.equal(black.match.game.turn, 'w');
+  assert.equal(black.match.claimable, false);
+  black.match.receive(message({ type: 'draw', by: 'w' }));
+  assert.equal(black.match.status, 'ended');
+  assert.equal(black.match.result.reason, 'claim');
+
+  // 黑方申请时轮到黑方，白方接收端同样直接结束。
+  const white = makeMatch('w');
+  for (const [index, move] of REPETITION.entries()) {
+    if (index % 2 === 0) {
+      white.match.tap(move.from);
+      white.match.tap(move.to);
+    } else {
+      white.match.receive(message({ type: 'move', ply: index, by: 'b', move }));
+    }
+  }
+  white.match.tap('g1');
+  white.match.tap('f3');
+  assert.equal(white.match.game.turn, 'b');
+  assert.equal(white.match.claimable, false);
+  white.match.receive(message({ type: 'draw', by: 'b' }));
+  assert.equal(white.match.status, 'ended');
+  assert.equal(white.match.result.reason, 'claim');
+});
+
+test('和棋状态不一致时先同步，收到正确局面后完成和棋', () => {
+  const black = makeMatch('b');
+  black.match.receive(message({ type: 'draw', by: 'w' }));
+  assert.equal(black.match.pendingDraw, true);
+  assert.equal(black.connection.sent.at(-1).type, 'sync-request');
+  black.match.receive(message({ type: 'state', moves: REPETITION }));
+  assert.equal(black.match.game.turn, 'w');
+  assert.equal(black.match.status, 'ended');
+  assert.equal(black.match.result.reason, 'claim');
+});
+
+test('发送失败会撤销本地走子并停止对局，不与对手产生分歧', () => {
+  const connection = new FakeConnection();
+  connection.send = () => false;
+  const match = new OnlineMatch({ connection, color: 'w' });
+  match.start();
+  match.tap('e2');
+  assert.equal(match.tap('e4').status, 'offline');
+  assert.equal(match.board.pieceAt('e4'), null);
+  assert.equal(match.moves.length, 0);
+  assert.equal(match.game.turn, 'w');
+  assert.equal(match.status, 'offline');
+});
+
+test('结束后的迟到状态和认输不覆盖结果，也不恢复对局', () => {
+  const white = makeMatch('w');
+  white.match.resign();
+  const result = white.match.result;
+  white.match.receive(message({ type: 'state', moves: [{ from: 'e2', to: 'e4' }] }));
+  white.match.receive(message({ type: 'start' }));
+  assert.equal(white.match.status, 'ended');
+  assert.equal(white.match.result, result);
+  assert.equal(white.match.moves.length, 0);
+
+  const black = makeMatch('b');
+  black.match.receive(
+    message({
+      type: 'state',
+      moves: [
+        { from: 'f2', to: 'f3' },
+        { from: 'e7', to: 'e5' },
+        { from: 'g2', to: 'g4' },
+        { from: 'd8', to: 'h4' },
+      ],
+    }),
+  );
+  assert.equal(black.match.result.reason, 'checkmate');
+  black.match.receive(message({ type: 'resign', by: 'w' }));
+  assert.equal(black.match.result.reason, 'checkmate');
+  assert.equal(black.match.result.winner, 'b');
+});
