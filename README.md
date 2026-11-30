@@ -4,6 +4,7 @@
 
 ## 文档地图
 
+- [`docs/progress.md`](docs/progress.md)：当前阶段、功能状态、待办事项和验证基线。
 - [`2026-11-02-chess-kids-design.md`](2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
 - [`AGENTS.md`](AGENTS.md)：模块边界、代码风格、测试要求和提交约定。
 - [`docs/reference/fide-laws-of-chess-2023.md`](docs/reference/fide-laws-of-chess-2023.md)：FIDE 国际象棋规则原文，用于核对规则准确性与覆盖范围。

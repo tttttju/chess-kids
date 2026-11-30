@@ -13,6 +13,7 @@ The architecture separates UI, chess rules, teaching logic, and the chess engine
 - `src/engine-search.js`: self-developed search over legal positions only. `src/engine-worker.js` and `src/engine.js`: worker entry and main-thread client; the main thread re-validates every engine move and discards replies from superseded game versions.
 - `src/courses.js`: lesson content and knowledge points. `src/text.js`: all other learner-facing wording.
 - `docs/reference/fide-laws-of-chess-2023.md`: official FIDE Laws of Chess (effective 1 January 2023, Handbook E012023) verbatim reference for evaluating rule accuracy and coverage.
+- `docs/progress.md`: living status tracker for the current stage, feature status, remaining work and verification baseline; update it when a feature status or PR merge changes.
 - `tests/`: Node tests named `*.test.js`. `tests/engine-positions.js` holds the fixed positions shared by engine tests and calibration.
 
 ## Build, Test, and Development Commands
