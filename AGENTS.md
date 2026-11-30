@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-The project is in its first implementation stage. `2026-11-02-chess-kids-design.md` describes a Chinese-language chess learning app with lessons, computer practice, progressive hints, and browser-local progress. The revised design was reviewed on 2026-11-30 (section 13); the remaining product decisions are in section 12.
+The project is in its first implementation stage. `2026-11-02-chess-kids-design.md` describes a Chinese-language chess learning app with lessons, computer practice, progressive hints, and browser-local progress. The revised design was reviewed on 2026-11-30 (section 13), and the decisions in section 12 were settled from that review. `README.md` is the human entry point and the single source for run, test and verification commands.
 
 The architecture separates UI, chess rules, teaching logic, and the chess engine running in a Web Worker. Preserve these boundaries:
 
@@ -17,16 +17,20 @@ The architecture separates UI, chess rules, teaching logic, and the chess engine
 
 ## Build, Test, and Development Commands
 
-Requires Node.js and Python 3. Run `npm ci` once to install `chess.js` 1.4.0 (BSD-2-Clause), the only runtime dependency; the page loads it from `node_modules` through an import map, and the module worker imports the same file by relative path. Static deployments must include `node_modules/chess.js/dist/esm/chess.js`. Run `npm start` and open `http://localhost:8000`; run `npm test` for the Node test suite. There is no build step yet.
+The run, test, lint, format and browser-verification commands are defined in `README.md` under “运行和测试”. That section is the single source; update it there rather than duplicating commands here.
 
-Run `npm run lint` (ESLint) and `npm run format:check` (Prettier; `npm run format` rewrites files). Run `npm run verify:ui` for desktop/tablet/phone layouts, keyboard play and the practice flow; it needs Chrome (default `/usr/bin/google-chrome`, override with `CHROME_PATH`) and writes ignored screenshots to `ui-shots/`.
+Constraints the commands assume:
+
+- Node.js and Python 3 are required. `chess.js` 1.4.0 (BSD-2-Clause) is the only runtime dependency; the page loads it from `node_modules` through an import map, and the module worker imports the same file by relative path. Static deployments must include `node_modules/chess.js/dist/esm/chess.js`.
+- There is no build step yet; do not add generated output to the repository.
+- `npm run verify:ui` needs Chrome (default `/usr/bin/google-chrome`, override with `CHROME_PATH`) and writes ignored screenshots to `ui-shots/`.
 
 Useful inspection commands from the repository root:
 
 - `rg --files --hidden -g '!.git'`: list project files.
 - `cat 2026-11-02-chess-kids-design.md`: read the product requirements and acceptance criteria.
 
-Document any new setup, build, or test commands here together with the tooling that provides them.
+When adding or changing a command, update `README.md` first; record here only what agents must know beyond it.
 
 ## Coding Style & Naming Conventions
 
