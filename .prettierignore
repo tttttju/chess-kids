@@ -1,0 +1,6 @@
+node_modules/
+ui-shots/
+docs/reference/
+package-lock.json
+rules-animation.html
+*.md

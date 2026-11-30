@@ -1,11 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  freshProgress, requestHint, completeAttempt, isMastered, restartProgress,
-  lessonStatus, summarizeLessons, recommendLesson, knowledgeStatus,
+  freshProgress,
+  requestHint,
+  completeAttempt,
+  isMastered,
+  restartProgress,
+  lessonStatus,
+  summarizeLessons,
+  recommendLesson,
+  knowledgeStatus,
 } from '../src/progress.js';
 
-const hinted = level => { let p = freshProgress(); for (let i = 0; i < level; i++) p = requestHint(p); return p; };
+const hinted = (level) => {
+  let p = freshProgress();
+  for (let i = 0; i < level; i++) p = requestHint(p);
+  return p;
+};
 
 test('无提示、无错误完成练习记一次独立通过', () => {
   const p = completeAttempt(freshProgress(), 'practice', 0);
@@ -22,7 +33,8 @@ test('练习中出错或用过提示只算练习完成，不记为未通过', ()
 });
 
 test('任何级别的提示都不能替代独立挑战，提示最多三级', () => {
-  for (let level = 1; level <= 3; level++) assert.equal(isMastered(completeAttempt(hinted(level), 'practice', 0)), false);
+  for (let level = 1; level <= 3; level++)
+    assert.equal(isMastered(completeAttempt(hinted(level), 'practice', 0)), false);
   assert.equal(hinted(5).hintLevel, 3);
 });
 
@@ -51,7 +63,12 @@ test('示范记录在重新开始后保留，掌握后才清除', () => {
 });
 
 test('课程状态区分未开始、练习中、完成与掌握', () => {
-  const records = [{}, { started: true }, { progress: { practiceDone: true, checks: [] } }, { progress: { practiceDone: true, checks: [true] } }];
+  const records = [
+    {},
+    { started: true },
+    { progress: { practiceDone: true, checks: [] } },
+    { progress: { practiceDone: true, checks: [true] } },
+  ];
   assert.deepEqual(records.map(lessonStatus), ['new', 'practicing', 'completed', 'mastered']);
   assert.deepEqual(summarizeLessons(records), { new: 1, practicing: 1, completed: 1, mastered: 1 });
 });
@@ -65,7 +82,13 @@ test('推荐依次为最近未通过、待独立挑战、练习中、第一个�
   assert.equal(recommendLesson(items, [{}, { started: true }, done, mastered]).id, 'c');
   assert.equal(recommendLesson(items, [{}, { started: true }, mastered, mastered]).id, 'b');
   assert.equal(recommendLesson(items, [{}, mastered, mastered, mastered]).id, 'a');
-  assert.equal(recommendLesson(items, items.map(() => mastered)), null);
+  assert.equal(
+    recommendLesson(
+      items,
+      items.map(() => mastered),
+    ),
+    null,
+  );
 });
 
 test('知识点在所有相关关卡掌握后才算掌握', () => {
@@ -73,11 +96,18 @@ test('知识点在所有相关关卡掌握后才算掌握', () => {
   const lessons = [{ knowledge: ['x'] }, { knowledge: ['x', 'y'] }, { knowledge: ['z'] }];
   const mastered = { progress: { practiceDone: true, checks: [true] } };
   const result = knowledgeStatus(points, lessons, [mastered, { started: true }, {}]);
-  assert.deepEqual(result.map(point => point.status), ['practicing', 'practicing', 'new']);
-  assert.deepEqual(knowledgeStatus(points, lessons, [mastered, mastered, mastered]).map(p => p.status), ['mastered', 'mastered', 'mastered']);
+  assert.deepEqual(
+    result.map((point) => point.status),
+    ['practicing', 'practicing', 'new'],
+  );
+  assert.deepEqual(
+    knowledgeStatus(points, lessons, [mastered, mastered, mastered]).map((p) => p.status),
+    ['mastered', 'mastered', 'mastered'],
+  );
 });
 
 import { text } from '../src/text.js';
 test('每种课程状态都有对应的界面说明', () => {
-  for (const status of ['new', 'practicing', 'completed', 'mastered']) assert.equal(typeof text.progress[status], 'string');
+  for (const status of ['new', 'practicing', 'completed', 'mastered'])
+    assert.equal(typeof text.progress[status], 'string');
 });

@@ -1,0 +1,124 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Chess } from 'chess.js';
+import { chooseMove, evaluate, LEVELS } from '../src/engine-search.js';
+import { EngineClient } from '../src/engine.js';
+
+const steady = () => 0.5;
+
+function legalMoves(fen) {
+  return new Chess(fen).moves({ verbose: true });
+}
+
+const isLegal = (fen, move) =>
+  legalMoves(fen).some(
+    (candidate) =>
+      candidate.from === move.from &&
+      candidate.to === move.to &&
+      (candidate.promotion || undefined) === (move.promotion || undefined),
+  );
+
+test('三档难度都返回合法走法，终局局面返回 null', () => {
+  const start = new Chess().fen();
+  for (const level of [1, 2, 3]) {
+    const move = chooseMove(start, { ...LEVELS[level], random: steady });
+    assert.ok(move, `level ${level}`);
+    assert.ok(isLegal(start, move), `level ${level} 返回非法走法 ${JSON.stringify(move)}`);
+  }
+  const mated = '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1';
+  assert.equal(new Chess(mated).isCheckmate(), true);
+  assert.equal(chooseMove(mated, { ...LEVELS[1], random: steady }), null);
+});
+
+test('中等和最高难度找到一步将死', () => {
+  const fen = '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1';
+  for (const level of [2, 3]) {
+    const move = chooseMove(fen, { ...LEVELS[level], random: steady });
+    assert.deepEqual([move.from, move.to], ['a1', 'a8'], `level ${level}`);
+  }
+});
+
+test('低难度不会白送重子，仍然会吃掉能吃的棋子', () => {
+  // 白后 d1 与黑车 d8 同线：沿 d 线随便走会被车吃掉，只有 Qxd8 是好棋。
+  const fen = '3r3k/8/8/8/8/8/7P/3Q3K w - - 0 1';
+  const move = chooseMove(fen, { ...LEVELS[1], random: steady });
+  assert.deepEqual([move.from, move.to], ['d1', 'd8']);
+});
+
+test('评估从白方视角计算子力与位置，深搜受节点上限约束仍返回合法走法', () => {
+  const start = new Chess();
+  assert.equal(evaluate(start), 0);
+  const material = new Chess('4k3/8/8/8/8/8/8/4K2Q w - - 0 1');
+  assert.ok(evaluate(material) > 800);
+  const move = chooseMove(start.fen(), { depth: 5, nodeLimit: 40, quiescence: 1, random: steady });
+  assert.ok(isLegal(start.fen(), move));
+});
+
+class FakeWorker {
+  constructor() {
+    this.messages = [];
+    this.terminated = false;
+  }
+  postMessage(message) {
+    this.messages.push(message);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+test('客户端只接受最新请求的结果，旧响应被丢弃', async () => {
+  const worker = new FakeWorker();
+  const client = new EngineClient(() => worker);
+  const stale = client.request('fen-1', 1);
+  const current = client.request('fen-2', 2);
+  await assert.rejects(stale, /取消/);
+  worker.onmessage({ data: { id: 1, move: { from: 'a1', to: 'a2' } } });
+  worker.onmessage({ data: { id: 2, move: { from: 'b1', to: 'b2' } } });
+  assert.deepEqual(await current, { from: 'b1', to: 'b2' });
+});
+
+test('取消和超时都会拒绝请求并终止工作线程', async () => {
+  const worker = new FakeWorker();
+  const client = new EngineClient(() => worker, { timeoutMs: 5 });
+  const pending = client.request('fen', 1);
+  client.cancel();
+  await assert.rejects(pending, /取消/);
+  assert.equal(worker.terminated, true);
+
+  const timedOut = client.request('fen', 1);
+  await assert.rejects(timedOut, /超时/);
+});
+
+test('工作线程报错时拒绝请求，下一次请求会重新创建线程', async () => {
+  const workers = [];
+  const client = new EngineClient(() => {
+    const worker = new FakeWorker();
+    workers.push(worker);
+    return worker;
+  });
+  const pending = client.request('fen', 1);
+  workers[0].onerror({ message: 'boom' });
+  await assert.rejects(pending, /boom/);
+  assert.equal(workers[0].terminated, true);
+  const next = client.request('fen', 2);
+  workers[1].onmessage({ data: { id: 2, move: { from: 'e2', to: 'e4' } } });
+  assert.deepEqual(await next, { from: 'e2', to: 'e4' });
+});
+
+test('连续请求复用空闲的工作线程，只有搜索进行中才会重建', async () => {
+  const workers = [];
+  const client = new EngineClient(() => {
+    const worker = new FakeWorker();
+    workers.push(worker);
+    return worker;
+  });
+  const first = client.request('fen-1', 1);
+  workers[0].onmessage({ data: { id: 1, move: { from: 'e2', to: 'e4' } } });
+  await first;
+  const second = client.request('fen-2', 1);
+  workers[0].onmessage({ data: { id: 2, move: { from: 'e7', to: 'e5' } } });
+  await second;
+  assert.equal(workers.length, 1);
+  assert.equal(workers[0].terminated, false);
+});

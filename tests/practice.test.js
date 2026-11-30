@@ -1,0 +1,353 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Chess } from 'chess.js';
+import { RulesGame } from '../src/rules.js';
+import { PracticeGame, losesMaterial, reviewFacts } from '../src/practice.js';
+
+const GAME_KEY = 'chess-kids-game-v1';
+const PREFERENCE_KEY = 'chess-kids-preferences-v1';
+
+const memory = () => {
+  const map = new Map();
+  return {
+    map,
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => map.set(key, value),
+    removeItem: (key) => map.delete(key),
+  };
+};
+
+class FakeEngine {
+  constructor() {
+    this.requests = [];
+  }
+  request(fen, level) {
+    const entry = { fen, level, resolve: null, reject: null };
+    entry.promise = new Promise((resolve, reject) => {
+      entry.resolve = resolve;
+      entry.reject = reject;
+    });
+    this.requests.push(entry);
+    return entry.promise;
+  }
+  cancel() {
+    /* a terminated worker may still deliver a late message */
+  }
+}
+
+const seed = (storage, settings, moves) => storage.setItem(GAME_KEY, JSON.stringify({ version: 1, settings, moves }));
+
+const begin = ({
+  storage = memory(),
+  engine = new FakeEngine(),
+  settings = { side: 'w', assistance: 'learn', level: 1 },
+} = {}) => {
+  const app = new PracticeGame(storage, engine);
+  app.start(settings);
+  return { app, engine, storage };
+};
+
+const reply = async (engine, move, app) => {
+  engine.requests.at(-1).resolve(move);
+  await app.engineTurn;
+};
+
+test('玩家走一步后电脑回应，双方走步都会保存', async () => {
+  const { app, engine, storage } = begin();
+  assert.equal(app.playerTurn, true);
+  assert.equal(app.tap('e2').status, 'select');
+  assert.equal(app.tap('e4').status, 'moved');
+  assert.equal(engine.requests.length, 1);
+  assert.equal(engine.requests[0].fen, app.board.fen);
+  assert.equal(app.thinking, true);
+  await reply(engine, { from: 'e7', to: 'e5' }, app);
+  assert.equal(app.thinking, false);
+  assert.equal(app.board.pieceAt('e5').type, 'p');
+  assert.equal(app.moves.length, 2);
+  const saved = JSON.parse(storage.getItem(GAME_KEY));
+  assert.deepEqual(saved.moves, app.moves);
+  assert.deepEqual(saved.settings, { side: 'w', assistance: 'learn', level: 1 });
+});
+
+test('不是自己的回合不能走；引擎返回非法走法时局面不变并提示重试', async () => {
+  const { app, engine } = begin();
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(app.tap('e7').status, 'wait');
+  assert.equal(app.game.turn, 'b');
+  await reply(engine, { from: 'e7', to: 'e4' }, app);
+  assert.equal(app.engineFailed, true);
+  assert.equal(app.moves.length, 1);
+  assert.equal(app.board.pieceAt('e5'), null);
+  assert.match(app.feedback, /没有走出合法的棋/);
+  app.retryEngine();
+  assert.equal(engine.requests.length, 2);
+});
+
+test('悔棋撤销电脑回应和自己的走步，恢复后可以重新走', async () => {
+  const { app, engine } = begin();
+  app.tap('e2');
+  app.tap('e4');
+  await reply(engine, { from: 'e7', to: 'e5' }, app);
+  assert.equal(app.undo().status, 'undone');
+  assert.equal(app.moves.length, 0);
+  assert.equal(app.game.turn, 'w');
+  assert.equal(app.board.pieceAt('e4'), null);
+  assert.equal(app.undoRemaining, Infinity);
+});
+
+test('悔棋次数按辅助档位限制并随对局保存：自己试 3 次，小棋手不能悔棋', async () => {
+  const first = begin({ settings: { side: 'w', assistance: 'try', level: 2 } });
+  first.app.tap('e2');
+  first.app.tap('e4');
+  await reply(first.engine, { from: 'e7', to: 'e5' }, first.app);
+  first.app.tap('g1');
+  first.app.tap('f3');
+  await reply(first.engine, { from: 'b8', to: 'c6' }, first.app);
+  assert.equal(first.app.undo().status, 'undone');
+  assert.equal(first.app.undoRemaining, 2);
+  assert.equal(first.app.moves.length, 2);
+
+  const restored = new PracticeGame(first.storage, new FakeEngine());
+  assert.equal(restored.undoRemaining, 2);
+  assert.equal(restored.moves.length, 2);
+  for (const remaining of [1, 0]) {
+    restored.tap('g1');
+    restored.tap('f3');
+    await reply(restored.engine, { from: 'b8', to: 'c6' }, restored);
+    assert.equal(restored.undo().status, 'undone');
+    assert.equal(restored.undoRemaining, remaining);
+  }
+  assert.equal(restored.canUndo, false);
+  assert.equal(restored.undo().status, 'no-undo');
+
+  const solo = begin({ settings: { side: 'w', assistance: 'solo', level: 3 } });
+  solo.app.tap('e2');
+  solo.app.tap('e4');
+  assert.equal(solo.app.canUndo, false);
+  assert.equal(solo.app.undo().status, 'no-undo');
+  assert.equal(solo.app.moves.length, 1);
+});
+
+test('换一种方式回到设置，并按新设置重新开局', async () => {
+  const { app, engine } = begin();
+  app.tap('e2');
+  app.tap('e4');
+  app.openSetup();
+  assert.equal(app.started, false);
+  assert.equal(app.moves.length, 0);
+  app.start({ side: 'b', assistance: 'solo', level: 3 });
+  assert.equal(app.started, true);
+  assert.equal(app.settings.side, 'b');
+  assert.equal(app.thinking, true);
+  assert.equal(engine.requests.length, 2);
+  engine.requests.at(-1).resolve({ from: 'e2', to: 'e4' });
+  await app.engineTurn;
+  assert.equal(app.playerTurn, true);
+});
+
+test('悔棋或重开后，旧引擎结果不能污染新局', async () => {
+  const { app, engine } = begin();
+  app.tap('e2');
+  app.tap('e4');
+  app.undo();
+  assert.equal(app.moves.length, 0);
+  const stale = engine.requests[0];
+  const turn = app.engineTurn;
+  stale.resolve({ from: 'e7', to: 'e5' });
+  await turn;
+  assert.equal(app.moves.length, 0);
+  assert.equal(app.board.pieceAt('e5'), null);
+  assert.equal(app.game.turn, 'w');
+
+  app.tap('d2');
+  app.tap('d4');
+  app.restart();
+  const staleAfterRestart = engine.requests.at(-1);
+  const settled = app.engineTurn;
+  staleAfterRestart.resolve({ from: 'd7', to: 'd5' });
+  await settled;
+  assert.equal(app.moves.length, 0);
+  assert.equal(app.board.pieceAt('d5'), null);
+});
+
+test('刷新后恢复当前对局；引擎思考中刷新会重新请求走法', async () => {
+  const storage = memory();
+  const first = begin({ storage });
+  first.app.tap('e2');
+  first.app.tap('e4');
+  await reply(first.engine, { from: 'e7', to: 'e5' }, first.app);
+
+  const second = new PracticeGame(storage, new FakeEngine());
+  assert.equal(second.started, true);
+  assert.equal(second.moves.length, 2);
+  assert.equal(second.board.pieceAt('e5').type, 'p');
+  assert.equal(second.playerTurn, true);
+
+  const thirdEngine = new FakeEngine();
+  const third = new PracticeGame(storage, thirdEngine);
+  assert.equal(third.started, true);
+  third.tap('g1');
+  third.tap('f3');
+  assert.equal(thirdEngine.requests.length, 1);
+  const afterReload = new PracticeGame(storage, new FakeEngine());
+  assert.equal(afterReload.thinking, true);
+  assert.equal(afterReload.engine.requests.length, 1);
+  assert.deepEqual(
+    afterReload.moves.map((move) => `${move.from}${move.to}`),
+    ['e2e4', 'e7e5', 'g1f3'],
+  );
+});
+
+test('损坏或未知组合的对局记录不恢复，也不覆盖原记录', () => {
+  const storage = memory();
+  storage.setItem(GAME_KEY, '{broken');
+  const damaged = new PracticeGame(storage, new FakeEngine());
+  assert.equal(damaged.started, false);
+  assert.match(damaged.storageNotice, /无法读取/);
+  assert.equal(storage.getItem(GAME_KEY), '{broken');
+
+  seed(storage, { side: 'w', assistance: 'solo', level: 1 }, [{ from: 'e2', to: 'e4' }]);
+  const unknown = new PracticeGame(storage, new FakeEngine());
+  assert.equal(unknown.started, false);
+});
+
+test('将死时结束对局、给出结果与规则事实，并清除进行中的记录', () => {
+  const storage = memory();
+  // 1.f3 e5 2.g4 Qh4#（电脑将死执白的玩家）
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, [
+    { from: 'f2', to: 'f3' },
+    { from: 'e7', to: 'e5' },
+    { from: 'g2', to: 'g4' },
+    { from: 'd8', to: 'h4' },
+  ]);
+  const app = new PracticeGame(storage, new FakeEngine());
+  assert.equal(app.ended, true);
+  assert.equal(app.result.winner, 'b');
+  assert.match(app.resultText, /电脑将死了你/);
+  assert.ok(Array.isArray(app.review));
+  assert.equal(storage.getItem(GAME_KEY), null);
+});
+
+test('三次重复时玩家可申请和棋；最高难度电脑会主动申请', () => {
+  const storage = memory();
+  const moves = [
+    { from: 'g1', to: 'f3' },
+    { from: 'g8', to: 'f6' },
+    { from: 'f3', to: 'g1' },
+    { from: 'f6', to: 'g8' },
+    { from: 'g1', to: 'f3' },
+    { from: 'g8', to: 'f6' },
+    { from: 'f3', to: 'g1' },
+    { from: 'f6', to: 'g8' },
+  ];
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, moves);
+  const player = new PracticeGame(storage, new FakeEngine());
+  assert.equal(player.claimable, true);
+  assert.equal(player.claimDraw(), true);
+  assert.equal(player.ended, true);
+  assert.equal(player.result.reason, 'claim');
+  assert.match(player.resultText, /和棋/);
+  assert.equal(storage.getItem(GAME_KEY), null);
+
+  const engineStorage = memory();
+  // 第 9 步白方重走 Nf3 后同一局面第三次出现，轮到电脑。
+  seed(engineStorage, { side: 'w', assistance: 'solo', level: 3 }, [...moves, { from: 'g1', to: 'f3' }]);
+  const engine = new FakeEngine();
+  const computer = new PracticeGame(engineStorage, engine);
+  assert.equal(computer.ended, true);
+  assert.equal(computer.result.reason, 'claim');
+  assert.match(computer.feedback, /电脑申请和棋/);
+  assert.equal(engine.requests.length, 0);
+});
+
+test('辅助档位：跟我学显示可走位置，自己试按请求显示，小棋手不提供提示', () => {
+  const learn = begin().app;
+  learn.tap('e2');
+  assert.deepEqual(learn.guideSquares, ['e3', 'e4']);
+  assert.match(learn.hint(), /观察/);
+
+  const tryMode = begin({ settings: { side: 'w', assistance: 'try', level: 2 } }).app;
+  tryMode.tap('e2');
+  assert.deepEqual(tryMode.guideSquares, []);
+  assert.match(tryMode.hint(), /蓝圈/);
+  assert.deepEqual(tryMode.hintSquares.sort(), ['e3', 'e4']);
+
+  const solo = begin({ settings: { side: 'w', assistance: 'solo', level: 3 } }).app;
+  solo.tap('e2');
+  assert.equal(solo.hint(), '');
+  assert.deepEqual(solo.guideSquares, []);
+});
+
+test('执黑时电脑先走，玩家只能在自己的回合落子', async () => {
+  const { app, engine } = begin({ settings: { side: 'b', assistance: 'learn', level: 1 } });
+  assert.equal(engine.requests.length, 1);
+  assert.equal(app.thinking, true);
+  assert.equal(app.tap('e7').status, 'wait');
+  await reply(engine, { from: 'e2', to: 'e4' }, app);
+  assert.equal(app.playerTurn, true);
+  assert.equal(app.tap('e7').status, 'select');
+  assert.equal(app.tap('e5').status, 'moved');
+});
+
+test('送子提醒只在跟我学出现，再点一次可以确认', () => {
+  const fen = '7k/8/6p1/8/8/8/8/4K2Q w - - 0 1';
+  const chess = new Chess(fen);
+  const legal = chess.moves({ verbose: true }).find((move) => move.from === 'h1' && move.to === 'h5');
+  chess.move(legal);
+  assert.equal(losesMaterial(chess, legal), true);
+  const safe = new Chess(fen);
+  const quiet = safe.moves({ verbose: true }).find((move) => move.from === 'h1' && move.to === 'h2');
+  safe.move(quiet);
+  assert.equal(losesMaterial(safe, quiet), false);
+});
+
+test('回顾事实：错过将死、吃到无保护棋子、丢子与成功应将', () => {
+  const missed = new RulesGame('6k1/5ppp/8/8/8/8/8/R6K w - - 0 1');
+  missed.move('a1', 'a2');
+  missed.move('g8', 'f8');
+  const missedFacts = reviewFacts(missed, 'w');
+  assert.equal(missedFacts[0].kind, 'missed-mate');
+  assert.deepEqual([missedFacts[0].from, missedFacts[0].to], ['a1', 'a8']);
+
+  const won = new RulesGame('3r3k/8/8/8/8/8/8/3Q3K w - - 0 1');
+  won.move('d1', 'd8');
+  won.move('h8', 'h7');
+  const wonFacts = reviewFacts(won, 'w');
+  assert.equal(wonFacts[0].kind, 'won-piece');
+  assert.equal(wonFacts[0].name, '黑车');
+
+  const lost = new RulesGame('4k3/8/8/4p3/3Q4/8/8/4K3 b - - 0 1');
+  lost.move('e5', 'd4');
+  assert.deepEqual(
+    reviewFacts(lost, 'w').map((fact) => fact.kind),
+    ['lost-piece'],
+  );
+
+  const check = new RulesGame('4r2k/8/8/8/8/8/8/4K3 w - - 0 1');
+  check.move('e1', 'd1');
+  assert.deepEqual(
+    reviewFacts(check, 'w').map((fact) => fact.kind),
+    ['responded-check'],
+  );
+});
+
+test('偏好按本机保存，下一局沿用，且只开放推荐组合', () => {
+  const storage = memory();
+  const { app } = begin({ storage, settings: { side: 'b', assistance: 'try', level: 2 } });
+  assert.deepEqual(JSON.parse(storage.getItem(PREFERENCE_KEY)), { side: 'b', assistance: 'try', level: 2 });
+  const next = new PracticeGame(storage, new FakeEngine());
+  assert.deepEqual(next.settings, { side: 'b', assistance: 'try', level: 2 });
+  assert.equal(next.started, false);
+  assert.throws(() => app.start({ side: 'w', assistance: 'solo', level: 1 }), /无效的陪练设置/);
+});
+
+test('存储不可用时仍可开局和落子，并提示进度无法保存', () => {
+  const app = new PracticeGame(null, new FakeEngine());
+  app.start({ side: 'w', assistance: 'learn', level: 1 });
+  assert.equal(app.started, true);
+  assert.match(app.storageNotice, /无法保存/);
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(app.moves.length, 1);
+});

@@ -1,10 +1,14 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>小小棋手</title>
-    <link rel="stylesheet" href="src/style.css?v=school-v1">
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23205843'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23fff5cd'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="src/style.css?v=school-v1" />
   </head>
   <body>
     <header class="masthead">
@@ -13,6 +17,7 @@
         <nav class="main-nav" aria-label="主导航">
           <a href="./" data-nav="home" data-copy="home"></a>
           <a href="./#courses" data-nav="catalog" data-copy="catalog"></a>
+          <a href="./#practice" data-nav="practice" data-copy="practice"></a>
           <a href="./#growth" data-nav="growth" data-copy="growth"></a>
           <a href="rules-animation.html" data-copy="animation"></a>
         </nav>
@@ -27,12 +32,15 @@
             <p id="overview"></p>
             <div class="actions">
               <a class="primary" id="resume"></a>
+              <a class="secondary" href="./#practice" data-copy="practiceEntry"></a>
               <a class="secondary" href="./#courses" data-copy="catalog"></a>
             </div>
           </div>
           <div class="illustration" aria-hidden="true">
             <div class="diagram-sheet">
-              <div class="sample-board"><span class="sample-path"></span><span class="sample-piece">♜</span><span class="sample-star">★</span></div>
+              <div class="sample-board">
+                <span class="sample-path"></span><span class="sample-piece">♜</span><span class="sample-star">★</span>
+              </div>
               <div class="sheet-legend"><span data-copy="rookExample"></span><span>a1–a5</span></div>
             </div>
           </div>
@@ -40,7 +48,10 @@
         <h2 class="section-heading" data-copy="explore"></h2>
         <div class="tracks" id="tracks"></div>
         <div class="progress-strip">
-          <div><a href="./#growth" data-copy="growth"></a><p id="home-summary"></p></div>
+          <div>
+            <a href="./#growth" data-copy="growth"></a>
+            <p id="home-summary"></p>
+          </div>
           <progress id="home-progress"></progress>
         </div>
       </section>
@@ -59,8 +70,55 @@
         <h2 class="section-heading" data-copy="knowledge"></h2>
         <ul id="knowledge" class="knowledge"></ul>
       </section>
+      <section id="practice-view" hidden>
+        <h1 data-copy="practice"></h1>
+        <p class="lead" data-copy="practiceIntro"></p>
+        <div id="practice-setup" class="practice-setup">
+          <span class="tag" id="practice-setup-tag"></span>
+          <h2 id="practice-setup-heading"></h2>
+          <p id="practice-setup-intro"></p>
+          <fieldset class="setup-group">
+            <legend id="practice-side-label"></legend>
+            <div id="practice-sides" class="choice-row"></div>
+          </fieldset>
+          <fieldset class="setup-group">
+            <legend id="practice-combo-label"></legend>
+            <div id="practice-combos" class="choice-list"></div>
+          </fieldset>
+          <button id="practice-start" class="primary"></button>
+          <p id="practice-saved" class="storage" role="status"></p>
+        </div>
+        <div id="practice-game" class="layout" hidden>
+          <section class="board-wrap" aria-label="对局棋盘">
+            <div class="board" id="practice-board"></div>
+            <p class="caption" id="practice-caption"></p>
+          </section>
+          <section class="panel">
+            <p id="practice-status" class="practice-status" role="status" aria-live="polite"></p>
+            <p id="practice-message" class="feedback" aria-live="polite"></p>
+            <div class="practice-actions">
+              <button id="practice-hint" class="secondary" hidden></button>
+              <button id="practice-claim" class="secondary" hidden></button>
+              <button id="practice-undo" class="secondary"></button>
+              <button id="practice-retry" class="secondary" hidden></button>
+              <button id="practice-end" class="secondary"></button>
+              <button id="practice-restart" class="primary"></button>
+              <button id="practice-again" class="primary" hidden></button>
+              <button id="practice-change-setup" class="secondary"></button>
+            </div>
+            <p id="practice-hint-text" class="hint-text" aria-live="polite"></p>
+            <div id="practice-review" class="practice-review" hidden>
+              <h2 id="practice-review-title"></h2>
+              <ul id="practice-review-list"></ul>
+            </div>
+            <p id="practice-storage" class="storage" role="status"></p>
+          </section>
+        </div>
+      </section>
       <section id="lesson-view" hidden>
-        <div class="breadcrumb"><a href="./#courses" id="change-course"></a><span aria-hidden="true">/</span><span id="lesson-number"></span></div>
+        <div class="breadcrumb">
+          <a href="./#courses" id="change-course"></a><span aria-hidden="true">/</span><span id="lesson-number"></span>
+        </div>
         <h1 id="lesson-title"></h1>
         <div class="layout">
           <section class="board-wrap" aria-label="棋盘">
@@ -95,7 +153,9 @@
       <div id="promotion-options"></div>
       <button id="promotion-cancel" class="secondary"></button>
     </dialog>
-    <script type="importmap">{ "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }</script>
+    <script type="importmap">
+      { "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }
+    </script>
     <script type="module" src="src/app.js?v=school-v1"></script>
   </body>
 </html>

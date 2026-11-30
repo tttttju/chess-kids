@@ -5,14 +5,28 @@ import { nextLesson } from './lesson.js';
 import { allSquares } from './diagram.js';
 import { lessonStatus, summarizeLessons, recommendLesson, knowledgeStatus } from './progress.js';
 import { LearningSession } from './session.js';
+import { piecesFromFen } from './rules.js';
+import { EngineClient } from './engine.js';
+import { PracticeGame } from './practice.js';
 
 let storage;
-try { storage = window.localStorage; } catch { storage = null; }
+try {
+  storage = window.localStorage;
+} catch {
+  storage = null;
+}
 const session = new LearningSession(storage);
 const linkedLesson = new URLSearchParams(window.location.search).get('lesson');
 if (linkedLesson) session.select(linkedLesson);
-const $ = selector => document.querySelector(selector);
+const $ = (selector) => document.querySelector(selector);
 const board = $('#board');
+const practiceBoard = $('#practice-board');
+const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }));
+const practice = new PracticeGame(storage, engine);
+practice.onChange = () => {
+  const view = $('#practice-view');
+  if (view && !view.hidden) renderPractice();
+};
 const hintButton = $('#hint-button');
 const checkButton = $('#check-button');
 const skipButton = $('#skip-button');
@@ -39,9 +53,23 @@ function fillStaticText() {
   speakButton.hidden = !('speechSynthesis' in window);
   $('#promotion-title').textContent = text.promotionTitle;
   $('#promotion-cancel').textContent = text.button.cancel;
+  $('#practice-setup-tag').textContent = text.practice.setupTag;
+  $('#practice-setup-heading').textContent = text.practice.setupHeading;
+  $('#practice-setup-intro').textContent = text.practice.setupIntro;
+  $('#practice-side-label').textContent = text.practice.side;
+  $('#practice-combo-label').textContent = text.practice.combo;
+  $('#practice-start').textContent = text.practice.start;
+  $('#practice-hint').textContent = text.practice.hint;
+  $('#practice-claim').textContent = text.practice.claim;
+  $('#practice-end').textContent = text.practice.end;
+  $('#practice-restart').textContent = text.practice.restart;
+  $('#practice-retry').textContent = text.practice.retry;
+  $('#practice-again').textContent = text.practice.review.again;
+  $('#practice-change-setup').textContent = text.practice.changeSetup;
+  $('#practice-review-title').textContent = text.practice.review.title;
 }
 
-const lessonHref = course => `?lesson=${encodeURIComponent(course.id)}`;
+const lessonHref = (course) => `?lesson=${encodeURIComponent(course.id)}`;
 
 function selectCourse(course) {
   window.location.assign(lessonHref(course));
@@ -55,7 +83,7 @@ function element(tag, className, content) {
 }
 
 function renderOverview() {
-  const records = lessons.map(course => session.read(course));
+  const records = lessons.map((course) => session.read(course));
   const counts = summarizeLessons(records);
   const completed = counts.mastered + counts.completed;
   $('#home-summary').textContent = text.pages.completed(completed, lessons.length);
@@ -73,7 +101,7 @@ function renderOverview() {
   catalog.replaceChildren();
   tracks.replaceChildren();
   for (const mode of ['diagram', 'legal', 'animation']) {
-    const courses = lessons.filter(course => course.mode === mode);
+    const courses = lessons.filter((course) => course.mode === mode);
     const name = text.pages[mode];
     const count = mode === 'animation' ? text.pages.films : text.pages.count(courses.length);
     const track = document.createElement('a');
@@ -81,8 +109,12 @@ function renderOverview() {
     track.href = mode === 'animation' ? 'rules-animation.html' : `./#${mode}`;
     const mark = element('span', 'track-mark', { diagram: '♞', legal: '♚', animation: '▷' }[mode]);
     mark.setAttribute('aria-hidden', 'true');
-    track.append(mark, element('small', 'track-count', count), element('h3', '', name),
-      element('p', '', text.pages[mode + 'Intro']));
+    track.append(
+      mark,
+      element('small', 'track-count', count),
+      element('h3', '', name),
+      element('p', '', text.pages[mode + 'Intro']),
+    );
     tracks.append(track);
     if (!courses.length) continue;
     const section = document.createElement('section');
@@ -96,8 +128,11 @@ function renderOverview() {
       link.href = lessonHref(course);
       const piece = element('b', 'lesson-piece', pieces[course.piece].symbol.b);
       piece.setAttribute('aria-hidden', 'true');
-      link.append(piece, element('strong', '', course.title),
-        element('small', 'lesson-state', text.status[lessonStatus(records[index])]));
+      link.append(
+        piece,
+        element('strong', '', course.title),
+        element('small', 'lesson-state', text.status[lessonStatus(records[index])]),
+      );
       list.append(link);
     }
     section.append(heading, list);
@@ -110,12 +145,14 @@ function renderOverview() {
   button.onclick = recommended ? () => selectCourse(recommended) : null;
   $('#course-summary').textContent = text.summary(lessons.length, counts);
   const list = $('#knowledge');
-  list.replaceChildren(...knowledgeStatus(knowledge, lessons, records).map(point => {
-    const item = document.createElement('li');
-    item.className = `knowledge-${point.status}`;
-    item.textContent = `${point.title}：${text.knowledgeStatus[point.status]}`;
-    return item;
-  }));
+  list.replaceChildren(
+    ...knowledgeStatus(knowledge, lessons, records).map((point) => {
+      const item = document.createElement('li');
+      item.className = `knowledge-${point.status}`;
+      item.textContent = `${point.title}：${text.knowledgeStatus[point.status]}`;
+      return item;
+    }),
+  );
 }
 
 function renderPanel() {
@@ -138,61 +175,75 @@ function renderPanel() {
   skipButton.hidden = !checking || session.solved;
   claimButton.hidden = !session.claimable;
   hintButton.disabled = !session.hintsAvailable || progress.hintLevel >= 3;
-  $('#progress').textContent = checking && !session.solved ? text.progress.checking : text.progress[status] || text.progress.practicing;
+  $('#progress').textContent =
+    checking && !session.solved ? text.progress.checking : text.progress[status] || text.progress.practicing;
 }
 
 function focusSquare(square) {
   focusedSquare = square;
   for (const button of board.children) button.tabIndex = button.dataset.square === square ? 0 : -1;
-  board.querySelector(`[data-square="${square}"]`)?.focus();
+  board.querySelector(`[data-square="${square}"]`)?.focus({ preventScroll: true });
 }
 
 function squareLabel(square, occupant, isTarget, isClue) {
-  const piece = occupant ? `${occupant.color === 'w' ? text.white : text.black}${pieces[occupant.type].name}` : text.empty;
+  const piece = occupant
+    ? `${occupant.color === 'w' ? text.white : text.black}${pieces[occupant.type].name}`
+    : text.empty;
   return `${square}，${piece}${isTarget ? text.target : ''}${isClue ? text.clue : ''}`;
 }
 
-function clickSquare(square, promotion) {
-  const result = session.click(square, promotion);
-  if (result?.status === 'choose-promotion') {
-    $('#promotion-options').replaceChildren(...result.promotions.map(type => {
+function askPromotion(promotions, onPick) {
+  $('#promotion-options').replaceChildren(
+    ...promotions.map((type) => {
       const option = document.createElement('button');
       option.className = 'secondary';
       option.textContent = pieces[type].name;
       option.addEventListener('click', () => {
         promotionDialog.close();
-        clickSquare(square, type);
+        onPick(type);
       });
       return option;
-    }));
+    }),
+  );
+  promotionDialog.showModal();
+}
+
+function clickSquare(square, promotion) {
+  const result = session.click(square, promotion);
+  if (result?.status === 'choose-promotion') {
+    askPromotion(result.promotions, (type) => clickSquare(square, type));
     focusSquare(square);
-    promotionDialog.showModal();
     return;
   }
   render();
   focusSquare(square);
 }
 
-function renderBoard() {
-  const clues = new Set(session.clueSquares);
-  const targets = new Set(session.targetSquares);
-  const squares = [...allSquares].sort((a, b) => b[1] - a[1] || a.charCodeAt(0) - b.charCodeAt(0));
-  board.replaceChildren(...squares.map(square => {
-    const occupant = session.board.pieceAt(square);
+const boardSquares = [...allSquares].sort((a, b) => b[1] - a[1] || a.charCodeAt(0) - b.charCodeAt(0));
+
+function gridButtons(
+  boardState,
+  { selected, targets = new Set(), clues = new Set(), focus, onSquare, onNavigate, label },
+) {
+  return boardSquares.map((square) => {
+    const occupant = boardState.pieceAt(square);
     const file = square.charCodeAt(0) - 97;
     const rank = Number(square[1]);
     const button = document.createElement('button');
     button.dataset.square = square;
-    button.tabIndex = square === focusedSquare ? 0 : -1;
-    button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === session.selected && !session.solved ? ' selected' : ''}`;
-    button.setAttribute('aria-label', squareLabel(square, occupant, targets.has(square), clues.has(square)));
+    button.tabIndex = square === focus ? 0 : -1;
+    button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === selected ? ' selected' : ''}`;
+    button.setAttribute('aria-label', label(square, occupant, targets.has(square), clues.has(square)));
     if (occupant) {
       const span = document.createElement('span');
       span.className = occupant.color === 'b' ? 'piece black-piece' : 'piece';
       span.textContent = pieces[occupant.type].symbol[occupant.color];
       button.append(span);
     }
-    for (const [show, className, content] of [[clues.has(square), 'clue', ''], [targets.has(square), 'star', '★']]) {
+    for (const [show, className, content] of [
+      [clues.has(square), 'clue', ''],
+      [targets.has(square), 'star', '★'],
+    ]) {
       if (!show) continue;
       const mark = document.createElement('span');
       mark.className = className;
@@ -200,15 +251,29 @@ function renderBoard() {
       mark.setAttribute('aria-hidden', 'true');
       button.append(mark);
     }
-    button.addEventListener('click', () => clickSquare(square));
-    button.addEventListener('keydown', event => {
+    button.addEventListener('click', () => onSquare(square));
+    button.addEventListener('keydown', (event) => {
       const next = adjacentSquare(square, event.key);
       if (!next) return;
       event.preventDefault();
-      focusSquare(next);
+      onNavigate(next);
     });
     return button;
-  }));
+  });
+}
+
+function renderBoard() {
+  board.replaceChildren(
+    ...gridButtons(session.board, {
+      selected: session.selected && !session.solved ? session.selected : null,
+      targets: new Set(session.targetSquares),
+      clues: new Set(session.clueSquares),
+      focus: focusedSquare,
+      onSquare: (square) => clickSquare(square),
+      onNavigate: focusSquare,
+      label: squareLabel,
+    }),
+  );
 }
 
 function render() {
@@ -221,17 +286,262 @@ function afterAction() {
   focusSquare(session.selected || focusedSquare);
 }
 
+// Practice page -------------------------------------------------------------
+
+let practiceFocus = practice.settings.side === 'b' ? 'a8' : 'a1';
+let practiceIdleTimer = null;
+
+function practiceSquareLabel(square, occupant, isTarget, isClue) {
+  const piece = occupant
+    ? `${occupant.color === 'w' ? text.white : text.black}${pieces[occupant.type].name}`
+    : text.empty;
+  return `${square}，${piece}${isClue ? text.practice.destination : ''}`;
+}
+
+function focusPracticeSquare(square) {
+  practiceFocus = square;
+  for (const button of practiceBoard.children) button.tabIndex = button.dataset.square === square ? 0 : -1;
+  practiceBoard.querySelector(`[data-square="${square}"]`)?.focus({ preventScroll: true });
+}
+
+function practiceTap(square, promotion) {
+  const result = practice.tap(square, promotion);
+  if (result?.status === 'choose-promotion') {
+    askPromotion(result.promotions, (type) => practiceTap(square, type));
+    return;
+  }
+  renderPractice();
+  focusPracticeSquare(practice.selected || square);
+}
+
+function renderPracticeBoard() {
+  const hadFocus = practiceBoard.contains(document.activeElement);
+  const clues = new Set([...practice.guideSquares, ...practice.hintSquares]);
+  practiceBoard.replaceChildren(
+    ...gridButtons(practice.board, {
+      selected: practice.selected,
+      clues,
+      focus: practiceFocus,
+      onSquare: (square) => practiceTap(square),
+      onNavigate: focusPracticeSquare,
+      label: practiceSquareLabel,
+    }),
+  );
+  if (hadFocus) practiceBoard.querySelector(`[data-square="${practiceFocus}"]`)?.focus({ preventScroll: true });
+}
+
+const COMBO_ORDER = ['learn', 'try', 'solo'];
+
+function choiceRadio(name, value, labelText, checked) {
+  const label = document.createElement('label');
+  label.className = 'choice';
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = name;
+  input.value = value;
+  input.checked = checked;
+  const body = document.createElement('span');
+  body.textContent = labelText;
+  label.append(input, body);
+  return label;
+}
+
+function renderPracticeSetup() {
+  $('#practice-sides').replaceChildren(
+    ...['w', 'b'].map((side) =>
+      choiceRadio('practice-side', side, text.practice.sides[side], practice.settings.side === side),
+    ),
+  );
+  $('#practice-combos').replaceChildren(
+    ...COMBO_ORDER.map((assistance) => {
+      const combo = text.practice.combos[assistance];
+      const label = choiceRadio('practice-combo', assistance, '', practice.settings.assistance === assistance);
+      label
+        .querySelector('span')
+        .replaceChildren(
+          element('strong', '', combo.name),
+          element('small', '', `${text.practice.levels[combo.level]} · ${combo.detail}`),
+        );
+      return label;
+    }),
+  );
+}
+
+function factText(fact) {
+  switch (fact.kind) {
+    case 'missed-mate':
+      return text.practice.review.missedMate(fact.from, fact.to, fact.victim === 'w' ? text.white : text.black);
+    case 'lost-piece':
+      return text.practice.review.lostPiece(fact.name, fact.square, fact.from, fact.to);
+    case 'won-piece':
+      return text.practice.review.wonPiece(fact.name, fact.square, fact.from, fact.to);
+    case 'responded-check':
+      return text.practice.review.respondedCheck(fact.from, fact.to);
+    default:
+      return '';
+  }
+}
+
+function miniBoard(fen) {
+  const lookup = new Map(piecesFromFen(fen).map((piece) => [piece.square, piece]));
+  const wrap = document.createElement('div');
+  wrap.className = 'mini-board';
+  wrap.setAttribute('aria-hidden', 'true');
+  for (const square of boardSquares) {
+    const file = square.charCodeAt(0) - 97;
+    const rank = Number(square[1]);
+    const cell = document.createElement('span');
+    cell.className = (file + rank) % 2 ? 'mini-dark' : 'mini-light';
+    const occupant = lookup.get(square);
+    if (occupant) {
+      cell.className += occupant.color === 'b' ? ' mini-piece black-piece' : ' mini-piece';
+      cell.textContent = pieces[occupant.type].symbol[occupant.color];
+    }
+    wrap.append(cell);
+  }
+  return wrap;
+}
+
+function renderPracticeReview() {
+  const list = $('#practice-review-list');
+  if (!practice.review.length) {
+    list.replaceChildren(element('li', 'no-facts', text.practice.review.none));
+  } else {
+    list.replaceChildren(
+      ...practice.review.map((fact) => {
+        const item = document.createElement('li');
+        item.append(element('p', '', factText(fact)), miniBoard(fact.fen));
+        return item;
+      }),
+    );
+  }
+  $('#practice-review').hidden = !practice.ended;
+}
+
+function renderPractice() {
+  $('#practice-setup').hidden = practice.started;
+  $('#practice-game').hidden = !practice.started;
+  $('#practice-storage').textContent = practice.storageNotice;
+  if (!practice.started) {
+    renderPracticeSetup();
+    $('#practice-saved').textContent = practice.storageNotice;
+    return;
+  }
+  renderPracticeBoard();
+  $('#practice-caption').textContent = text.practice.caption(
+    text.practice.sides[practice.settings.side],
+    text.practice.combos[practice.settings.assistance].name,
+    text.practice.levels[practice.settings.level],
+  );
+  $('#practice-status').textContent = practice.ended
+    ? practice.resultText
+    : practice.thinking
+      ? text.practice.thinking
+      : practice.playerTurn
+        ? text.practice.yourTurn
+        : text.practice.engineTurn;
+  $('#practice-message').textContent = practice.feedback === practice.resultText ? '' : practice.feedback;
+  $('#practice-hint-text').textContent = practice.hintText;
+  $('#practice-hint').hidden = practice.ended || practice.settings.assistance === 'solo' || !practice.playerTurn;
+  $('#practice-claim').hidden = !practice.claimable;
+  $('#practice-undo').hidden = practice.ended || practice.settings.assistance === 'solo';
+  $('#practice-undo').disabled = !practice.canUndo;
+  $('#practice-undo').textContent = practice.undoLabel;
+  $('#practice-retry').hidden = practice.ended || !practice.engineFailed;
+  $('#practice-end').hidden = practice.ended;
+  $('#practice-restart').hidden = practice.ended;
+  $('#practice-again').hidden = !practice.ended;
+  renderPracticeReview();
+  schedulePracticeHint();
+}
+
+function schedulePracticeHint() {
+  clearTimeout(practiceIdleTimer);
+  practiceIdleTimer = null;
+  if (!practice.started || practice.ended || practice.settings.assistance !== 'learn') return;
+  if (!practice.playerTurn || practice.hintText) return;
+  practiceIdleTimer = setTimeout(() => {
+    practiceIdleTimer = null;
+    if (!practice.playerTurn || practice.hintText) return;
+    practice.hint();
+    renderPractice();
+  }, 15000);
+}
+
+function resetPracticeFocus() {
+  practiceFocus = practice.settings.side === 'b' ? 'a8' : 'a1';
+}
+
+$('#practice-start').addEventListener('click', () => {
+  const side = document.querySelector('input[name="practice-side"]:checked')?.value || 'w';
+  const assistance = document.querySelector('input[name="practice-combo"]:checked')?.value || 'learn';
+  practice.start({ side, assistance, level: text.practice.combos[assistance].level });
+  resetPracticeFocus();
+  renderPractice();
+});
+$('#practice-hint').addEventListener('click', () => {
+  practice.hint();
+  renderPractice();
+});
+$('#practice-claim').addEventListener('click', () => {
+  practice.claimDraw();
+  renderPractice();
+});
+$('#practice-undo').addEventListener('click', () => {
+  practice.undo();
+  renderPractice();
+});
+$('#practice-retry').addEventListener('click', () => {
+  practice.retryEngine();
+  renderPractice();
+});
+$('#practice-end').addEventListener('click', () => {
+  practice.endPractice();
+  renderPractice();
+});
+$('#practice-restart').addEventListener('click', () => {
+  if (!window.confirm(text.practice.confirmRestart)) return;
+  practice.restart();
+  resetPracticeFocus();
+  renderPractice();
+});
+$('#practice-again').addEventListener('click', () => {
+  practice.start(practice.settings);
+  resetPracticeFocus();
+  renderPractice();
+});
+$('#practice-change-setup').addEventListener('click', () => {
+  if (!practice.ended && practice.moves.length && !window.confirm(text.practice.confirmRestart)) return;
+  practice.openSetup();
+  renderPractice();
+});
+
 nextButton.addEventListener('click', () => {
   const next = nextLesson(session.course.id);
   if (next) selectCourse(next);
   else window.location.assign('./#courses');
 });
 $('#promotion-cancel').addEventListener('click', () => promotionDialog.close());
-hintButton.addEventListener('click', () => { session.hint(); render(); });
-checkButton.addEventListener('click', () => { session.check(); afterAction(); });
-skipButton.addEventListener('click', () => { session.skipCheck(); afterAction(); });
-claimButton.addEventListener('click', () => { session.claim(); afterAction(); });
-$('#reset').addEventListener('click', () => { session.restart(); afterAction(); });
+hintButton.addEventListener('click', () => {
+  session.hint();
+  render();
+});
+checkButton.addEventListener('click', () => {
+  session.check();
+  afterAction();
+});
+skipButton.addEventListener('click', () => {
+  session.skipCheck();
+  afterAction();
+});
+claimButton.addEventListener('click', () => {
+  session.claim();
+  afterAction();
+});
+$('#reset').addEventListener('click', () => {
+  session.restart();
+  afterAction();
+});
 speakButton.addEventListener('click', () => {
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(`${session.instruction} ${session.feedback} ${session.hintText}`);
@@ -242,9 +552,17 @@ speakButton.addEventListener('click', () => {
 function showPage() {
   const hash = window.location.hash.slice(1);
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
-  const lesson = lessons.some(course => course.id === linkedLesson) || hash === 'board';
-  const view = catalog ? 'catalog' : hash === 'growth' ? 'growth' : lesson ? 'lesson' : 'home';
-  for (const name of ['home', 'catalog', 'growth', 'lesson']) {
+  const lesson = lessons.some((course) => course.id === linkedLesson) || hash === 'board';
+  const view = catalog
+    ? 'catalog'
+    : hash === 'growth'
+      ? 'growth'
+      : hash === 'practice'
+        ? 'practice'
+        : lesson
+          ? 'lesson'
+          : 'home';
+  for (const name of ['home', 'catalog', 'growth', 'practice', 'lesson']) {
     $('#' + name + '-view').hidden = name !== view;
   }
   for (const link of document.querySelectorAll('[data-nav]')) {
@@ -252,16 +570,23 @@ function showPage() {
       link.setAttribute('aria-current', view === 'lesson' ? 'location' : 'page');
     } else link.removeAttribute('aria-current');
   }
-  if (view === 'lesson') render();
-  else renderOverview();
+  if (view === 'practice') {
+    renderPractice();
+  } else {
+    clearTimeout(practiceIdleTimer);
+    practiceIdleTimer = null;
+    if (view === 'lesson') render();
+    else renderOverview();
+  }
   const title = view === 'lesson' ? session.course.title : text.pages[view];
   document.title = `${title} · ${text.pages.brand}`;
   if (hash === 'diagram' || hash === 'legal') document.getElementById(hash).scrollIntoView();
+  else window.scrollTo({ top: 0 });
 }
 
 fillStaticText();
 showPage();
 window.addEventListener('hashchange', showPage);
-window.addEventListener('pageshow', event => {
+window.addEventListener('pageshow', (event) => {
   if (event.persisted) window.location.reload();
 });

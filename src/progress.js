@@ -9,9 +9,14 @@ export function requestHint(progress) {
 }
 
 export function completeAttempt(progress, phase, errors) {
-  if (phase === 'check') return { ...progress, practiceDone: true, checks: [...progress.checks, errors === 0].slice(-5) };
+  if (phase === 'check')
+    return { ...progress, practiceDone: true, checks: [...progress.checks, errors === 0].slice(-5) };
   const independent = progress.hintLevel === 0 && errors === 0;
-  return { ...progress, practiceDone: true, checks: independent ? [...progress.checks, true].slice(-5) : progress.checks };
+  return {
+    ...progress,
+    practiceDone: true,
+    checks: independent ? [...progress.checks, true].slice(-5) : progress.checks,
+  };
 }
 
 // Mastered after any pass, until the two most recent independent results both fail.
@@ -42,20 +47,28 @@ export function summarizeLessons(records) {
 // Recently failed independent result, then completed but not mastered, then in
 // progress, then the first lesson not yet started.
 export function recommendLesson(lessons, records) {
-  const find = predicate => lessons.find((_, index) => predicate(records[index]));
-  return find(record => record?.progress?.checks?.at(-1) === false) ||
-    find(record => lessonStatus(record) === 'completed') ||
-    find(record => lessonStatus(record) === 'practicing') ||
-    find(record => lessonStatus(record) === 'new') || null;
+  const find = (predicate) => lessons.find((_, index) => predicate(records[index]));
+  return (
+    find((record) => record?.progress?.checks?.at(-1) === false) ||
+    find((record) => lessonStatus(record) === 'completed') ||
+    find((record) => lessonStatus(record) === 'practicing') ||
+    find((record) => lessonStatus(record) === 'new') ||
+    null
+  );
 }
 
 // A knowledge point is mastered when every lesson teaching it is mastered.
 export function knowledgeStatus(points, lessons, records) {
-  return points.map(point => {
+  return points.map((point) => {
     const statuses = lessons.flatMap((lesson, index) =>
-      lesson.knowledge.includes(point.id) ? [lessonStatus(records[index])] : []);
-    const status = statuses.length && statuses.every(item => item === 'mastered') ? 'mastered' :
-      statuses.every(item => item === 'new') ? 'new' : 'practicing';
+      lesson.knowledge.includes(point.id) ? [lessonStatus(records[index])] : [],
+    );
+    const status =
+      statuses.length && statuses.every((item) => item === 'mastered')
+        ? 'mastered'
+        : statuses.every((item) => item === 'new')
+          ? 'new'
+          : 'practicing';
     return { ...point, status };
   });
 }

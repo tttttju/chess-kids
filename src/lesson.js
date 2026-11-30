@@ -11,7 +11,7 @@ export function createBoard(course, phase) {
 }
 
 // Which phase a goal belongs to; tolerant of ad-hoc course objects in tests.
-const setupFor = (course, goal) => course.practice?.goal === goal ? course.practice : course.check;
+const setupFor = (course, goal) => (course.practice?.goal === goal ? course.practice : course.check);
 
 // `board` is the position after `move` was played; `context.inCheckBefore` records
 // whether the mover was in check before the move (capture-checker goals).
@@ -19,9 +19,12 @@ export function goalMet(goal, board, move, context = {}) {
   if (!move) return false;
   const flags = move.flags || '';
   switch (goal.type) {
-    case 'reach': return move.to === goal.square && (!goal.piece || move.piece === goal.piece);
-    case 'capture': return Boolean(move.captured) && (!goal.square || move.to === goal.square);
-    case 'escape-check': return true; // Only legal moves are played, and the lesson starts in check.
+    case 'reach':
+      return move.to === goal.square && (!goal.piece || move.piece === goal.piece);
+    case 'capture':
+      return Boolean(move.captured) && (!goal.square || move.to === goal.square);
+    case 'escape-check':
+      return true; // Only legal moves are played, and the lesson starts in check.
     case 'safe-capture':
       return Boolean(move.captured) && Boolean(board.game) && !board.game.isAttacked(move.to, board.turn);
     case 'capture-checker':
@@ -37,13 +40,20 @@ export function goalMet(goal, board, move, context = {}) {
       if (!board.game.isAttacked(at, board.turn)) return true;
       return board.game.isAttacked(at, 'w');
     }
-    case 'checkmate': return board.status?.result === 'checkmate';
-    case 'draw': return board.status?.result === goal.result;
-    case 'promote': return Boolean(move.promotion) && (!goal.piece || move.promotion === goal.piece);
-    case 'castle': return /[kq]/.test(flags);
-    case 'en-passant': return flags.includes('e');
-    case 'claim-draw': return false; // Completed from the panel once the claim is available.
-    default: throw new Error(`未知的目标类型：${goal.type}`);
+    case 'checkmate':
+      return board.status?.result === 'checkmate';
+    case 'draw':
+      return board.status?.result === goal.result;
+    case 'promote':
+      return Boolean(move.promotion) && (!goal.piece || move.promotion === goal.piece);
+    case 'castle':
+      return /[kq]/.test(flags);
+    case 'en-passant':
+      return flags.includes('e');
+    case 'claim-draw':
+      return false; // Completed from the panel once the claim is available.
+    default:
+      throw new Error(`未知的目标类型：${goal.type}`);
   }
 }
 
@@ -62,7 +72,7 @@ export function solve(course, board, goal) {
   const setup = setupFor(course, goal);
   if (course.mode === 'legal') {
     const script = setup?.script;
-    if (script && !script.some(step => step.free)) {
+    if (script && !script.some((step) => step.free)) {
       const probe = new RulesGame(setup.fen);
       const path = [];
       for (const step of script) {
@@ -70,7 +80,12 @@ export function solve(course, board, goal) {
         const child = probe.move(step.move.from, step.move.to);
         if (!child) return null;
         path.push(child);
-        if (goal.type === 'claim-draw' ? claimReady(goal, probe) : goalMet(goal, probe, child, { inCheckBefore: wasCheck })) return path;
+        if (
+          goal.type === 'claim-draw'
+            ? claimReady(goal, probe)
+            : goalMet(goal, probe, child, { inCheckBefore: wasCheck })
+        )
+          return path;
         if (!probe.move(step.reply.from, step.reply.to)) return null;
       }
       if (goal.type === 'claim-draw' && claimReady(goal, probe)) return path;
@@ -87,7 +102,10 @@ export function solve(course, board, goal) {
       const next = board.clone();
       const wasCheck = Boolean(next.inCheck);
       const played = play(next, candidate);
-      if (goal.type === 'claim-draw' ? claimReady(goal, next) : goalMet(goal, next, played, { inCheckBefore: wasCheck })) return [played];
+      if (
+        goal.type === 'claim-draw' ? claimReady(goal, next) : goalMet(goal, next, played, { inCheckBefore: wasCheck })
+      )
+        return [played];
     }
     return null;
   }
@@ -121,8 +139,15 @@ function blockedReason(board, setup, from, to) {
     if (!status.ok) return status.reason;
   }
   const epTarget = setup?.fen?.split(' ')[3];
-  if (setup?.goal?.type === 'en-passant' && piece.type === 'p' && epTarget && epTarget !== '-' &&
-      to === epTarget && board.epSquare !== epTarget) return 'epExpired';
+  if (
+    setup?.goal?.type === 'en-passant' &&
+    piece.type === 'p' &&
+    epTarget &&
+    epTarget !== '-' &&
+    to === epTarget &&
+    board.epSquare !== epTarget
+  )
+    return 'epExpired';
   return null;
 }
 
@@ -143,7 +168,10 @@ export function attempt(course, board, goal, from, to, promotion) {
   const played = trial.move(from, to, promotion);
   if (!played) {
     if (course.mode === 'legal' && promotion === undefined) {
-      const promotions = board.legalMoves(from).filter(move => move.to === to && move.promotion).map(move => move.promotion);
+      const promotions = board
+        .legalMoves(from)
+        .filter((move) => move.to === to && move.promotion)
+        .map((move) => move.promotion);
       if (promotions.length) return { status: 'choose-promotion', promotions };
     }
     if (course.mode === 'legal') {
@@ -152,8 +180,12 @@ export function attempt(course, board, goal, from, to, promotion) {
     }
     return { status: 'illegal' };
   }
-  if (goalMet(goal, trial, played, { inCheckBefore })) { play(board, played); return { status: 'solved', move: played }; }
-  if (course.mode === 'legal' && goal.type === 'checkmate' && trial.status?.result === 'stalemate') return { status: 'stalemate' };
+  if (goalMet(goal, trial, played, { inCheckBefore })) {
+    play(board, played);
+    return { status: 'solved', move: played };
+  }
+  if (course.mode === 'legal' && goal.type === 'checkmate' && trial.status?.result === 'stalemate')
+    return { status: 'stalemate' };
   if (script) {
     const step = script[Math.floor(board.game.history().length / 2)];
     if (!step || (!step.free && (step.move.from !== from || step.move.to !== to))) {
@@ -165,7 +197,10 @@ export function attempt(course, board, goal, from, to, promotion) {
     return { status: 'moved', move: played, reply };
   }
   if (course.mode === 'legal') {
-    if (goal.type === 'claim-draw' && claimReady(goal, trial)) { play(board, played); return { status: 'moved', move: played }; }
+    if (goal.type === 'claim-draw' && claimReady(goal, trial)) {
+      play(board, played);
+      return { status: 'moved', move: played };
+    }
     return { status: 'not-goal' };
   }
   if (!solve(course, trial, goal)) return { status: 'limit' };
@@ -212,8 +247,12 @@ export function replay(course, phase, moves) {
       const played = board.move(move.from, move.to, move.promotion);
       if (!played) throw new Error('Invalid lesson move');
       if (index % 2 === 0) {
-        if (step && !step.free && (step.move.from !== move.from || step.move.to !== move.to)) throw new Error('Invalid lesson record');
-        const met = goal.type === 'claim-draw' ? claimReady(goal, board) : goalMet(goal, board, played, { inCheckBefore: wasCheck });
+        if (step && !step.free && (step.move.from !== move.from || step.move.to !== move.to))
+          throw new Error('Invalid lesson record');
+        const met =
+          goal.type === 'claim-draw'
+            ? claimReady(goal, board)
+            : goalMet(goal, board, played, { inCheckBefore: wasCheck });
         if (met) solved = true;
         else if (!step) throw new Error('Invalid lesson record');
       } else if (!step.free && (step.reply.from !== move.from || step.reply.to !== move.to)) {
@@ -235,7 +274,7 @@ export function replay(course, phase, moves) {
 }
 
 export function movableSquares(board) {
-  return [...new Set(board.allMoves().map(item => item.from))];
+  return [...new Set(board.allMoves().map((item) => item.from))];
 }
 
 // Destination squares from `from` that still lead to the goal.
@@ -253,7 +292,8 @@ export function clueSquares(course, board, goal, from) {
     const next = board.clone();
     const wasCheck = Boolean(next.inCheck);
     const played = play(next, candidate);
-    const met = goalMet(goal, next, played, { inCheckBefore: wasCheck }) ||
+    const met =
+      goalMet(goal, next, played, { inCheckBefore: wasCheck }) ||
       (course.mode !== 'legal' && solve(course, next, goal));
     if (met) squares.push(candidate.to);
   }
@@ -266,11 +306,11 @@ export function demonstration(course, board, goal) {
   if (course.mode === 'legal' && path.length === 1 && goal.type !== 'claim-draw') {
     return text.demo.legal(pieces[path[0].piece].name, path[0].from, path[0].to);
   }
-  const route = text.demo.path([path[0].from, ...path.map(step => step.to)]);
+  const route = text.demo.path([path[0].from, ...path.map((step) => step.to)]);
   return goal.type === 'claim-draw' ? route + text.demo.claim : route;
 }
 
 export function nextLesson(id) {
-  const index = lessons.findIndex(item => item.id === id);
-  return index >= 0 ? lessons[index + 1] ?? null : null;
+  const index = lessons.findIndex((item) => item.id === id);
+  return index >= 0 ? (lessons[index + 1] ?? null) : null;
 }

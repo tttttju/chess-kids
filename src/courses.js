@@ -23,7 +23,10 @@ export const pieces = {
   q: {
     name: '后',
     symbol: { w: '♕', b: '♛' },
-    hints: ['观察：白后和目标是否在同一行、同一列或同一条斜线上？', '线索：后可以像车一样走直线，也可以像象一样走斜线。'],
+    hints: [
+      '观察：白后和目标是否在同一行、同一列或同一条斜线上？',
+      '线索：后可以像车一样走直线，也可以像象一样走斜线。',
+    ],
     error: '后可以沿横线、竖线或斜线移动，但不能跳过其他棋子，再试一次。',
   },
   k: {
@@ -61,7 +64,7 @@ export const knowledge = [
   { id: 'promotion', title: '兵升变' },
 ];
 
-const reach = square => ({ type: 'reach', square });
+const reach = (square) => ({ type: 'reach', square });
 
 export const lessons = [
   {
