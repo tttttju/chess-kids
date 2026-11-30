@@ -301,6 +301,13 @@ test('送子提醒只在跟我学出现，再点一次可以确认', () => {
   const quiet = safe.moves({ verbose: true }).find((move) => move.from === 'h1' && move.to === 'h2');
   safe.move(quiet);
   assert.equal(losesMaterial(safe, quiet), false);
+
+  // A defended pawn attacked by a pawn is an even trade, not a hanging piece.
+  const opening = new Chess();
+  opening.move({ from: 'e2', to: 'e4' });
+  const reply = new Chess(opening.fen());
+  const d5 = reply.move({ from: 'd7', to: 'd5' });
+  assert.equal(losesMaterial(reply, d5), false);
 });
 
 test('回顾事实：错过将死、吃到无保护棋子、丢子与成功应将', () => {

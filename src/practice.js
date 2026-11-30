@@ -46,7 +46,9 @@ export function losesMaterial(chess, move) {
   if (!attackers.length) return false;
   const defenders = chess.attackers(move.to, moved.color);
   if (!defenders.length) return true;
-  return Math.min(...attackers.map(pieceValue)) < pieceValue(moved);
+  // chess.js returns attacker squares, so resolve them before comparing values.
+  const cheapestAttacker = Math.min(...attackers.map((square) => pieceValue(chess.get(square))));
+  return cheapestAttacker < pieceValue(moved);
 }
 
 function findMate(chess) {
