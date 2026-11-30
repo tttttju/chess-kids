@@ -1,13 +1,14 @@
 # 小小棋手
 
-儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。
+儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。棋盘支持点击、拖拽和键盘走子；已结束的对局保存在本机，可在陪练设置页和成长页回顾；学习页和陪练页均可选本机朗读。
 
 ## 文档地图
 
 - [`2026-11-02-chess-kids-design.md`](2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
 - [`AGENTS.md`](AGENTS.md)：模块边界、代码风格、测试要求和提交约定。
 - [`docs/reference/fide-laws-of-chess-2023.md`](docs/reference/fide-laws-of-chess-2023.md)：FIDE 国际象棋规则原文，用于核对规则准确性与覆盖范围。
-- [`2026-11-30-v1-completion-design.md`](2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），待开发。
+- [`2026-11-30-v1-completion-design.md`](2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
+- [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度的固定局面标定结果，由 `npm run calibrate` 生成。
 
 ## 运行和测试
 
@@ -25,7 +26,8 @@ npm start
 ```sh
 npm run lint          # ESLint
 npm run format:check  # Prettier 检查；npm run format 自动格式化
-npm run verify:ui     # 桌面/平板/手机视口、键盘操作和陪练流程（需要 Chrome）
+npm run verify:ui     # 桌面/平板/手机视口、拖拽、键盘、朗读和陪练流程（需要 Chrome）
+npm run calibrate     # 三档难度固定局面标定，写入 docs/engine-calibration.md
 ```
 
 `verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；截图写入 `ui-shots/`（不纳入版本库）。
@@ -44,10 +46,11 @@ npm run verify:ui     # 桌面/平板/手机视口、键盘操作和陪练流程
 - `src/rules.js`：基于 chess.js 的合法局面、走法和对局历史适配。
 - `src/lesson.js`：目标判定、求解器、提示线索与示范、走子记录重放（含演练关脚本与可申请和棋）。
 - `src/progress.js`：掌握判定、关卡与知识点状态、复习推荐。
-- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定与规则事实回顾；不含界面。
+- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定与规则事实回顾，并在结束时写入对局历史；不含界面。
 - `src/engine-search.js`：自研浅层搜索与三档难度参数，只在合法局面上运行。
 - `src/engine-worker.js`、`src/engine.js`：工作线程入口与主线程客户端；主线程会再次验证引擎走法，并丢弃旧版本结果。
-- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档（含旧版本迁移、当前对局与辅助偏好）。
-- `src/app.js`、`src/navigation.js`：页面与棋盘交互、页面导航。
-- `scripts/verify-ui.mjs`：浏览器布局、键盘与陪练流程检查。
+- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好和最近十局对局历史。
+- `src/app.js`、`src/navigation.js`：页面与棋盘交互（点击、拖拽、键盘）、朗读、历史展示和页面导航。
+- `scripts/verify-ui.mjs`：浏览器布局、拖拽、键盘、朗读与陪练流程检查。
+- `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。

@@ -1,7 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, save, freshRecord } from '../src/storage.js';
+import {
+  load,
+  save,
+  freshRecord,
+  loadGame,
+  saveGame,
+  loadPracticeHistory,
+  savePracticeResult,
+} from '../src/storage.js';
 import { lessons } from '../src/courses.js';
+
+const GAME_KEY = 'chess-kids-game-v1';
+const HISTORY_KEY = 'chess-kids-practice-history-v1';
+const settings = { side: 'w', assistance: 'learn', level: 1 };
+const historyRecord = (id, overrides = {}) => ({
+  id,
+  endedAt: '2026-11-30T08:00:00.000Z',
+  settings,
+  result: { winner: null, reason: 'early' },
+  moves: [{ from: 'e2', to: 'e4' }],
+  review: [],
+  ...overrides,
+});
 
 const memory = () => {
   const map = new Map();
@@ -97,4 +118,84 @@ test('旧版进度字段损坏时标记需要恢复并保留位置', () => {
   assert.equal(record.recoveryRequired, true);
   assert.deepEqual(record.moves, [{ from: 'a1', to: 'b2' }]);
   assert.equal(record.progress.hintLevel, 0);
+});
+
+test('对局历史按新到旧保存，同一标识不重复，最多保留十局', () => {
+  const storage = memory();
+  for (let index = 0; index < 12; index++) {
+    assert.equal(savePracticeResult(storage, historyRecord(`game-${index}`)), true);
+  }
+  const loaded = loadPracticeHistory(storage);
+  assert.equal(loaded.available, true);
+  assert.equal(loaded.damaged, false);
+  assert.equal(loaded.games.length, 10);
+  assert.equal(loaded.games[0].id, 'game-11');
+  assert.equal(loaded.games.at(-1).id, 'game-2');
+
+  assert.equal(savePracticeResult(storage, historyRecord('game-11')), true);
+  const deduped = loadPracticeHistory(storage);
+  assert.equal(deduped.games.filter((game) => game.id === 'game-11').length, 1);
+  assert.equal(deduped.games[0].id, 'game-11');
+});
+
+test('对局历史保留结果、走法与规则事实', () => {
+  const storage = memory();
+  const fact = {
+    kind: 'responded-check',
+    fen: '4r2k/8/8/8/8/8/8/4K3 w - - 0 1',
+    from: 'e1',
+    to: 'd1',
+  };
+  const record = historyRecord('checked', {
+    result: { winner: 'w', reason: 'checkmate' },
+    review: [fact],
+  });
+  assert.equal(savePracticeResult(storage, record), true);
+  const [saved] = loadPracticeHistory(storage).games;
+  assert.deepEqual(saved.result, { winner: 'w', reason: 'checkmate' });
+  assert.deepEqual(saved.review, [fact]);
+});
+
+test('损坏的对局历史只影响展示，原始记录不被覆盖', () => {
+  const storage = memory();
+  storage.setItem(HISTORY_KEY, '{broken');
+  const broken = loadPracticeHistory(storage);
+  assert.deepEqual(broken.games, []);
+  assert.equal(broken.damaged, true);
+  assert.equal(storage.getItem(HISTORY_KEY), '{broken');
+
+  const valid = historyRecord('valid');
+  storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, games: [valid, { id: 'bad' }] }));
+  const partial = loadPracticeHistory(storage);
+  assert.deepEqual(
+    partial.games.map((game) => game.id),
+    ['valid'],
+  );
+  assert.equal(partial.damaged, true);
+  assert.equal(storage.getItem(HISTORY_KEY), JSON.stringify({ version: 1, games: [valid, { id: 'bad' }] }));
+});
+
+test('对局历史不可用时不读取也不写入', () => {
+  const denied = {
+    getItem() {
+      throw new Error('denied');
+    },
+    setItem() {
+      throw new Error('denied');
+    },
+  };
+  const loaded = loadPracticeHistory(denied);
+  assert.equal(loaded.available, false);
+  assert.deepEqual(loaded.games, []);
+  assert.equal(savePracticeResult(denied, historyRecord('denied')), false);
+});
+
+test('当前对局缺少标识时补发，保存后恢复同一标识', () => {
+  const storage = memory();
+  storage.setItem(GAME_KEY, JSON.stringify({ version: 1, settings, moves: [] }));
+  const loaded = loadGame(storage);
+  assert.equal(typeof loaded.id, 'string');
+  assert.ok(loaded.id.length > 0);
+  assert.equal(saveGame(storage, settings, [], null, loaded.id), true);
+  assert.equal(loadGame(storage).id, loaded.id);
 });

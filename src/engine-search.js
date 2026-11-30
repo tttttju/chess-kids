@@ -163,6 +163,7 @@ export function chooseMove(fen, options = {}) {
     margin = 0,
     weighted = false,
     random = Math.random,
+    stats = null,
   } = options;
   const chess = new Chess(fen);
   const root = chess.moves({ verbose: true });
@@ -199,6 +200,7 @@ export function chooseMove(fen, options = {}) {
     });
   }
   const best = Math.max(...scores.map((item) => item.score));
+  if (stats) stats.nodes = budget.nodes;
   const pool = scores.filter((item) => item.score >= best - margin);
   if (!weighted || pool.length === 1) {
     const top = Math.max(...pool.map((item) => item.score));

@@ -67,6 +67,9 @@
           <p id="course-summary"></p>
           <button id="recommended" class="primary" hidden></button>
         </div>
+        <h2 id="practice-history-title" class="section-heading" hidden></h2>
+        <ul id="practice-history" class="practice-history" hidden></ul>
+        <p id="history-notice" class="storage" role="status" hidden></p>
         <h2 class="section-heading" data-copy="knowledge"></h2>
         <ul id="knowledge" class="knowledge"></ul>
       </section>
@@ -87,6 +90,12 @@
           </fieldset>
           <button id="practice-start" class="primary"></button>
           <p id="practice-saved" class="storage" role="status"></p>
+          <div id="practice-last" class="practice-review" hidden>
+            <h2 id="practice-last-title"></h2>
+            <p id="practice-last-result"></p>
+            <ul id="practice-last-list"></ul>
+          </div>
+          <p id="practice-history-notice" class="storage" role="status" hidden></p>
         </div>
         <div id="practice-game" class="layout" hidden>
           <section class="board-wrap" aria-label="对局棋盘">
@@ -95,6 +104,7 @@
           </section>
           <section class="panel">
             <p id="practice-status" class="practice-status" role="status" aria-live="polite"></p>
+            <button id="practice-speak" class="secondary" hidden></button>
             <p id="practice-message" class="feedback" aria-live="polite"></p>
             <div class="practice-actions">
               <button id="practice-hint" class="secondary" hidden></button>

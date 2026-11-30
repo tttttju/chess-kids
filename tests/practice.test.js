@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { RulesGame } from '../src/rules.js';
 import { PracticeGame, losesMaterial, reviewFacts } from '../src/practice.js';
+import { loadPracticeHistory } from '../src/storage.js';
 
 const GAME_KEY = 'chess-kids-game-v1';
 const PREFERENCE_KEY = 'chess-kids-preferences-v1';
@@ -350,4 +351,76 @@ test('存储不可用时仍可开局和落子，并提示进度无法保存', ()
   app.tap('e2');
   app.tap('e4');
   assert.equal(app.moves.length, 1);
+});
+
+test('将死结束后写入对局历史，记录结果、走法与对局标识', () => {
+  const storage = memory();
+  seed(storage, { side: 'w', assistance: 'learn', level: 1 }, [
+    { from: 'f2', to: 'f3' },
+    { from: 'e7', to: 'e5' },
+    { from: 'g2', to: 'g4' },
+    { from: 'd8', to: 'h4' },
+  ]);
+  const app = new PracticeGame(storage, new FakeEngine());
+  const { games } = loadPracticeHistory(storage);
+  assert.equal(games.length, 1);
+  assert.equal(games[0].id, app.gameId);
+  assert.equal(games[0].settings.side, 'w');
+  assert.deepEqual(games[0].result, { winner: 'b', reason: 'checkmate' });
+  assert.equal(games[0].moves.length, 4);
+  assert.equal(Number.isNaN(Date.parse(games[0].endedAt)), false);
+  // Restoring the same finished game again must not add a second history entry.
+  new PracticeGame(storage, new FakeEngine());
+  assert.equal(loadPracticeHistory(storage).games.length, 1);
+});
+
+test('提前结束只在走过棋后写入历史；重新开始与换一种方式不写入', async () => {
+  const finished = begin();
+  finished.app.tap('e2');
+  finished.app.tap('e4');
+  await reply(finished.engine, { from: 'e7', to: 'e5' }, finished.app);
+  finished.app.endPractice();
+  const early = loadPracticeHistory(finished.storage).games;
+  assert.equal(early.length, 1);
+  assert.deepEqual(early[0].result, { winner: null, reason: 'early' });
+  assert.equal(early[0].moves.length, 2);
+
+  const empty = begin();
+  empty.app.endPractice();
+  assert.equal(loadPracticeHistory(empty.storage).games.length, 0);
+
+  const abandoned = begin();
+  abandoned.app.tap('e2');
+  abandoned.app.tap('e4');
+  await reply(abandoned.engine, { from: 'e7', to: 'e5' }, abandoned.app);
+  abandoned.app.restart();
+  abandoned.app.openSetup();
+  assert.equal(loadPracticeHistory(abandoned.storage).games.length, 0);
+});
+
+test('对局标识随当前对局保存，读档沿用，重新开始换新标识', () => {
+  const { app, storage } = begin();
+  assert.equal(typeof app.gameId, 'string');
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(JSON.parse(storage.getItem(GAME_KEY)).id, app.gameId);
+  const restored = new PracticeGame(storage, new FakeEngine());
+  assert.equal(restored.gameId, app.gameId);
+  const previous = app.gameId;
+  app.restart();
+  assert.notEqual(app.gameId, previous);
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(JSON.parse(storage.getItem(GAME_KEY)).id, app.gameId);
+});
+
+test('存储不可用时对局历史写入失败，但当前对局仍可结束', async () => {
+  const engine = new FakeEngine();
+  const app = new PracticeGame(null, engine);
+  app.start({ side: 'w', assistance: 'learn', level: 1 });
+  app.tap('e2');
+  app.tap('e4');
+  app.endPractice();
+  assert.equal(app.ended, true);
+  assert.match(app.storageNotice, /结果暂时无法保存/);
 });
