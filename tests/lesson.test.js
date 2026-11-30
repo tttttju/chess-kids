@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DiagramBoard } from '../src/diagram.js';
 import { RulesGame } from '../src/rules.js';
 import { lessons, knowledge, pieces } from '../src/courses.js';
-import { createBoard, solve, attempt, replay, clueSquares, demonstration, nextLesson, goalMet } from '../src/lesson.js';
+import { createBoard, solve, attempt, errorMessage, replay, clueSquares, demonstration, nextLesson, goalMet } from '../src/lesson.js';
 import { adjacentSquare } from '../src/navigation.js';
 
 const diagram = { mode: 'diagram' };
@@ -189,4 +189,25 @@ test('升变接受四种棋子，吃过路兵按特殊走法判定', () => {
   const board = createBoard(enPassant, 'practice');
   assert.equal(attempt(enPassant, board, enPassant.practice.goal, 'e5', 'e6').status, 'not-goal');
   assert.equal(attempt(enPassant, board, enPassant.practice.goal, 'e5', 'd6').status, 'solved');
+});
+
+test('安全吃子只接受没有被对方保护的目标', () => {
+  const course = lessons.find(item => item.id === 'safe-capture');
+  const play = (phase, from, to) => {
+    const board = createBoard(course, phase);
+    return attempt(course, board, course[phase].goal, from, to).status;
+  };
+  assert.equal(play('practice', 'd1', 'h5'), 'solved');
+  assert.equal(play('practice', 'd1', 'd3'), 'not-goal');
+  assert.equal(play('check', 'd4', 'f5'), 'solved');
+  assert.equal(play('check', 'd4', 'b5'), 'not-goal');
+});
+
+test('把黑王逼和时给出专门提示，且不算完成', () => {
+  const course = lessons.find(item => item.id === 'mate-not-stalemate');
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'g5', 'g6').status, 'stalemate');
+  assert.match(errorMessage(course, board, 'g5', 'stalemate'), /逼和/);
+  const mate = createBoard(course, 'practice');
+  assert.equal(attempt(course, mate, course.practice.goal, 'g5', 'g7').status, 'solved');
 });

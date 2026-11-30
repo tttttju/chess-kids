@@ -18,6 +18,8 @@ export function goalMet(goal, board, move) {
     case 'reach': return move.to === goal.square && (!goal.piece || move.piece === goal.piece);
     case 'capture': return Boolean(move.captured) && (!goal.square || move.to === goal.square);
     case 'escape-check': return true; // Only legal moves are played, and the lesson starts in check.
+    case 'safe-capture':
+      return Boolean(move.captured) && Boolean(board.game) && !board.game.isAttacked(move.to, board.turn);
     case 'checkmate': return board.status?.result === 'checkmate';
     case 'promote': return Boolean(move.promotion) && (!goal.piece || move.promotion === goal.piece);
     case 'castle': return /[kq]/.test(flags);
@@ -71,7 +73,10 @@ export function attempt(course, board, goal, from, to, promotion) {
     return { status: 'illegal' };
   }
   if (goalMet(goal, trial, played)) { play(board, played); return { status: 'solved', move: played }; }
-  if (course.mode === 'legal') return { status: 'not-goal' };
+  if (course.mode === 'legal') {
+    if (goal.type === 'checkmate' && trial.status?.result === 'stalemate') return { status: 'stalemate' };
+    return { status: 'not-goal' };
+  }
   if (!solve(course, trial, goal)) return { status: 'limit' };
   play(board, played);
   return { status: 'moved', move: played };
@@ -80,6 +85,7 @@ export function attempt(course, board, goal, from, to, promotion) {
 export function errorMessage(course, board, from, status) {
   if (status === 'limit') return text.feedback.lessonLimit;
   if (status === 'not-goal') return text.feedback.legalNotGoal;
+  if (status === 'stalemate') return text.feedback.stalemate;
   if (course.mode === 'legal') return course.illegal || text.feedback.illegal;
   return pieces[board.pieceAt(from)?.type]?.error || text.feedback.illegal;
 }

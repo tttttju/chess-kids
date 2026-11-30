@@ -255,3 +255,15 @@ test('点击不能移动的白棋子只提示，不计错误也不改变局面',
   assert.equal(app.record.started, false);
   assert.equal(app.board.key, before);
 });
+
+test('逼和不算完成，并说明与将死的区别', () => {
+  const app = new LearningSession(memory());
+  app.select('mate-not-stalemate');
+  app.click('g5');
+  app.click('g6');
+  assert.equal(app.solved, false);
+  assert.match(app.feedback, /逼和/);
+  assert.equal(app.record.errors, 1);
+  app.click('g7');
+  assert.equal(app.solved, true);
+});

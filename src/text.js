@@ -79,6 +79,7 @@ export const text = {
     pickPiece: '先点一个白棋子，再点要去的格子。',
     lessonLimit: '这一步符合棋子的走法，但走了以后就完不成本题了，换一步试试。',
     legalNotGoal: '可以这样走，但还没有完成任务，再想一想。',
+    stalemate: '黑王没有受到将军，也没有别的走法，这叫逼和，不算赢。换一步，找真正的将死。',
     illegal: '这一步不符合规则，再观察一下。',
     checkStart: '新题目来了，加油！',
     checkPassed: '独立挑战通过！这一关已掌握。',
