@@ -12,7 +12,7 @@ const memory = () => {
 function finish(app) {
   for (const step of solve(app.course, app.board, app.goal)) {
     if (app.selected !== step.from) app.click(step.from);
-    app.click(step.to);
+    app.click(step.to, step.promotion);
   }
 }
 

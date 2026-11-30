@@ -165,3 +165,28 @@ test('剩余最短路线超过六步时，线索、落子和示范仍可用', ()
   for (const move of path) assert.ok(board.move(move.from, move.to));
   assert.equal(board.pieceAt('h8').type, 'k');
 });
+
+test('应对将军的三种方式：移王、挡住攻击、吃掉攻击者', () => {
+  const byId = id => lessons.find(course => course.id === id);
+  const play = (course, from, to) => {
+    const board = createBoard(course, 'practice');
+    return attempt(course, board, course.practice.goal, from, to).status;
+  };
+  assert.equal(play(byId('king-safety-check'), 'e1', 'd1'), 'solved');
+  assert.equal(play(byId('king-safety-check'), 'e1', 'e2'), 'illegal');
+  assert.equal(play(byId('capture-checker'), 'e1', 'e2'), 'solved');
+  assert.equal(play(byId('block-check'), 'c1', 'e3'), 'solved');
+  assert.equal(play(byId('block-check'), 'e1', 'd1'), 'not-goal');
+});
+
+test('升变接受四种棋子，吃过路兵按特殊走法判定', () => {
+  const promotion = lessons.find(course => course.id === 'promotion');
+  for (const piece of ['q', 'r', 'b', 'n']) {
+    const board = createBoard(promotion, 'practice');
+    assert.equal(attempt(promotion, board, promotion.practice.goal, 'a7', 'a8', piece).status, 'solved', piece);
+  }
+  const enPassant = lessons.find(course => course.id === 'en-passant');
+  const board = createBoard(enPassant, 'practice');
+  assert.equal(attempt(enPassant, board, enPassant.practice.goal, 'e5', 'e6').status, 'not-goal');
+  assert.equal(attempt(enPassant, board, enPassant.practice.goal, 'e5', 'd6').status, 'solved');
+});
