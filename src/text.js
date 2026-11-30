@@ -174,6 +174,14 @@ export const text = {
       respondedCheck: (from, to) => `被将军时，你走 ${from}-${to} 成功应将。`,
       again: '再来一局',
     },
+    history: {
+      title: '最近对局',
+      lastTitle: '上一局回顾',
+      results: { win: '你赢了', lose: '电脑赢了', draw: '和棋', early: '提前结束' },
+      meta: (side, combo, level, date) => `${side} · ${combo} · 电脑${level} · ${date}`,
+      damaged: '已结束的对局记录无法完整读取，原始记录已保留。可以继续新开对局。',
+      unavailable: '对局历史暂时无法读取，不影响现在下棋。',
+    },
   },
 
   clue: '，提示可走',
@@ -186,6 +194,7 @@ export const text = {
     ready: '学习记录仅保存在当前浏览器，完成操作后自动保存。',
     saved: '进度已保存在当前浏览器。',
     unavailable: '本次进度暂时无法保存，你仍然可以继续练习。',
+    resultUnavailable: '本次结果暂时无法保存，你仍然可以继续下棋。',
     damaged: '存档无法完整读取，原始记录已保留。可以继续练习；重新开始将替换该关存档。',
   },
 };

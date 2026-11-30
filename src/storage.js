@@ -1,5 +1,6 @@
 // Each lesson is stored as its own versioned record so one damaged record never
 // affects another. Damaged records are kept untouched until an explicit restart.
+import { validateFen } from 'chess.js';
 import { freshProgress } from './progress.js';
 import { lessons } from './courses.js';
 import { text } from './text.js';
@@ -8,8 +9,11 @@ const KEY = 'chess-kids-lesson-v1';
 const ACTIVE_KEY = 'chess-kids-active-lesson';
 const GAME_KEY = 'chess-kids-game-v1';
 const PREFERENCE_KEY = 'chess-kids-preferences-v1';
+const HISTORY_KEY = 'chess-kids-practice-history-v1';
 const VERSION = 3;
 const GAME_VERSION = 1;
+const HISTORY_VERSION = 1;
+const HISTORY_LIMIT = 10;
 const SIDES = ['w', 'b'];
 const ASSISTANCE = ['learn', 'try', 'solo'];
 const LEVELS = [1, 2, 3];
@@ -155,6 +159,11 @@ const validSettings = (settings) =>
   ASSISTANCE.includes(settings.assistance) &&
   LEVELS.includes(settings.level);
 
+export function newGameId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function loadPreferences(storage) {
   try {
     const data = JSON.parse(storage.getItem(PREFERENCE_KEY));
@@ -186,7 +195,9 @@ export function loadGame(storage) {
     const data = JSON.parse(raw);
     if (data?.version === GAME_VERSION && validSettings(data.settings) && validMoves(data.moves)) {
       const undoRemaining = Number.isInteger(data.undoRemaining) && data.undoRemaining >= 0 ? data.undoRemaining : null;
-      return { settings: data.settings, moves: data.moves, undoRemaining, damaged: false, available: true };
+      // Version 1 records predate ids; issue one so a finished game can be stored once.
+      const id = typeof data.id === 'string' && data.id ? data.id : newGameId();
+      return { id, settings: data.settings, moves: data.moves, undoRemaining, damaged: false, available: true };
     }
   } catch {
     /* fall through */
@@ -194,12 +205,85 @@ export function loadGame(storage) {
   return { settings: null, moves: [], damaged: true, available: true };
 }
 
-export function saveGame(storage, settings, moves, undoRemaining = null) {
+export function saveGame(storage, settings, moves, undoRemaining = null, id = null) {
   if (!validSettings(settings) || !validMoves(moves)) return false;
   const record = { version: GAME_VERSION, settings, moves };
+  if (id) record.id = id;
   if (Number.isInteger(undoRemaining) && undoRemaining >= 0) record.undoRemaining = undoRemaining;
   try {
     storage.setItem(GAME_KEY, JSON.stringify(record));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const RESULT_REASONS = [
+  'checkmate',
+  'stalemate',
+  'insufficient_material',
+  'seventy_five_moves',
+  'fivefold_repetition',
+  'claim',
+  'early',
+];
+const FACT_KINDS = ['missed-mate', 'lost-piece', 'won-piece', 'responded-check'];
+const validFen = (fen) => typeof fen === 'string' && validateFen(fen).ok;
+
+const validResult = (result) =>
+  Boolean(result) &&
+  RESULT_REASONS.includes(result.reason) &&
+  (result.reason === 'checkmate' ? SIDES.includes(result.winner) : result.winner === null);
+
+const validFact = (fact) => {
+  if (!fact || !FACT_KINDS.includes(fact.kind) || !validFen(fact.fen)) return false;
+  if (!SQUARE.test(fact.from) || !SQUARE.test(fact.to)) return false;
+  if (fact.kind === 'missed-mate') return SIDES.includes(fact.victim);
+  if (fact.kind === 'responded-check') return true;
+  return typeof fact.name === 'string' && fact.name.length > 0 && SQUARE.test(fact.square);
+};
+
+const validHistoryGame = (game) =>
+  Boolean(game) &&
+  typeof game.id === 'string' &&
+  game.id.length > 0 &&
+  typeof game.endedAt === 'string' &&
+  !Number.isNaN(Date.parse(game.endedAt)) &&
+  validSettings(game.settings) &&
+  validResult(game.result) &&
+  validMoves(game.moves) &&
+  Array.isArray(game.review) &&
+  game.review.length <= 2 &&
+  game.review.every(validFact);
+
+// History is kept apart from the current game so a damaged list never blocks play.
+export function loadPracticeHistory(storage) {
+  let raw;
+  try {
+    raw = storage.getItem(HISTORY_KEY);
+  } catch {
+    return { games: [], damaged: false, available: false };
+  }
+  if (raw == null) return { games: [], damaged: false, available: true };
+  try {
+    const data = JSON.parse(raw);
+    if (data?.version === HISTORY_VERSION && Array.isArray(data.games)) {
+      const games = data.games.filter(validHistoryGame).slice(0, HISTORY_LIMIT);
+      return { games, damaged: games.length !== data.games.length, available: true };
+    }
+  } catch {
+    /* fall through to damaged */
+  }
+  return { games: [], damaged: true, available: true };
+}
+
+export function savePracticeResult(storage, record) {
+  if (!validHistoryGame(record)) return false;
+  const current = loadPracticeHistory(storage);
+  if (!current.available) return false;
+  const games = [record, ...current.games.filter((game) => game.id !== record.id)].slice(0, HISTORY_LIMIT);
+  try {
+    storage.setItem(HISTORY_KEY, JSON.stringify({ version: HISTORY_VERSION, games }));
     return true;
   } catch {
     return false;

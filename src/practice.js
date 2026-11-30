@@ -4,7 +4,15 @@
 import { RulesGame, pieceValue } from './rules.js';
 import { pieces } from './courses.js';
 import { text } from './text.js';
-import { loadGame, saveGame, clearGame, loadPreferences, savePreferences } from './storage.js';
+import {
+  loadGame,
+  saveGame,
+  clearGame,
+  loadPreferences,
+  savePreferences,
+  newGameId,
+  savePracticeResult,
+} from './storage.js';
 
 export const COMBOS = [
   { assistance: 'learn', level: 1 },
@@ -121,6 +129,7 @@ export class PracticeGame {
     this.settings = loadPreferences(storage) || { side: 'w', assistance: 'learn', level: 1 };
     this.started = false;
     this.version = 0;
+    this.gameId = null;
     this.storageNotice = '';
     this.engineTurn = Promise.resolve();
     this.#boot();
@@ -136,7 +145,7 @@ export class PracticeGame {
         : text.practice.saved;
     if (saved.damaged || !validCombo(saved.settings)) return;
     this.started = true;
-    if (!this.#restore(saved.settings, saved.moves, saved.undoRemaining)) {
+    if (!this.#restore(saved.settings, saved.moves, saved.undoRemaining, saved.id)) {
       this.started = false;
       this.#resetState(saved.settings);
       return;
@@ -144,8 +153,9 @@ export class PracticeGame {
     if (!this.ended && this.game.turn !== this.settings.side) this.#think();
   }
 
-  #restore(settings, moves, undoRemaining = null) {
+  #restore(settings, moves, undoRemaining = null, id = null) {
     this.#resetState(settings);
+    this.gameId = id;
     if (Number.isInteger(undoRemaining)) {
       this.undoRemaining = Math.min(undoRemaining, UNDO_LIMITS[this.settings.assistance] ?? 0);
     }
@@ -163,6 +173,7 @@ export class PracticeGame {
   #resetState(settings = this.settings) {
     this.#invalidate();
     this.settings = { ...settings };
+    this.gameId = null;
     this.game = new RulesGame();
     this.moves = [];
     this.ended = false;
@@ -204,6 +215,7 @@ export class PracticeGame {
         this.settings,
         this.moves,
         Number.isFinite(this.undoRemaining) ? this.undoRemaining : null,
+        this.gameId,
       )
     ) {
       this.storageNotice = text.storage.unavailable;
@@ -244,11 +256,18 @@ export class PracticeGame {
     if (winner === null) return text.practice.result[DRAW_RESULTS[reason] || 'claim'];
     return winner === this.settings.side ? text.practice.result.win : text.practice.result.lose;
   }
+  get statusText() {
+    if (!this.started) return '';
+    if (this.ended) return this.resultText;
+    if (this.thinking) return text.practice.thinking;
+    return this.playerTurn ? text.practice.yourTurn : text.practice.engineTurn;
+  }
 
   start(settings = this.settings) {
     const next = { side: settings.side, assistance: settings.assistance, level: Number(settings.level) };
     if (!validCombo(next)) throw new Error('无效的陪练设置');
     this.#resetState(next);
+    this.gameId = newGameId();
     this.started = true;
     this.#markSaved();
     this.#save();
@@ -448,6 +467,7 @@ export class PracticeGame {
   restart() {
     if (!this.started) return;
     this.#resetState(this.settings);
+    this.gameId = newGameId();
     this.#markSaved();
     this.#save();
     if (this.game.turn !== this.settings.side) this.#think();
@@ -470,6 +490,18 @@ export class PracticeGame {
     this.result = reason === 'claim' || reason === 'early' ? { winner: null, reason } : this.#result();
     this.review = reviewFacts(this.game, this.settings.side);
     this.feedback = message || this.resultText;
+    // An abandoned empty board is not a game; only finished games with moves are kept.
+    if (this.moves.length) {
+      const saved = savePracticeResult(this.storage, {
+        id: this.gameId || newGameId(),
+        endedAt: new Date().toISOString(),
+        settings: { ...this.settings },
+        result: this.result,
+        moves: this.moves.map((move) => ({ ...move })),
+        review: this.review.map((fact) => ({ ...fact })),
+      });
+      if (!saved) this.storageNotice = text.storage.resultUnavailable;
+    }
     clearGame(this.storage);
     this.onChange();
   }

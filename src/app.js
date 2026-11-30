@@ -8,6 +8,7 @@ import { LearningSession } from './session.js';
 import { piecesFromFen } from './rules.js';
 import { EngineClient } from './engine.js';
 import { PracticeGame } from './practice.js';
+import { loadPracticeHistory } from './storage.js';
 
 let storage;
 try {
@@ -33,6 +34,7 @@ const skipButton = $('#skip-button');
 const claimButton = $('#claim-button');
 const nextButton = $('#next-button');
 const speakButton = $('#speak-button');
+const practiceSpeakButton = $('#practice-speak');
 const promotionDialog = $('#promotion-dialog');
 let focusedSquare = session.selected || 'a1';
 
@@ -51,6 +53,9 @@ function fillStaticText() {
   claimButton.textContent = text.button.claimDraw;
   speakButton.textContent = text.button.speak;
   speakButton.hidden = !('speechSynthesis' in window);
+  practiceSpeakButton.textContent = text.button.speak;
+  practiceSpeakButton.hidden = !('speechSynthesis' in window);
+  $('#practice-last-title').textContent = text.practice.history.lastTitle;
   $('#promotion-title').textContent = text.promotionTitle;
   $('#promotion-cancel').textContent = text.button.cancel;
   $('#practice-setup-tag').textContent = text.practice.setupTag;
@@ -153,6 +158,7 @@ function renderOverview() {
       return item;
     }),
   );
+  renderPracticeHistory();
 }
 
 function renderPanel() {
@@ -260,6 +266,136 @@ function gridButtons(
     });
     return button;
   });
+}
+
+// Pointer-based dragging is a supplement to clicking and the keyboard. It starts
+// only on a piece the learner may move and reuses the existing select/drop paths,
+// so rules, promotion and warnings stay in the session and practice modules.
+function attachDrag(container, { canStart, symbol, version, select, drop }) {
+  const THRESHOLD = 6;
+  let drag = null;
+  let suppressClick = false;
+
+  const squareAt = (x, y) => {
+    const target = document.elementFromPoint(x, y)?.closest?.('[data-square]');
+    return target && container.contains(target) ? target : null;
+  };
+  const clearHighlight = () => {
+    for (const node of container.querySelectorAll('.drag-over')) node.classList.remove('drag-over');
+  };
+  const cleanup = () => {
+    if (!drag) return;
+    drag.ghost?.remove();
+    try {
+      container.releasePointerCapture(drag.pointerId);
+    } catch {
+      /* the pointer may already be released */
+    }
+    clearHighlight();
+    container.classList.remove('dragging');
+    drag = null;
+  };
+  const allowNextClick = () => {
+    setTimeout(() => {
+      suppressClick = false;
+    }, 0);
+  };
+
+  container.addEventListener('pointerdown', (event) => {
+    if (drag || event.button !== 0) return;
+    const button = event.target.closest?.('[data-square]');
+    if (!button || !container.contains(button)) return;
+    const square = button.dataset.square;
+    if (!canStart(square)) return;
+    drag = {
+      pointerId: event.pointerId,
+      from: square,
+      x: event.clientX,
+      y: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      active: false,
+      version: version?.(),
+      ghost: null,
+    };
+  });
+
+  container.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    drag.lastX = event.clientX;
+    drag.lastY = event.clientY;
+    if (!drag.active) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < THRESHOLD) return;
+      if (version && version() !== drag.version) {
+        cleanup();
+        return;
+      }
+      drag.active = true;
+      suppressClick = true;
+      try {
+        container.setPointerCapture(event.pointerId);
+      } catch {
+        /* synthetic pointers may not support capture */
+      }
+      select(drag.from);
+      const button = container.querySelector(`[data-square="${drag.from}"]`);
+      const size = button?.getBoundingClientRect().width || 40;
+      const ghost = document.createElement('span');
+      ghost.className = 'drag-ghost';
+      ghost.textContent = symbol(drag.from);
+      ghost.style.width = `${size}px`;
+      ghost.style.height = `${size}px`;
+      ghost.style.fontSize = `${size * 0.72}px`;
+      ghost.setAttribute('aria-hidden', 'true');
+      document.body.append(ghost);
+      drag.ghost = ghost;
+      container.classList.add('dragging');
+    }
+    event.preventDefault();
+    if (drag.ghost) {
+      drag.ghost.style.left = `${event.clientX}px`;
+      drag.ghost.style.top = `${event.clientY}px`;
+    }
+    clearHighlight();
+    squareAt(event.clientX, event.clientY)?.classList.add('drag-over');
+  });
+
+  container.addEventListener('pointerup', (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const { active, from, lastX, lastY } = drag;
+    cleanup();
+    if (!active) return;
+    // Touch pointerup may omit coordinates; the last pointermove is the drop point.
+    const target = squareAt(lastX, lastY);
+    if (target && target.dataset.square !== from) drop(from, target.dataset.square);
+    allowNextClick();
+  });
+
+  container.addEventListener('pointercancel', () => {
+    if (!drag) return;
+    const active = drag.active;
+    cleanup();
+    if (active) allowNextClick();
+  });
+
+  container.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !drag) return;
+    const active = drag.active;
+    cleanup();
+    if (active) allowNextClick();
+  });
+
+  return { cancel: cleanup };
 }
 
 function renderBoard() {
@@ -402,20 +538,85 @@ function miniBoard(fen) {
   return wrap;
 }
 
-function renderPracticeReview() {
-  const list = $('#practice-review-list');
-  if (!practice.review.length) {
+function fillReview(list, review) {
+  if (!review.length) {
     list.replaceChildren(element('li', 'no-facts', text.practice.review.none));
-  } else {
-    list.replaceChildren(
-      ...practice.review.map((fact) => {
-        const item = document.createElement('li');
-        item.append(element('p', '', factText(fact)), miniBoard(fact.fen));
-        return item;
-      }),
-    );
+    return;
   }
+  list.replaceChildren(
+    ...review.map((fact) => {
+      const item = document.createElement('li');
+      item.append(element('p', '', factText(fact)), miniBoard(fact.fen));
+      return item;
+    }),
+  );
+}
+
+function renderPracticeReview() {
+  fillReview($('#practice-review-list'), practice.review);
   $('#practice-review').hidden = !practice.ended;
+}
+
+function historyResult(record) {
+  const { result } = record;
+  if (result.reason === 'early') return text.practice.history.results.early;
+  if (result.winner === null) return text.practice.history.results.draw;
+  return result.winner === record.settings.side
+    ? text.practice.history.results.win
+    : text.practice.history.results.lose;
+}
+
+function historyDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('zh-CN');
+}
+
+function renderLastPractice(record) {
+  const panel = $('#practice-last');
+  panel.hidden = !record;
+  if (!record) return;
+  $('#practice-last-result').textContent = historyResult(record);
+  fillReview($('#practice-last-list'), record.review);
+}
+
+function renderHistoryNotice(element, history) {
+  const message = history.damaged
+    ? text.practice.history.damaged
+    : history.available
+      ? ''
+      : text.practice.history.unavailable;
+  element.hidden = !message;
+  element.textContent = message;
+}
+
+function renderPracticeHistory() {
+  const history = loadPracticeHistory(storage);
+  const recent = history.games.slice(0, 5);
+  const title = $('#practice-history-title');
+  const list = $('#practice-history');
+  title.hidden = !recent.length;
+  list.hidden = !recent.length;
+  title.textContent = text.practice.history.title;
+  list.replaceChildren(
+    ...recent.map((record) => {
+      const item = document.createElement('li');
+      item.append(
+        element('strong', '', historyResult(record)),
+        element(
+          'small',
+          '',
+          text.practice.history.meta(
+            text.practice.sides[record.settings.side],
+            text.practice.combos[record.settings.assistance].name,
+            text.practice.levels[record.settings.level],
+            historyDate(record.endedAt),
+          ),
+        ),
+      );
+      return item;
+    }),
+  );
+  renderHistoryNotice($('#history-notice'), history);
 }
 
 function renderPractice() {
@@ -425,6 +626,9 @@ function renderPractice() {
   if (!practice.started) {
     renderPracticeSetup();
     $('#practice-saved').textContent = practice.storageNotice;
+    const history = loadPracticeHistory(storage);
+    renderLastPractice(history.games[0]);
+    renderHistoryNotice($('#practice-history-notice'), history);
     return;
   }
   renderPracticeBoard();
@@ -433,13 +637,7 @@ function renderPractice() {
     text.practice.combos[practice.settings.assistance].name,
     text.practice.levels[practice.settings.level],
   );
-  $('#practice-status').textContent = practice.ended
-    ? practice.resultText
-    : practice.thinking
-      ? text.practice.thinking
-      : practice.playerTurn
-        ? text.practice.yourTurn
-        : text.practice.engineTurn;
+  $('#practice-status').textContent = practice.statusText;
   $('#practice-message').textContent = practice.feedback === practice.resultText ? '' : practice.feedback;
   $('#practice-hint-text').textContent = practice.hintText;
   $('#practice-hint').hidden = practice.ended || practice.settings.assistance === 'solo' || !practice.playerTurn;
@@ -472,6 +670,31 @@ function resetPracticeFocus() {
   practiceFocus = practice.settings.side === 'b' ? 'a8' : 'a1';
 }
 
+function stopSpeaking() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+const pieceSymbol = (square, boardState) => {
+  const piece = boardState.pieceAt(square);
+  return piece ? pieces[piece.type].symbol[piece.color] : '';
+};
+
+const lessonDrag = attachDrag(board, {
+  canStart: (square) => !session.solved && session.board.pieceAt(square)?.color === 'w',
+  symbol: (square) => pieceSymbol(square, session.board),
+  version: () => session.record.moves.length,
+  select: (square) => clickSquare(square),
+  drop: (from, to) => clickSquare(to),
+});
+
+const practiceDrag = attachDrag(practiceBoard, {
+  canStart: (square) => practice.playerTurn && practice.board.pieceAt(square)?.color === practice.settings.side,
+  symbol: (square) => pieceSymbol(square, practice.board),
+  version: () => practice.version,
+  select: (square) => practiceTap(square),
+  drop: (from, to) => practiceTap(to),
+});
+
 $('#practice-start').addEventListener('click', () => {
   const side = document.querySelector('input[name="practice-side"]:checked')?.value || 'w';
   const assistance = document.querySelector('input[name="practice-combo"]:checked')?.value || 'learn';
@@ -482,6 +705,15 @@ $('#practice-start').addEventListener('click', () => {
 $('#practice-hint').addEventListener('click', () => {
   practice.hint();
   renderPractice();
+});
+practiceSpeakButton.addEventListener('click', () => {
+  stopSpeaking();
+  const message = practice.feedback === practice.resultText ? '' : practice.feedback;
+  const utterance = new SpeechSynthesisUtterance(
+    [practice.statusText, message, practice.hintText].filter(Boolean).join(' '),
+  );
+  utterance.lang = 'zh-CN';
+  speechSynthesis.speak(utterance);
 });
 $('#practice-claim').addEventListener('click', () => {
   practice.claimDraw();
@@ -501,17 +733,20 @@ $('#practice-end').addEventListener('click', () => {
 });
 $('#practice-restart').addEventListener('click', () => {
   if (!window.confirm(text.practice.confirmRestart)) return;
+  stopSpeaking();
   practice.restart();
   resetPracticeFocus();
   renderPractice();
 });
 $('#practice-again').addEventListener('click', () => {
+  stopSpeaking();
   practice.start(practice.settings);
   resetPracticeFocus();
   renderPractice();
 });
 $('#practice-change-setup').addEventListener('click', () => {
   if (!practice.ended && practice.moves.length && !window.confirm(text.practice.confirmRestart)) return;
+  stopSpeaking();
   practice.openSetup();
   renderPractice();
 });
@@ -543,7 +778,7 @@ $('#reset').addEventListener('click', () => {
   afterAction();
 });
 speakButton.addEventListener('click', () => {
-  speechSynthesis.cancel();
+  stopSpeaking();
   const utterance = new SpeechSynthesisUtterance(`${session.instruction} ${session.feedback} ${session.hintText}`);
   utterance.lang = 'zh-CN';
   speechSynthesis.speak(utterance);
@@ -570,9 +805,12 @@ function showPage() {
       link.setAttribute('aria-current', view === 'lesson' ? 'location' : 'page');
     } else link.removeAttribute('aria-current');
   }
+  if (view !== 'lesson') lessonDrag.cancel();
+  if (view !== 'practice') practiceDrag.cancel();
   if (view === 'practice') {
     renderPractice();
   } else {
+    stopSpeaking();
     clearTimeout(practiceIdleTimer);
     practiceIdleTimer = null;
     if (view === 'lesson') render();

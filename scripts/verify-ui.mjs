@@ -46,11 +46,78 @@ try {
   });
   const page = await browser.newPage();
   page.on('dialog', (dialog) => dialog.accept());
+  await page.evaluateOnNewDocument(() => {
+    window.__spoken = [];
+    const synth = {
+      cancel() {},
+      speak(utterance) {
+        window.__spoken.push(utterance.text);
+      },
+    };
+    try {
+      Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        value: class {
+          constructor(text) {
+            this.text = text;
+          }
+        },
+        configurable: true,
+      });
+    } catch {
+      /* the browser refused the stub; the speech check below will report it */
+    }
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
+
+  const dragPoints = async (from, to) => {
+    const points = await page.evaluate(
+      (fromSelector, toSelector) => {
+        const start = document.querySelector(fromSelector);
+        const end = document.querySelector(toSelector);
+        if (!start || !end) throw new Error('拖拽起点或终点不存在');
+        start.scrollIntoView({ block: 'center' });
+        const centerOf = (element) => {
+          const rect = element.getBoundingClientRect();
+          return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        };
+        return { start: centerOf(start), end: centerOf(end) };
+      },
+      from,
+      to,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return points;
+  };
+  const mouseDrag = async (from, to) => {
+    const { start, end } = await dragPoints(from, to);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 10, start.y + 10, { steps: 2 });
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const touchDrag = async (from, to) => {
+    const { start, end } = await dragPoints(from, to);
+    const client = await page.createCDPSession();
+    await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: start.x, y: start.y }],
+    });
+    for (let step = 1; step <= 8; step++) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: start.x + ((end.x - start.x) * step) / 8, y: start.y + ((end.y - start.y) * step) / 8 }],
+      });
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+  };
 
   const viewports = [
     ['desktop', 1280, 800],
@@ -77,9 +144,16 @@ try {
     }
   }
 
-  // Keyboard play on a lesson: focus a1, ArrowUp to a2, Enter to move.
+  // Drag a rook with the mouse, then reset for the keyboard check.
   await page.setViewport({ width: 1024, height: 768 });
   await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  await mouseDrag('#board [data-square="a1"]', '#board [data-square="a5"]');
+  const dragged = await page.$eval('#board [data-square="a5"]', (element) => Boolean(element.querySelector('.piece')));
+  check(dragged, '鼠标拖拽没有把白车从 a1 走到 a5');
+  await page.click('#reset');
+  await page.waitForFunction(() => document.querySelector('#board [data-square="a1"] .piece'));
+
+  // Keyboard play on a lesson: focus a1, ArrowUp to a2, Enter to move.
   await page.evaluate(() => document.querySelector('#board [data-square="a1"]').focus());
   await page.keyboard.press('ArrowUp');
   const focused = await page.evaluate(() => document.activeElement?.dataset?.square);
@@ -89,15 +163,16 @@ try {
   check(moved, '回车没有把白车从 a1 走到 a2');
   await page.screenshot({ path: join(shots, 'lesson-keyboard.png'), fullPage: true });
 
-  // Practice: start, make a move, wait for the engine's legal reply, review the end.
+  // Practice: start, drag a move, wait for the engine, then read the status aloud.
   await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
   await page.click('#practice-start');
   await page.waitForSelector('#practice-game:not([hidden])');
-  await page.click('#practice-board [data-square="e2"]');
-  await page.click('#practice-board [data-square="e4"]');
+  await mouseDrag('#practice-board [data-square="e2"]', '#practice-board [data-square="e4"]');
+  const turnStarted = Date.now();
   await page.waitForFunction(() => document.querySelector('#practice-status').textContent.includes('轮到你'), {
     timeout: 20000,
   });
+  console.log(`陪练引擎首个回合等待：${Date.now() - turnStarted}ms（含 Worker 启动与搜索）`);
   const engineMoved = await page.evaluate(() =>
     [...document.querySelectorAll('#practice-board [data-square]')]
       .filter((element) => element.querySelector('.black-piece'))
@@ -105,6 +180,11 @@ try {
   );
   check(engineMoved, '电脑没有给出合法回应');
   check(await page.$eval('#practice-retry', (element) => element.hidden), '引擎失败提示意外出现');
+  const speakVisible = await page.$eval('#practice-speak', (element) => !element.hidden);
+  check(speakVisible, '陪练页没有显示朗读按钮');
+  await page.click('#practice-speak');
+  const spoken = await page.evaluate(() => window.__spoken.join(' '));
+  check(spoken.includes('轮到你'), `陪练朗读没有读出回合状态：${spoken}`);
   await page.screenshot({ path: join(shots, 'practice-1024.png'), fullPage: true });
 
   await page.setViewport({ width: 390, height: 844 });
@@ -122,15 +202,41 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(shots, 'practice-review.png'), fullPage: true });
 
-  // Refresh in the middle of a game restores it instead of showing setup.
-  await page.setViewport({ width: 1024, height: 768 });
-  await page.click('#practice-again');
+  // After a refresh the setup screen shows the last result; growth lists the game.
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('#practice-setup:not([hidden])');
+  const lastReview = await page.$eval('#practice-last', (element) => ({
+    visible: !element.hidden,
+    text: element.textContent.trim(),
+  }));
+  check(lastReview.visible && lastReview.text.length > 0, '刷新后设置页没有上一局回顾');
+  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  const recent = await page.evaluate(() => {
+    const list = document.querySelector('#practice-history');
+    return { visible: !list.hidden, count: list.querySelectorAll('li').length };
+  });
+  check(recent.visible && recent.count > 0, '成长页没有最近对局');
+  await page.screenshot({ path: join(shots, 'growth-history.png'), fullPage: true });
+
+  // Touch drag at phone width must move once, then survive a refresh.
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await page.waitForSelector('#practice-setup:not([hidden])');
+  await page.click('#practice-start');
   await page.waitForSelector('#practice-game:not([hidden])');
-  await page.click('#practice-board [data-square="d2"]');
-  await page.click('#practice-board [data-square="d4"]');
+  await touchDrag('#practice-board [data-square="d2"]', '#practice-board [data-square="d4"]');
   await page.waitForFunction(() => document.querySelector('#practice-status').textContent.includes('轮到你'), {
     timeout: 20000,
   });
+  const touchMoves = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+    return saved?.moves?.filter((move) => move.from === 'd2' && move.to === 'd4').length || 0;
+  });
+  check(touchMoves === 1, `触屏拖拽没有恰好走一步 d2-d4（记录 ${touchMoves} 次）`);
+  const overflowTouch = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflowTouch <= 1, `触屏拖拽后手机视口横向溢出 ${overflowTouch}px`);
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForSelector('#practice-game:not([hidden])');
   const restored = await page.evaluate(
@@ -139,6 +245,7 @@ try {
   check(restored.includes('piece'), '刷新后没有恢复当前对局');
 
   // Playing as Black: return to the setup screen, choose Black, and let the engine open.
+  await page.setViewport({ width: 1024, height: 768 });
   await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
   await page.click('#practice-change-setup');
   await page.waitForSelector('#practice-setup:not([hidden])');

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { chooseMove, evaluate, LEVELS } from '../src/engine-search.js';
 import { EngineClient } from '../src/engine.js';
+import { CALIBRATION_POSITIONS, moveKey } from './engine-positions.js';
 
 const steady = () => 0.5;
 
@@ -50,8 +51,29 @@ test('评估从白方视角计算子力与位置，深搜受节点上限约束�
   assert.equal(evaluate(start), 0);
   const material = new Chess('4k3/8/8/8/8/8/8/4K2Q w - - 0 1');
   assert.ok(evaluate(material) > 800);
-  const move = chooseMove(start.fen(), { depth: 5, nodeLimit: 40, quiescence: 1, random: steady });
+  const stats = { nodes: 0 };
+  const move = chooseMove(start.fen(), { depth: 5, nodeLimit: 40, quiescence: 1, random: steady, stats });
   assert.ok(isLegal(start.fen(), move));
+  assert.ok(stats.nodes > 0);
+});
+
+test('固定局面集：每档返回合法走法，终局返回空，特殊走法与两步将杀符合预期', () => {
+  for (const level of [1, 2, 3]) {
+    for (const position of CALIBRATION_POSITIONS) {
+      if (position.levels && !position.levels.includes(level)) continue;
+      const label = `档位 ${level} / ${position.id}`;
+      const move = chooseMove(position.fen, { ...LEVELS[level], random: steady });
+      if (position.expectNull) {
+        assert.equal(move, null, label);
+        continue;
+      }
+      assert.ok(move, label);
+      assert.ok(isLegal(position.fen, move), `${label} 返回非法走法 ${JSON.stringify(move)}`);
+      if (Array.isArray(position.allowed)) {
+        assert.ok(position.allowed.includes(moveKey(move)), `${label} 选择了 ${moveKey(move)}`);
+      }
+    }
+  }
 });
 
 class FakeWorker {
