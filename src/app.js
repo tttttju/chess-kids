@@ -77,6 +77,8 @@ function fillStaticText() {
   $('#practice-again').textContent = text.practice.review.again;
   $('#practice-change-setup').textContent = text.practice.changeSetup;
   $('#practice-review-title').textContent = text.practice.review.title;
+  $('#practice-analysis-title').textContent = text.practice.review.analysisTitle;
+  $('#practice-last-analysis-title').textContent = text.practice.review.analysisTitle;
   $('#online-setup-tag').textContent = text.online.setupTag;
   $('#online-setup-heading').textContent = text.online.setupHeading;
   $('#online-setup-intro').textContent = text.online.setupIntro;
@@ -592,6 +594,50 @@ function fillReview(list, review) {
 function renderPracticeReview() {
   fillReview($('#practice-review-list'), practice.review);
   $('#practice-review').hidden = !practice.ended;
+  renderPracticeAnalysis();
+}
+
+function analysisText(item) {
+  const from = item.played.from;
+  const to = item.played.to;
+  const suggested = text.practice.review.analysisMove(item.suggested.from, item.suggested.to);
+  switch (item.kind) {
+    case 'missed-mate':
+      return text.practice.review.analysisMissedMate(from, to, suggested);
+    case 'material-loss':
+      return text.practice.review.analysisMaterial(from, to, suggested);
+    default:
+      return text.practice.review.analysisPosition(from, to, suggested);
+  }
+}
+
+function fillAnalysis(list, analysis) {
+  list.replaceChildren(
+    ...analysis.map((item) => {
+      const entry = document.createElement('li');
+      entry.append(element('p', '', analysisText(item)), miniBoard(item.fen));
+      return entry;
+    }),
+  );
+}
+
+function renderPracticeAnalysis() {
+  const panel = $('#practice-analysis');
+  const status = practice.analysisStatus;
+  const visible = practice.ended && (status === 'running' || status === 'unavailable' || practice.analysis.length);
+  panel.hidden = !visible;
+  if (!visible) {
+    $('#practice-analysis-status').textContent = '';
+    $('#practice-analysis-list').replaceChildren();
+    return;
+  }
+  $('#practice-analysis-status').textContent =
+    status === 'running'
+      ? text.practice.review.analysisRunning
+      : status === 'unavailable'
+        ? text.practice.review.analysisUnavailable
+        : '';
+  fillAnalysis($('#practice-analysis-list'), practice.analysis);
 }
 
 function historyResult(record) {
@@ -614,6 +660,10 @@ function renderLastPractice(record) {
   if (!record) return;
   $('#practice-last-result').textContent = historyResult(record);
   fillReview($('#practice-last-list'), record.review);
+  const analysis = record.analysis || [];
+  const analysisPanel = $('#practice-last-analysis');
+  analysisPanel.hidden = !analysis.length;
+  if (analysis.length) fillAnalysis($('#practice-last-analysis-list'), analysis);
 }
 
 function renderHistoryNotice(element, history) {
@@ -1084,6 +1134,7 @@ function showPage() {
     onlineDrag.cancel();
     if (onlineMatch || onlineConnection) resetOnline();
   }
+  if (view !== 'practice') practice.cancelAnalysis();
   if (view === 'practice') {
     renderPractice();
   } else if (view === 'online') {

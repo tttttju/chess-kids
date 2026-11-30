@@ -8,6 +8,7 @@ import {
   saveGame,
   loadPracticeHistory,
   savePracticeResult,
+  updatePracticeAnalysis,
 } from '../src/storage.js';
 import { lessons } from '../src/courses.js';
 
@@ -198,4 +199,39 @@ test('当前对局缺少标识时补发，保存后恢复同一标识', () => {
   assert.ok(loaded.id.length > 0);
   assert.equal(saveGame(storage, settings, [], null, loaded.id), true);
   assert.equal(loadGame(storage).id, loaded.id);
+});
+
+test('对局历史保存可选分析结果，并按 id 幂等更新', () => {
+  const storage = memory();
+  const analysis = [
+    {
+      kind: 'material-loss',
+      fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+      played: { from: 'a1', to: 'a2' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 400,
+      completedDepth: 3,
+    },
+  ];
+  const record = historyRecord('reviewed', { analysis });
+  assert.equal(savePracticeResult(storage, record), true);
+  assert.deepEqual(loadPracticeHistory(storage).games[0].analysis, analysis);
+
+  const updated = [{ ...analysis[0], loss: 320 }];
+  assert.equal(updatePracticeAnalysis(storage, 'reviewed', updated), true);
+  assert.deepEqual(loadPracticeHistory(storage).games[0].analysis, updated);
+  assert.equal(updatePracticeAnalysis(storage, 'reviewed', updated), true);
+  assert.equal(loadPracticeHistory(storage).games.length, 1);
+  assert.equal(updatePracticeAnalysis(storage, 'missing', updated), false);
+  assert.equal(updatePracticeAnalysis(storage, 'reviewed', [{ kind: 'bad' }]), false);
+});
+
+test('分析字段损坏时丢弃分析但保留对局与规则事实', () => {
+  const storage = memory();
+  const record = historyRecord('kept');
+  storage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, games: [{ ...record, analysis: [{ kind: 'bad' }] }] }));
+  const loaded = loadPracticeHistory(storage);
+  assert.equal(loaded.games.length, 1);
+  assert.deepEqual(loaded.games[0].analysis, []);
+  assert.deepEqual(loaded.games[0].moves, record.moves);
 });

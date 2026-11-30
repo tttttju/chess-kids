@@ -25,15 +25,12 @@ export function freshRecord() {
   return { version: VERSION, phase: 'practice', moves: [], errors: 0, started: false, progress: freshProgress() };
 }
 
-const validMoves = (moves) =>
-  Array.isArray(moves) &&
-  moves.every(
-    (item) =>
-      item &&
-      SQUARE.test(item.from) &&
-      SQUARE.test(item.to) &&
-      (item.promotion === undefined || /^[qrbn]$/.test(item.promotion)),
-  );
+const validMove = (move) =>
+  Boolean(move) &&
+  SQUARE.test(move.from) &&
+  SQUARE.test(move.to) &&
+  (move.promotion === undefined || /^[qrbn]$/.test(move.promotion));
+const validMoves = (moves) => Array.isArray(moves) && moves.every(validMove);
 const validChecks = (checks) =>
   Array.isArray(checks) && checks.length <= 5 && checks.every((value) => typeof value === 'boolean');
 const validProgress = (p) =>
@@ -244,7 +241,21 @@ const validFact = (fact) => {
   return typeof fact.name === 'string' && fact.name.length > 0 && SQUARE.test(fact.square);
 };
 
-const validHistoryGame = (game) =>
+const HISTORY_ANALYSIS_KINDS = ['missed-mate', 'material-loss', 'position-loss'];
+const validAnalysisItem = (item) =>
+  Boolean(item) &&
+  HISTORY_ANALYSIS_KINDS.includes(item.kind) &&
+  validFen(item.fen) &&
+  validMove(item.played) &&
+  validMove(item.suggested) &&
+  Number.isFinite(item.loss) &&
+  item.loss >= 0 &&
+  Number.isInteger(item.completedDepth) &&
+  item.completedDepth >= 0;
+const validAnalysis = (analysis) =>
+  Array.isArray(analysis) && analysis.length <= 2 && analysis.every(validAnalysisItem);
+
+const validHistoryBase = (game) =>
   Boolean(game) &&
   typeof game.id === 'string' &&
   game.id.length > 0 &&
@@ -256,6 +267,13 @@ const validHistoryGame = (game) =>
   Array.isArray(game.review) &&
   game.review.length <= 2 &&
   game.review.every(validFact);
+
+const validHistoryGame = (game) =>
+  validHistoryBase(game) && (game.analysis === undefined || validAnalysis(game.analysis));
+
+// Invalid analysis is dropped without discarding the saved game and rule facts.
+const readHistoryGame = (game) =>
+  validHistoryBase(game) ? { ...game, analysis: validAnalysis(game.analysis) ? game.analysis : [] } : null;
 
 // History is kept apart from the current game so a damaged list never blocks play.
 export function loadPracticeHistory(storage) {
@@ -269,7 +287,7 @@ export function loadPracticeHistory(storage) {
   try {
     const data = JSON.parse(raw);
     if (data?.version === HISTORY_VERSION && Array.isArray(data.games)) {
-      const games = data.games.filter(validHistoryGame).slice(0, HISTORY_LIMIT);
+      const games = data.games.map(readHistoryGame).filter(Boolean).slice(0, HISTORY_LIMIT);
       return { games, damaged: games.length !== data.games.length, available: true };
     }
   } catch {
@@ -283,6 +301,22 @@ export function savePracticeResult(storage, record) {
   const current = loadPracticeHistory(storage);
   if (!current.available) return false;
   const games = [record, ...current.games.filter((game) => game.id !== record.id)].slice(0, HISTORY_LIMIT);
+  try {
+    storage.setItem(HISTORY_KEY, JSON.stringify({ version: HISTORY_VERSION, games }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Idempotently add engine review to an already-saved game. Older records keep working.
+export function updatePracticeAnalysis(storage, id, analysis) {
+  if (typeof id !== 'string' || !validAnalysis(analysis)) return false;
+  const current = loadPracticeHistory(storage);
+  if (!current.available) return false;
+  const index = current.games.findIndex((game) => game.id === id);
+  if (index < 0) return false;
+  const games = current.games.map((game, position) => (position === index ? { ...game, analysis } : game));
   try {
     storage.setItem(HISTORY_KEY, JSON.stringify({ version: HISTORY_VERSION, games }));
     return true;

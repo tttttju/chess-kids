@@ -1,9 +1,10 @@
 // Practice game against the computer. This module owns the game state and the
 // engine conversation; it never renders. Every engine move is re-validated by the
 // rules module, and replies from an older version of the game are discarded.
-import { RulesGame, pieceValue } from './rules.js';
+import { RulesGame } from './rules.js';
 import { pieces } from './courses.js';
 import { text } from './text.js';
+import { losesMaterial, reviewFacts } from './review.js';
 import {
   loadGame,
   saveGame,
@@ -12,7 +13,9 @@ import {
   savePreferences,
   newGameId,
   savePracticeResult,
+  updatePracticeAnalysis,
 } from './storage.js';
+import { analyzeReview } from './review-analysis.js';
 
 export const COMBOS = [
   { assistance: 'learn', level: 1 },
@@ -36,76 +39,7 @@ const validCombo = (settings) =>
   COMBOS.some((combo) => combo.assistance === settings.assistance && combo.level === settings.level) &&
   ['w', 'b'].includes(settings.side);
 
-// Would this move let the opponent win material on the destination square? Used only
-// for the "learn" reminder; the move stays legal and can be confirmed by tapping again.
-export function losesMaterial(chess, move) {
-  const moved = chess.get(move.to);
-  if (!moved) return false;
-  const enemy = moved.color === 'w' ? 'b' : 'w';
-  const attackers = chess.attackers(move.to, enemy);
-  if (!attackers.length) return false;
-  const defenders = chess.attackers(move.to, moved.color);
-  if (!defenders.length) return true;
-  // chess.js returns attacker squares, so resolve them before comparing values.
-  const cheapestAttacker = Math.min(...attackers.map((square) => pieceValue(chess.get(square))));
-  return cheapestAttacker < pieceValue(moved);
-}
-
-function findMate(chess) {
-  for (const move of chess.moves({ verbose: true })) {
-    chess.move({ from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) });
-    const mate = chess.isCheckmate();
-    chess.undo();
-    if (mate) return move;
-  }
-  return null;
-}
-
-// Up to two rule-checkable facts for the end-of-game review, with the position
-// before the move and the move itself. No engine evaluation is involved.
-export function reviewFacts(game, playerColor) {
-  const facts = [];
-  const replay = new RulesGame(game.initialFen);
-  for (const move of game.game.history({ verbose: true })) {
-    const mover = replay.turn;
-    const playerMoving = mover === playerColor;
-    const victimColor = mover === 'w' ? 'b' : 'w';
-    const fen = replay.fen;
-    const wasCheck = replay.inCheck;
-    const missed = playerMoving ? findMate(replay.game) : null;
-    const victimDefended = !move.captured || move.flags.includes('e') || replay.game.isAttacked(move.to, victimColor);
-    replay.move(move.from, move.to, move.promotion);
-    if (playerMoving) {
-      if (missed && !replay.game.isCheckmate()) {
-        facts.push({ kind: 'missed-mate', fen, from: missed.from, to: missed.to, victim: victimColor });
-      }
-      if (move.captured && !victimDefended) {
-        facts.push({
-          kind: 'won-piece',
-          fen,
-          name: nameOf({ color: victimColor, type: move.captured }),
-          square: move.to,
-          from: move.from,
-          to: move.to,
-        });
-      }
-      if (wasCheck && !replay.inCheck) {
-        facts.push({ kind: 'responded-check', fen, from: move.from, to: move.to });
-      }
-    } else if (move.captured && !victimDefended) {
-      facts.push({
-        kind: 'lost-piece',
-        fen,
-        name: nameOf({ color: playerColor, type: move.captured }),
-        square: move.to,
-        from: move.from,
-        to: move.to,
-      });
-    }
-  }
-  const priority = { 'missed-mate': 0, 'lost-piece': 1, 'won-piece': 2, 'responded-check': 3 };
-  return facts.sort((a, b) => priority[a.kind] - priority[b.kind]).slice(0, 2);
-}
+export { losesMaterial, reviewFacts } from './review.js';
 
 function observation(game, side) {
   if (game.inCheck) return text.practice.hintCheck;
@@ -133,6 +67,8 @@ export class PracticeGame {
     this.version = 0;
     this.gameId = null;
     this.storageNotice = '';
+    this.analysisStatus = 'idle';
+    this.analysis = [];
     this.engineTurn = Promise.resolve();
     this.#boot();
   }
@@ -188,6 +124,8 @@ export class PracticeGame {
     this.engineFailed = false;
     this.warning = null;
     this.review = [];
+    this.analysisStatus = 'idle';
+    this.analysis = [];
     this.undoRemaining = UNDO_LIMITS[this.settings.assistance] ?? 0;
   }
 
@@ -481,6 +419,18 @@ export class PracticeGame {
     this.#finish('early', text.practice.endedEarly);
   }
 
+  cancelAnalysis() {
+    if (this.analysisStatus !== 'running') return;
+    this.analysisStatus = 'idle';
+    this.analysis = [];
+    try {
+      this.engine.cancel?.();
+    } catch {
+      /* the worker may already be gone */
+    }
+    this.onChange();
+  }
+
   #finish(reason = null, message = '') {
     if (this.ended) return;
     this.#invalidate();
@@ -492,20 +442,53 @@ export class PracticeGame {
     this.result = reason === 'claim' || reason === 'early' ? { winner: null, reason } : this.#result();
     this.review = reviewFacts(this.game, this.settings.side);
     this.feedback = message || this.resultText;
+    this.analysis = [];
+    this.analysisStatus = 'idle';
+    if (!this.gameId) this.gameId = newGameId();
+    const id = this.gameId;
     // An abandoned empty board is not a game; only finished games with moves are kept.
     if (this.moves.length) {
+      this.analysisStatus = typeof this.engine.analyze === 'function' ? 'running' : 'unavailable';
       const saved = savePracticeResult(this.storage, {
-        id: this.gameId || newGameId(),
+        id,
         endedAt: new Date().toISOString(),
         settings: { ...this.settings },
         result: this.result,
         moves: this.moves.map((move) => ({ ...move })),
         review: this.review.map((fact) => ({ ...fact })),
+        analysis: [],
       });
       if (!saved) this.storageNotice = text.storage.resultUnavailable;
     }
     clearGame(this.storage);
     this.onChange();
+    if (this.analysisStatus === 'running') this.#analyzeReview(id);
+  }
+
+  #analyzeReview(id) {
+    const game = this.game;
+    const playerColor = this.settings.side;
+    const facts = this.review;
+    const isCurrent = () => this.ended && this.gameId === id && this.analysisStatus === 'running';
+    analyzeReview({
+      game,
+      playerColor,
+      facts,
+      isCurrent,
+      analyze: (fen) => this.engine.analyze(fen),
+    })
+      .then(({ analysis, cancelled, failed }) => {
+        if (cancelled || !isCurrent()) return;
+        this.analysis = analysis;
+        this.analysisStatus = analysis.length ? 'ready' : failed ? 'unavailable' : 'ready';
+        if (analysis.length) updatePracticeAnalysis(this.storage, id, analysis);
+        this.onChange();
+      })
+      .catch(() => {
+        if (!isCurrent()) return;
+        this.analysisStatus = 'unavailable';
+        this.onChange();
+      });
   }
 
   #result() {

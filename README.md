@@ -1,15 +1,16 @@
 # 小小棋手
 
-儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。
+儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾，规则事实之后最多补充两条电脑建议；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。
 
 ## 文档地图
 
 - [`docs/progress.md`](docs/progress.md)：当前阶段、功能状态、待办事项和验证基线。
-- [`2026-11-02-chess-kids-design.md`](2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
+- [`docs/design/2026-11-02-chess-kids-design.md`](docs/design/2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
 - [`AGENTS.md`](AGENTS.md)：模块边界、代码风格、测试要求和提交约定。
-- [`docs/reference/fide-laws-of-chess-2023.md`](docs/reference/fide-laws-of-chess-2023.md)：FIDE 国际象棋规则原文，用于核对规则准确性与覆盖范围。
-- [`2026-11-30-v1-completion-design.md`](2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
-- [`2026-11-30-online-match-design.md`](2026-11-30-online-match-design.md)：双人联机实现方案（房间码、转发服务、同步与异常处理）。
+- [`docs/reference/fide-laws-summary.md`](docs/reference/fide-laws-summary.md)：FIDE 规则要点摘要（含官方原文链接），用于核对规则准确性与覆盖范围。
+- [`docs/design/2026-11-30-v1-completion-design.md`](docs/design/2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
+- [`docs/design/2026-11-30-online-match-design.md`](docs/design/2026-11-30-online-match-design.md)：双人联机实现方案（房间码、转发服务、同步与异常处理）。
+- [`docs/design/2026-11-30-engine-review-design.md`](docs/design/2026-11-30-engine-review-design.md)：基于引擎评分的复盘方案（候选筛选、评分阈值、历史更新与降级）。
 - [`docs/online-match.md`](docs/online-match.md)：联机协议、运行方式和部署约束。
 - [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度的固定局面标定结果，由 `npm run calibrate` 生成。
 
@@ -37,8 +38,8 @@ npm run relay   # 默认监听 8080；PORT 和 HOST 可调整
 ```sh
 npm run lint          # ESLint
 npm run format:check  # Prettier 检查；npm run format 自动格式化
-npm run verify:ui     # 桌面/平板/手机、拖拽、键盘、朗读、陪练和双人联机流程（需要 Chrome）
-npm run calibrate     # 三档难度固定局面标定，写入 docs/engine-calibration.md
+npm run verify:ui     # 桌面/平板/手机、拖拽、键盘、朗读、陪练、电脑建议和双人联机流程（需要 Chrome）
+npm run calibrate     # 三档难度与复盘分析的固定局面标定，写入 docs/engine-calibration.md
 ```
 
 `verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；截图写入 `ui-shots/`（不纳入版本库）。
@@ -59,9 +60,11 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 - `src/rules.js`：基于 chess.js 的合法局面、走法和对局历史适配。
 - `src/lesson.js`：目标判定、求解器、提示线索与示范、走子记录重放（含演练关脚本与可申请和棋）。
 - `src/progress.js`：掌握判定、关卡与知识点状态、复习推荐。
-- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定与规则事实回顾，并在结束时写入对局历史；不含界面。
-- `src/engine-search.js`：自研浅层搜索与三档难度参数，只在合法局面上运行。
-- `src/engine-worker.js`、`src/engine.js`：工作线程入口与主线程客户端；主线程会再次验证引擎走法，并丢弃旧版本结果。
+- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定、规则事实回顾和后台电脑建议；结束时先保存历史，再更新分析结果。
+- `src/review.js`：规则事实与送子判断（`reviewFacts`、`losesMaterial`），供陪练和引擎复盘共用。
+- `src/review-analysis.js`：候选局面筛选、评分换算、阈值、去重和降级；接收注入的 `analyze(fen)`。
+- `src/engine-search.js`：自研浅层搜索、三档难度参数和 `analyzePosition` 复盘分析，只在合法局面上运行。
+- `src/engine-worker.js`、`src/engine.js`：工作线程入口与主线程客户端，支持走子与分析请求；主线程会再次验证引擎走法，并丢弃旧版本结果。
 - `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好、最近十局对局历史和联机转发地址。
 - `src/online.js`、`src/match.js`：联机 WebSocket 封装，以及单端对局状态、同步、重开、认输和和棋；不包含 DOM。
 - `server/relay.js`：双人联机转发服务，只管理房间、角色、步数并转发消息。
@@ -69,5 +72,10 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 - `scripts/verify-ui.mjs`：浏览器布局、拖拽、键盘、朗读、陪练和双人联机流程检查。
 - `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
 - `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`：联机协议、状态和连接测试。
+- `tests/review-analysis.test.js`：候选筛选、评分换算、阈值与取消测试。
 - `docs/online-match.md`：联机协议、运行方式和部署约束。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。
+
+## 许可证
+
+本项目代码采用 [MIT 许可证](LICENSE)。浏览器运行时依赖 `chess.js` 1.4.0 采用 BSD-2-Clause，发布时需保留其许可证（见 `node_modules/chess.js/LICENSE`）；联机转发服务依赖 `ws` 8.23.1，采用 MIT 许可证。FIDE 规则原文版权归 FIDE 所有，本仓库只保留要点摘要并链接官方来源。
