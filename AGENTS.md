@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-The project is in its first implementation stage. `2026-11-02-chess-kids-design.md` describes a Chinese-language chess learning app with lessons, computer practice, progressive hints, and browser-local progress. The revised design was reviewed on 2026-11-30 (section 13), and the decisions in section 12 were settled from that review. `2026-11-30-online-match-design.md` adds casual two-player online games; `README.md` is the human entry point and the single source for run, test and verification commands.
+The project is in its first implementation stage. `docs/design/2026-11-02-chess-kids-design.md` describes a Chinese-language chess learning app with lessons, computer practice, progressive hints, and browser-local progress. The revised design was reviewed on 2026-11-30 (section 13), and the decisions in section 12 were settled from that review. `docs/design/2026-11-30-online-match-design.md` adds casual two-player online games; `README.md` is the human entry point and the single source for run, test and verification commands.
 
 The architecture separates UI, chess rules, teaching logic, and the chess engine running in a Web Worker. Preserve these boundaries:
 
@@ -13,7 +13,8 @@ The architecture separates UI, chess rules, teaching logic, and the chess engine
 - `src/match.js`: the single owner of one player's online match state, using `RulesGame` for every move; it never touches the DOM. `src/online.js`: browser WebSocket wrapper only. `server/relay.js`: server-side rooms, roles, ply checks and forwarding; it never validates chess positions and stores nothing.
 - `src/engine-search.js`: self-developed search over legal positions only. `src/engine-worker.js` and `src/engine.js`: worker entry and main-thread client; the main thread re-validates every engine move and discards replies from superseded game versions.
 - `src/courses.js`: lesson content and knowledge points. `src/text.js`: all other learner-facing wording.
-- `docs/reference/fide-laws-of-chess-2023.md`: official FIDE Laws of Chess (effective 1 January 2023, Handbook E012023) verbatim reference for evaluating rule accuracy and coverage.
+- `docs/design/`: dated product and implementation design documents; the main product requirements and acceptance criteria live in `docs/design/2026-11-02-chess-kids-design.md`.
+- `docs/reference/fide-laws-summary.md`: paraphrased summary of the FIDE Laws of Chess (effective 1 January 2023, Handbook E012023) for evaluating rule accuracy and coverage, with a link to the official text. The verbatim FIDE text is copyrighted and is not redistributed in this repository.
 - `docs/progress.md`: living status tracker for the current stage, feature status, remaining work and verification baseline; update it when a feature status or PR merge changes.
 - `docs/online-match.md`: online protocol, local run steps and deployment constraints.
 - `tests/`: Node tests named `*.test.js`. `tests/engine-positions.js` holds the fixed positions shared by engine tests and calibration; `tests/relay.test.js` drives the relay over real WebSocket connections.
@@ -33,7 +34,7 @@ Constraints the commands assume:
 Useful inspection commands from the repository root:
 
 - `rg --files --hidden -g '!.git'`: list project files.
-- `cat 2026-11-02-chess-kids-design.md`: read the product requirements and acceptance criteria.
+- `cat docs/design/2026-11-02-chess-kids-design.md`: read the product requirements and acceptance criteria.
 
 When adding or changing a command, update `README.md` first; record here only what agents must know beyond it.
 
@@ -41,7 +42,7 @@ When adding or changing a command, update `README.md` first; record here only wh
 
 ESLint and Prettier are configured (`eslint.config.js`, `.prettierrc.json`); run the commands above before committing. Follow `.editorconfig`: two-space indentation, LF line endings, and readable multi-line HTML and CSS (no minified source). JavaScript uses ES modules, single quotes, and semicolons.
 
-Use descriptive Markdown headings, short paragraphs, and actionable examples. Follow the existing `YYYY-MM-DD-topic-design.md` naming pattern for additional dated design documents. Keep Chinese learner-facing text centralized: lesson content in `src/courses.js`, everything else in `src/text.js`; never embed wording in UI or teaching logic. New lessons define a mode (`diagram` or `legal`), practice and check setups, and a goal type rather than a fixed move.
+Use descriptive Markdown headings, short paragraphs, and actionable examples. Follow the existing `YYYY-MM-DD-topic-design.md` naming pattern for additional dated design documents and keep them in `docs/design/`. Keep Chinese learner-facing text centralized: lesson content in `src/courses.js`, everything else in `src/text.js`; never embed wording in UI or teaching logic. New lessons define a mode (`diagram` or `legal`), practice and check setups, and a goal type rather than a fixed move.
 
 ## Testing Guidelines
 

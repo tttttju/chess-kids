@@ -1,6 +1,6 @@
 # 双人联机：协议与部署
 
-实现方案见 [`2026-11-30-online-match-design.md`](../2026-11-30-online-match-design.md)。本文件记录当前协议、运行方式和部署约束，供后续维护。
+实现方案见 [`2026-11-30-online-match-design.md`](design/2026-11-30-online-match-design.md)。本文件记录当前协议、运行方式和部署约束，供后续维护。
 
 ## 组成
 

@@ -49,12 +49,12 @@
 
 ## 文档入口
 
-- 产品规格与验收标准：[`2026-11-02-chess-kids-design.md`](../2026-11-02-chess-kids-design.md)
-- 首版补齐方案：[`2026-11-30-v1-completion-design.md`](../2026-11-30-v1-completion-design.md)
-- 双人联机方案：[`2026-11-30-online-match-design.md`](../2026-11-30-online-match-design.md)
+- 产品规格与验收标准：[`2026-11-02-chess-kids-design.md`](design/2026-11-02-chess-kids-design.md)
+- 首版补齐方案：[`2026-11-30-v1-completion-design.md`](design/2026-11-30-v1-completion-design.md)
+- 双人联机方案：[`2026-11-30-online-match-design.md`](design/2026-11-30-online-match-design.md)
 - 联机协议与部署：[`docs/online-match.md`](online-match.md)
 - 难度标定报告：[`docs/engine-calibration.md`](engine-calibration.md)
-- FIDE 规则原文：[`docs/reference/fide-laws-of-chess-2023.md`](reference/fide-laws-of-chess-2023.md)
+- FIDE 规则要点摘要：[`docs/reference/fide-laws-summary.md`](reference/fide-laws-summary.md)
 - 运行、测试和模块说明：[`README.md`](../README.md)
 
 ## 维护约定

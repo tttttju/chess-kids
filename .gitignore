@@ -1,2 +1,13 @@
+# Dependencies and generated output
 node_modules/
 ui-shots/
+
+# Local-only reference material: the verbatim FIDE text is copyrighted.
+# The tracked, paraphrased summary lives in docs/reference/fide-laws-summary.md.
+docs/reference/fide-laws-of-chess-2023.md
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

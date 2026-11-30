@@ -5,11 +5,11 @@
 ## 文档地图
 
 - [`docs/progress.md`](docs/progress.md)：当前阶段、功能状态、待办事项和验证基线。
-- [`2026-11-02-chess-kids-design.md`](2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
+- [`docs/design/2026-11-02-chess-kids-design.md`](docs/design/2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
 - [`AGENTS.md`](AGENTS.md)：模块边界、代码风格、测试要求和提交约定。
-- [`docs/reference/fide-laws-of-chess-2023.md`](docs/reference/fide-laws-of-chess-2023.md)：FIDE 国际象棋规则原文，用于核对规则准确性与覆盖范围。
-- [`2026-11-30-v1-completion-design.md`](2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
-- [`2026-11-30-online-match-design.md`](2026-11-30-online-match-design.md)：双人联机实现方案（房间码、转发服务、同步与异常处理）。
+- [`docs/reference/fide-laws-summary.md`](docs/reference/fide-laws-summary.md)：FIDE 规则要点摘要（含官方原文链接），用于核对规则准确性与覆盖范围。
+- [`docs/design/2026-11-30-v1-completion-design.md`](docs/design/2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
+- [`docs/design/2026-11-30-online-match-design.md`](docs/design/2026-11-30-online-match-design.md)：双人联机实现方案（房间码、转发服务、同步与异常处理）。
 - [`docs/online-match.md`](docs/online-match.md)：联机协议、运行方式和部署约束。
 - [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度的固定局面标定结果，由 `npm run calibrate` 生成。
 
@@ -71,3 +71,7 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 - `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`：联机协议、状态和连接测试。
 - `docs/online-match.md`：联机协议、运行方式和部署约束。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。
+
+## 许可证
+
+本项目代码采用 [MIT 许可证](LICENSE)。浏览器运行时依赖 `chess.js` 1.4.0 采用 BSD-2-Clause，发布时需保留其许可证（见 `node_modules/chess.js/LICENSE`）；联机转发服务依赖 `ws` 8.23.1，采用 MIT 许可证。FIDE 规则原文版权归 FIDE 所有，本仓库只保留要点摘要并链接官方来源。
