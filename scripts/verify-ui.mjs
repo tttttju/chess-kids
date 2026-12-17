@@ -183,6 +183,27 @@ try {
   check(moved, '回车没有把白车从 a1 走到 a2');
   await page.screenshot({ path: join(shots, 'lesson-keyboard.png'), fullPage: true });
 
+  // Seed a due rook lesson and finish its independent check from the recommendation.
+  await page.evaluate(() => {
+    const key = 'chess-kids-lesson-v1';
+    const record = JSON.parse(localStorage.getItem(key));
+    Object.assign(record.progress, { practiceDone: true, checks: [true], interval: 1, dueDay: 1 });
+    localStorage.setItem(key, JSON.stringify(record));
+  });
+  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.click('#recommended');
+  await page.waitForSelector('#board [data-square="h1"]', { visible: true });
+  await page.click('#board [data-square="h1"]');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('chess-kids-lesson-v1')).progress.interval === 3);
+  await page.reload({ waitUntil: 'networkidle0' });
+  check(
+    await page.evaluate(() => {
+      const { dueDay, lastResultDay } = JSON.parse(localStorage.getItem('chess-kids-lesson-v1')).progress;
+      return dueDay === lastResultDay + 3;
+    }),
+    '复测通过后刷新应保留三天间隔',
+  );
+
   // Practice: start, drag a move, wait for the engine, then read the status aloud.
   await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
   await page.click('#practice-start');

@@ -59,6 +59,8 @@ export const text = {
     restartDamaged: '重新开始并替换本关存档',
     speak: '读给我听',
     claimDraw: '申请和棋',
+    retestDue: '到期复测',
+    retest: (title) => `再来挑战：${title}`,
     recommended: (title) => `推荐练习：${title}`,
   },
 

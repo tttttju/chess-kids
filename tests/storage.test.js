@@ -10,6 +10,7 @@ import {
   savePracticeResult,
   updatePracticeAnalysis,
 } from '../src/storage.js';
+import { localDay } from '../src/progress.js';
 import { lessons } from '../src/courses.js';
 
 const GAME_KEY = 'chess-kids-game-v1';
@@ -79,7 +80,13 @@ test('旧版走法练习存档迁移为走子记录，保留掌握和挑战阶�
   const record = load(fixed(JSON.stringify(v2)), lesson('rook-vertical'));
   assert.equal(record.phase, 'check');
   assert.deepEqual(record.moves, [{ from: 'a1', to: 'h1' }]);
-  assert.deepEqual(record.progress, { hintLevel: 1, practiceDone: true, checks: [true] });
+  assert.deepEqual(record.progress, {
+    hintLevel: 1,
+    practiceDone: true,
+    checks: [true],
+    interval: 1,
+    dueDay: localDay() + 1,
+  });
   assert.equal(record.legacy, true);
 });
 

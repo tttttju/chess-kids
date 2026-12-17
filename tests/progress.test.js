@@ -111,3 +111,20 @@ test('每种课程状态都有对应的界面说明', () => {
   for (const status of ['new', 'practicing', 'completed', 'mastered'])
     assert.equal(typeof text.progress[status], 'string');
 });
+
+test('复测按本地日期递增，提前练习不提前升级，失败后重新排程', () => {
+  let p = completeAttempt(freshProgress(), 'practice', 0, 100);
+  for (const [day, errors, due] of [
+    [100, 0, 101],
+    [101, 0, 104],
+    [106, 0, 113],
+    [113, 0, 120],
+    [120, 1, null],
+    [121, 0, 122],
+  ]) {
+    p = completeAttempt(p, 'check', errors, day);
+    assert.equal(p.dueDay, due);
+  }
+  assert.equal(recommendLesson(['new', 'review'], [{}, { progress: p }], 121), 'new');
+  assert.equal(recommendLesson(['new', 'review'], [{}, { progress: p }], 122), 'review');
+});

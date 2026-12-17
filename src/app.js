@@ -3,7 +3,7 @@ import { lessons, pieces, knowledge } from './courses.js';
 import { text } from './text.js?v=school-v1';
 import { nextLesson } from './lesson.js';
 import { allSquares } from './diagram.js';
-import { lessonStatus, summarizeLessons, recommendLesson, knowledgeStatus } from './progress.js';
+import { lessonStatus, summarizeLessons, recommendLesson, isRetestDue, knowledgeStatus } from './progress.js';
 import { LearningSession } from './session.js';
 import { piecesFromFen } from './rules.js';
 import { EngineClient } from './engine.js';
@@ -21,6 +21,13 @@ try {
 const session = new LearningSession(storage);
 const linkedLesson = new URLSearchParams(window.location.search).get('lesson');
 if (linkedLesson) session.select(linkedLesson);
+if (linkedLesson === session.course.id && new URLSearchParams(window.location.search).has('retest')) {
+  if (
+    (isRetestDue(session.progress) || session.progress.checks.at(-1) === false) &&
+    (session.phase !== 'check' || session.solved)
+  )
+    session.check();
+}
 const $ = (selector) => document.querySelector(selector);
 const board = $('#board');
 const practiceBoard = $('#practice-board');
@@ -116,6 +123,10 @@ function element(tag, className, content) {
   return node;
 }
 
+function needsRetest(record) {
+  return isRetestDue(record.progress) || record.progress.checks.at(-1) === false;
+}
+
 function renderOverview() {
   const records = lessons.map((course) => session.read(course));
   const counts = summarizeLessons(records);
@@ -128,6 +139,7 @@ function renderOverview() {
   const current = session.course;
   const suggested = session.solved ? recommendLesson(lessons, records) : current;
   resume.href = lessonHref(hasProgress ? suggested || current : lessons[0]);
+  if (session.solved && suggested && needsRetest(session.read(suggested))) resume.href += '&retest=1';
   resume.textContent = hasProgress ? text.pages.resume : text.pages.start;
 
   const catalog = $('#courses');
@@ -159,13 +171,14 @@ function renderOverview() {
     for (const course of courses) {
       const index = lessons.indexOf(course);
       const link = element('a', 'lesson-link', '');
-      link.href = lessonHref(course);
+      const due = isRetestDue(records[index].progress);
+      link.href = lessonHref(course) + (due ? '&retest=1' : '');
       const piece = element('b', 'lesson-piece', pieces[course.piece].symbol.b);
       piece.setAttribute('aria-hidden', 'true');
       link.append(
         piece,
         element('strong', '', course.title),
-        element('small', 'lesson-state', text.status[lessonStatus(records[index])]),
+        element('small', 'lesson-state', due ? text.button.retestDue : text.status[lessonStatus(records[index])]),
       );
       list.append(link);
     }
@@ -175,8 +188,11 @@ function renderOverview() {
   const recommended = recommendLesson(lessons, records);
   const button = $('#recommended');
   button.hidden = !recommended;
-  button.textContent = recommended ? text.button.recommended(recommended.title) : '';
-  button.onclick = recommended ? () => selectCourse(recommended) : null;
+  const retest = recommended && needsRetest(session.read(recommended));
+  button.textContent = recommended ? (retest ? text.button.retest : text.button.recommended)(recommended.title) : '';
+  button.onclick = recommended
+    ? () => window.location.assign(lessonHref(recommended) + (retest ? '&retest=1' : ''))
+    : null;
   $('#course-summary').textContent = text.summary(lessons.length, counts);
   const list = $('#knowledge');
   list.replaceChildren(

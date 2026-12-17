@@ -8,15 +8,30 @@ export function requestHint(progress) {
   return { ...progress, hintLevel: Math.min(3, progress.hintLevel + 1) };
 }
 
-export function completeAttempt(progress, phase, errors) {
-  if (phase === 'check')
-    return { ...progress, practiceDone: true, checks: [...progress.checks, errors === 0].slice(-5) };
-  const independent = progress.hintLevel === 0 && errors === 0;
-  return {
+// A calendar-day number keeps local midnight boundaries independent of DST.
+export function localDay(date = new Date()) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+}
+
+export function isRetestDue(progress, day = localDay()) {
+  return isMastered(progress) && Number.isInteger(progress.dueDay) && progress.dueDay <= day;
+}
+
+export function completeAttempt(progress, phase, errors, day = localDay()) {
+  const passed = errors === 0;
+  if (phase !== 'check' && (!passed || progress.hintLevel > 0)) return { ...progress, practiceDone: true };
+  const result = {
     ...progress,
     practiceDone: true,
-    checks: independent ? [...progress.checks, true].slice(-5) : progress.checks,
+    checks: [...progress.checks, passed].slice(-5),
+    lastResultDay: day,
   };
+  if (!passed) return { ...result, interval: 0, dueDay: null };
+  if (!progress.interval || (phase === 'check' && isRetestDue(progress, day))) {
+    const interval = progress.interval === 1 ? 3 : progress.interval ? 7 : 1;
+    return { ...result, interval, dueDay: day + interval };
+  }
+  return result;
 }
 
 // Mastered after any pass, until the two most recent independent results both fail.
@@ -46,10 +61,14 @@ export function summarizeLessons(records) {
 
 // Recently failed independent result, then completed but not mastered, then in
 // progress, then the first lesson not yet started.
-export function recommendLesson(lessons, records) {
+export function recommendLesson(lessons, records, day = localDay()) {
   const find = (predicate) => lessons.find((_, index) => predicate(records[index]));
+  const due = records
+    .filter((record) => isRetestDue(record?.progress, day))
+    .sort((a, b) => a.progress.dueDay - b.progress.dueDay)[0];
   return (
     find((record) => record?.progress?.checks?.at(-1) === false) ||
+    (due && lessons[records.indexOf(due)]) ||
     find((record) => lessonStatus(record) === 'completed') ||
     find((record) => lessonStatus(record) === 'practicing') ||
     find((record) => lessonStatus(record) === 'new') ||

@@ -1,7 +1,7 @@
 // Each lesson is stored as its own versioned record so one damaged record never
 // affects another. Damaged records are kept untouched until an explicit restart.
 import { validateFen } from 'chess.js';
-import { freshProgress } from './progress.js';
+import { freshProgress, isMastered, localDay } from './progress.js';
 import { lessons } from './courses.js';
 import { text } from './text.js';
 
@@ -88,6 +88,7 @@ function readLegacy(data, course) {
     hintLevel: old.hintLevel,
     practiceDone: old.completed || old.checking || old.mastered,
     checks: checks.slice(-5),
+    ...(Number.isInteger(old.dueDay) ? { interval: 1, dueDay: old.dueDay } : {}),
   };
   const record = { ...freshRecord(), phase, moves, started: data.started === true, progress, legacy: true };
   return valid || !p
@@ -108,6 +109,17 @@ export function load(storage, course = lessons[0]) {
     const data = JSON.parse(raw);
     const record =
       data?.version === VERSION ? readCurrent(data) : [1, 2].includes(data?.version) ? readLegacy(data, course) : null;
+    if (record && !record.recoveryRequired && isMastered(record.progress) && record.progress.interval === undefined) {
+      Object.assign(record.progress, { interval: 1, dueDay: localDay() + 1 });
+      // Preserve legacy board recovery until the learner next saves a move.
+      data.progress.interval = 1;
+      data.progress.dueDay = record.progress.dueDay;
+      try {
+        storage.setItem(keyFor(course.id), JSON.stringify(data));
+      } catch {
+        record.storageStatus = 'unavailable';
+      }
+    }
     if (record) return record;
   } catch {
     /* fall through to damaged */
