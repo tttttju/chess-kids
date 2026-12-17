@@ -4,9 +4,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import { Chess } from 'chess.js';
 import { analyzePosition, chooseMove, LEVELS, REVIEW_ANALYSIS } from '../src/engine-search.js';
+import { StockfishSession } from '../src/stockfish.js';
 import { CALIBRATION_POSITIONS, REVIEW_POSITIONS, moveKey } from '../tests/engine-positions.js';
+
+const require = createRequire(import.meta.url);
+const initStockfish = require('stockfish');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -64,6 +69,107 @@ const reviewResults = REVIEW_POSITIONS.map((position) => {
   };
 });
 const reviewFailures = reviewResults.filter((result) => !result.hit);
+
+// Stockfish calibration: runs the same lite single-threaded build used in the
+// browser through the same session module, wrapped in a Worker-like transport.
+// The npm package can only be initialized once per process, so transports share
+// one engine and rebind its listener when the session recreates a thread.
+let sharedEngine = null;
+const getSharedEngine = () => {
+  if (!sharedEngine) sharedEngine = initStockfish('lite-single');
+  return sharedEngine;
+};
+
+function createNodeStockfishWorker() {
+  const worker = { onmessage: null, onerror: null, terminated: false, engine: null };
+  const queue = [];
+  worker.postMessage = (command) => {
+    if (worker.terminated) return;
+    if (worker.engine) worker.engine.sendCommand(command);
+    else queue.push(command);
+  };
+  worker.terminate = () => {
+    worker.terminated = true;
+  };
+  getSharedEngine()
+    .then((engine) => {
+      if (worker.terminated) return;
+      worker.engine = engine;
+      engine.listener = (line) => {
+        if (!worker.terminated) worker.onmessage?.({ data: line });
+      };
+      for (const command of queue.splice(0)) engine.sendCommand(command);
+    })
+    .catch((error) => worker.onerror?.({ message: error.message }));
+  return worker;
+}
+
+const stockfishSession = new StockfishSession(createNodeStockfishWorker);
+let stockfishError = null;
+try {
+  await stockfishSession.warmup();
+} catch (error) {
+  stockfishError = error.message;
+}
+const stockfishParams = stockfishSession.options;
+const stockfishMoveResults = [];
+const stockfishReviewResults = [];
+if (!stockfishError) {
+  for (const position of CALIBRATION_POSITIONS) {
+    let analysis;
+    try {
+      analysis = await stockfishSession.analyze(position.fen);
+    } catch {
+      analysis = null;
+    }
+    for (const level of [2, 3]) {
+      if (position.levels && !position.levels.includes(level)) continue;
+      const started = performance.now();
+      let move = null;
+      let error = null;
+      try {
+        move = await stockfishSession.move(position.fen, level);
+      } catch (failure) {
+        error = failure.message;
+      }
+      const elapsed = performance.now() - started;
+      const key = moveKey(move);
+      const legal = key === null ? false : legalKeys(position.fen).has(key);
+      const hit = error ? false : position.expectNull ? move === null : Boolean(move && legal);
+      stockfishMoveResults.push({
+        level,
+        position,
+        key,
+        hit,
+        elapsed,
+        error,
+        depth: analysis && !analysis.failed ? analysis.completedDepth : 0,
+      });
+    }
+  }
+  for (const position of REVIEW_POSITIONS) {
+    const started = performance.now();
+    let analysis = null;
+    let error = null;
+    try {
+      analysis = await stockfishSession.analyze(position.fen);
+    } catch (failure) {
+      error = failure.message;
+    }
+    const elapsed = performance.now() - started;
+    const hit = error ? false : !analysis.failed && analysis.completedDepth >= position.minDepth;
+    stockfishReviewResults.push({ position, analysis, elapsed, hit, error });
+  }
+}
+stockfishSession.terminate();
+const stockfishFailures = [
+  ...stockfishMoveResults.filter((result) => !result.hit),
+  ...stockfishReviewResults.filter((result) => !result.hit),
+];
+const stockfishTotal = stockfishError ? 1 : stockfishMoveResults.length + stockfishReviewResults.length;
+const totalFailures = failures.length + reviewFailures.length + stockfishFailures.length + (stockfishError ? 1 : 0);
+const totalItems = results.length + reviewResults.length + stockfishTotal;
+
 const params = [1, 2, 3]
   .map((level) => {
     const preset = LEVELS[level];
@@ -130,6 +236,37 @@ const reviewRows = reviewResults
   .join('\n');
 const reviewProfile = `深度 ${REVIEW_ANALYSIS.depth}，静态搜索 ${REVIEW_ANALYSIS.quiescence}，节点上限 ${REVIEW_ANALYSIS.nodeLimit}，单次时间上限 ${REVIEW_ANALYSIS.timeLimitMs} ms，展示阈值 250 分。`;
 
+const stockfishRows = stockfishMoveResults
+  .map(
+    ({ level, position, key, hit, depth, elapsed, error }) =>
+      `| ${level} | ${position.id} | ${position.category} | ${key || '—'} | ${hit ? '通过' : '未通过'} | ${depth} | ${elapsed.toFixed(1)} | ${error || '—'} |`,
+  )
+  .join('\n');
+const stockfishReviewRows = stockfishReviewResults
+  .map(
+    ({ position, analysis, elapsed, hit, error }) =>
+      `| ${position.id} | ${analysis ? analysis.completedDepth : '—'} | ${position.minDepth} | ${analysis ? (analysis.aborted ? '是' : '否') : '—'} | ${analysis && analysis.score !== null && analysis.score !== undefined ? analysis.score : '—'} | ${analysis ? analysis.nodes : '—'} | ${elapsed.toFixed(1)} | ${hit ? '通过' : '未通过'}${error ? `（${error}）` : ''} |`,
+  )
+  .join('\n');
+const stockfishSection = stockfishError
+  ? `## Stockfish（轻量单线程版 ${pkg.dependencies.stockfish}）\n\n未能启动：${stockfishError}\n`
+  : `## Stockfish（轻量单线程版 ${pkg.dependencies.stockfish}）
+
+参数：中等难度 Skill Level ${stockfishParams.mediumSkill}，最高难度 Skill Level ${stockfishParams.fullSkill}；每步 movetime ${stockfishParams.moveTimeMs} ms；复盘 go depth ${stockfishParams.reviewDepth} movetime ${stockfishParams.reviewTimeMs} ms。完成深度一列取同一局面的复盘分析结果。
+
+### 固定局面
+
+| 档位 | 局面 | 类别 | 选择 | 结果 | 完成深度 | 耗时(ms) | 异常 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${stockfishRows}
+
+### 复盘分析
+
+| 局面 | 完成深度 | 要求 | 中断 | 评分 | 节点 | 耗时(ms) | 结果 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${stockfishReviewRows}
+`;
+
 const selfPlayLines = selfPlay
   ? [
       '## 自对弈',
@@ -154,7 +291,8 @@ const markdown = `# 引擎难度与复盘分析标定
 
 运行日期：${new Date().toISOString().slice(0, 10)}
 chess.js：${pkg.dependencies['chess.js']}
-固定随机种子，性能数字仅作参考，不作为 CI 阈值。
+stockfish：${pkg.dependencies.stockfish}
+固定随机种子（自研引擎），性能数字仅作参考，不作为 CI 阈值。
 
 ## 参数
 
@@ -182,19 +320,34 @@ ${reviewProfile}
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${reviewRows}
 
+${stockfishSection}
+
 ## 结论
 
-共 ${results.length + reviewResults.length} 项，${failures.length + reviewFailures.length} 项未通过。
+共 ${totalItems} 项，${totalFailures} 项未通过。
 
 ${failures.length ? failures.map((failure) => `- 档位 ${failure.level} / ${failure.position.id}：${failure.error || `选择了 ${failure.key || '无'}`}`).join('\n') : ''}
 ${reviewFailures.length ? reviewFailures.map((failure) => `- 复盘 / ${failure.position.id}：完成深度 ${failure.analysis.completedDepth}，中止 ${failure.analysis.aborted}`).join('\n') : ''}
-${!failures.length && !reviewFailures.length ? '全部通过。' : ''}
+${stockfishError ? `- Stockfish 启动失败：${stockfishError}` : ''}
+${stockfishMoveResults
+  .filter((failure) => !failure.hit)
+  .map(
+    (failure) =>
+      `- Stockfish 档位 ${failure.level} / ${failure.position.id}：${failure.error || `选择了 ${failure.key || '无'}`}`,
+  )
+  .join('\n')}
+${stockfishReviewResults
+  .filter((failure) => !failure.hit)
+  .map(
+    (failure) =>
+      `- Stockfish 复盘 / ${failure.position.id}：${failure.error || `完成深度 ${failure.analysis?.completedDepth ?? 0}，中止 ${failure.analysis?.aborted}`}`,
+  )
+  .join('\n')}
+${totalFailures === 0 ? '全部通过。' : ''}
 
 ${selfPlayLines.join('\n')}
 `;
 
 writeFileSync(join(root, 'docs/engine-calibration.md'), markdown);
-console.log(
-  `标定结果已写入 docs/engine-calibration.md（${results.length + reviewResults.length} 项，${failures.length + reviewFailures.length} 项未通过）`,
-);
-if (failures.length || reviewFailures.length) process.exitCode = 1;
+console.log(`标定结果已写入 docs/engine-calibration.md（${totalItems} 项，${totalFailures} 项未通过）`);
+if (totalFailures) process.exitCode = 1;

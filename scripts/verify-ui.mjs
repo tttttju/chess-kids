@@ -74,6 +74,8 @@ const HIGHLIGHT_MOVES = [
 let browser;
 let contextB;
 let contextC;
+let contextS;
+let contextD;
 try {
   await relay.ready;
   browser = await puppeteer.launch({
@@ -507,6 +509,176 @@ try {
   );
   await page.screenshot({ path: join(shots, 'practice-highlights.png'), fullPage: true });
 
+  // Stockfish: other pages do not load it; medium practice moves with it, and
+  // review suggestions still come from Stockfish.
+  contextS = await browser.createBrowserContext();
+  const pageS = await contextS.newPage();
+  pageS.on('dialog', (dialog) => dialog.accept());
+  pageS.on('pageerror', (error) => errors.push(`S pageerror: ${error.message}`));
+  pageS.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`S console: ${message.text()} @ ${message.location()?.url || '?'}`);
+  });
+  const stockfishRequests = [];
+  pageS.on('request', (request) => {
+    if (request.url().includes('/node_modules/stockfish/')) stockfishRequests.push(request.url());
+  });
+  await pageS.setViewport({ width: 1024, height: 768 });
+  await pageS.goto(base + '/', { waitUntil: 'networkidle0' });
+  const aboutLicense = await pageS.evaluate(() => {
+    const details = document.querySelector('#about-license');
+    details.open = true;
+    return {
+      title: document.querySelector('#about-title').textContent.trim(),
+      text: details.textContent,
+      links: [...details.querySelectorAll('a')].map((link) => link.getAttribute('href') || ''),
+    };
+  });
+  check(
+    aboutLicense.title.includes('关于与许可') &&
+      aboutLicense.text.includes('Stockfish 19.0.0') &&
+      aboutLicense.text.includes('GPL-3') &&
+      aboutLicense.text.includes('MIT'),
+    `关于与许可缺少许可证说明：${aboutLicense.text}`,
+  );
+  check(
+    aboutLicense.links.some((href) => href.includes('official-stockfish/Stockfish')) &&
+      aboutLicense.links.some((href) => href.includes('stockfish.js')) &&
+      aboutLicense.links.some((href) => href.endsWith('node_modules/stockfish/Copying.txt')),
+    `关于与许可缺少源码或许可证链接：${aboutLicense.links.join(', ')}`,
+  );
+  await pageS.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  check(!stockfishRequests.length, `首页和课程页不应加载 Stockfish：${stockfishRequests.join(', ')}`);
+  await pageS.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await pageS.waitForSelector('#practice-start');
+  for (let waited = 0; waited < 10000; waited += 100) {
+    if (
+      stockfishRequests.some((url) => url.includes('stockfish-19-lite-single.js')) &&
+      stockfishRequests.some((url) => url.includes('stockfish-19-lite-single.wasm'))
+    ) {
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  check(
+    stockfishRequests.some((url) => url.includes('stockfish-19-lite-single.js')),
+    `陪练页没有加载 Stockfish 脚本：${stockfishRequests.join(', ')}`,
+  );
+  check(
+    stockfishRequests.some((url) => url.includes('stockfish-19-lite-single.wasm')),
+    `陪练页没有加载 Stockfish WASM：${stockfishRequests.join(', ')}`,
+  );
+  await pageS.click('input[name="practice-combo"][value="try"]');
+  await pageS.click('#practice-start');
+  await pageS.waitForSelector('#practice-game:not([hidden])');
+  await pageS.click('#practice-board [data-square="e2"]');
+  await pageS.click('#practice-board [data-square="e4"]');
+  await pageS.waitForFunction(
+    () => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      return saved?.moves?.length >= 2;
+    },
+    { timeout: 20000 },
+  );
+  const stockfishMove = await pageS.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+    return saved?.moves?.[1] || null;
+  });
+  check(
+    stockfishMove && !(stockfishMove.from === 'e2' && stockfishMove.to === 'e4'),
+    `Stockfish 陪练没有给出电脑回应：${JSON.stringify(stockfishMove)}`,
+  );
+  check(await pageS.$eval('#practice-retry', (element) => element.hidden), 'Stockfish 走子失败提示意外出现');
+  await pageS.screenshot({ path: join(shots, 'practice-stockfish.png'), fullPage: true });
+
+  await pageS.evaluate((moves) => {
+    localStorage.setItem(
+      'chess-kids-game-v1',
+      JSON.stringify({
+        version: 1,
+        id: 'stockfish-review-fixture',
+        settings: { side: 'w', assistance: 'learn', level: 1 },
+        moves,
+      }),
+    );
+  }, REVIEW_MOVES);
+  await pageS.reload({ waitUntil: 'networkidle0' });
+  await pageS.waitForSelector('#practice-game:not([hidden])');
+  await pageS.click('#practice-end');
+  await pageS.waitForFunction(() => document.querySelectorAll('#practice-analysis-list li').length > 0, {
+    timeout: 15000,
+  });
+  const stockfishReview = await pageS.$eval('#practice-analysis', (element) => element.textContent);
+  check(
+    stockfishReview.includes('电脑建议') && stockfishReview.includes('h5-f7'),
+    `Stockfish 复盘没有给出电脑建议：${stockfishReview}`,
+  );
+
+  // Engine files unavailable: medium practice still continues with the local
+  // fallback engine, and review keeps only rule facts without an error prompt.
+  contextD = await browser.createBrowserContext();
+  const pageD = await contextD.newPage();
+  pageD.on('dialog', (dialog) => dialog.accept());
+  pageD.on('pageerror', (error) => errors.push(`D pageerror: ${error.message}`));
+  pageD.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    if (text.includes('stockfish-19-lite-single') || text.includes('ERR_FAILED')) return;
+    errors.push(`D console: ${text} @ ${message.location()?.url || '?'}`);
+  });
+  await pageD.setRequestInterception(true);
+  pageD.on('request', (request) => {
+    if (request.url().includes('/node_modules/stockfish/')) request.abort();
+    else request.continue();
+  });
+  await pageD.setViewport({ width: 1024, height: 768 });
+  await pageD.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await pageD.click('input[name="practice-combo"][value="try"]');
+  await pageD.click('#practice-start');
+  await pageD.waitForSelector('#practice-game:not([hidden])');
+  await pageD.click('#practice-board [data-square="e2"]');
+  await pageD.click('#practice-board [data-square="e4"]');
+  await pageD.waitForFunction(
+    () => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      return saved?.moves?.length >= 2;
+    },
+    { timeout: 20000 },
+  );
+  const fallbackMove = await pageD.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+    return saved?.moves?.[1] || null;
+  });
+  check(
+    fallbackMove && !(fallbackMove.from === 'e2' && fallbackMove.to === 'e4'),
+    `Stockfish 不可用时对局没有继续：${JSON.stringify(fallbackMove)}`,
+  );
+  check(await pageD.$eval('#practice-retry', (element) => element.hidden), '引擎文件不可用时不应出现失败提示');
+  await pageD.screenshot({ path: join(shots, 'practice-engine-unavailable.png'), fullPage: true });
+
+  await pageD.evaluate((moves) => {
+    localStorage.setItem(
+      'chess-kids-game-v1',
+      JSON.stringify({
+        version: 1,
+        id: 'unavailable-review-fixture',
+        settings: { side: 'w', assistance: 'learn', level: 1 },
+        moves,
+      }),
+    );
+  }, REVIEW_MOVES);
+  await pageD.reload({ waitUntil: 'networkidle0' });
+  await pageD.waitForSelector('#practice-game:not([hidden])');
+  await pageD.click('#practice-end');
+  await pageD.waitForSelector('#practice-review:not([hidden])');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const fallbackD = await pageD.evaluate(() => ({
+    review: document.querySelector('#practice-review').textContent,
+    panelHidden: document.querySelector('#practice-analysis').hidden,
+    items: document.querySelectorAll('#practice-analysis-list li').length,
+  }));
+  check(fallbackD.review.includes('本局回顾'), 'Stockfish 不可用时没有保留规则回顾');
+  check(fallbackD.panelHidden && fallbackD.items === 0, 'Stockfish 不可用时不应显示电脑建议');
+
   // Worker failure degrades to the rule review without a page error.
   contextC = await browser.createBrowserContext();
   const pageC = await contextC.newPage();
@@ -538,10 +710,8 @@ try {
   await pageC.reload({ waitUntil: 'networkidle0' });
   await pageC.waitForSelector('#practice-game:not([hidden])');
   await pageC.click('#practice-end');
-  await pageC.waitForFunction(
-    () => document.querySelector('#practice-analysis-status').textContent.includes('没有完成'),
-    { timeout: 5000 },
-  );
+  await pageC.waitForSelector('#practice-review:not([hidden])');
+  await new Promise((resolve) => setTimeout(resolve, 300));
   const fallbackReview = await pageC.$eval('#practice-review', (element) => element.textContent);
   check(fallbackReview.includes('本局回顾'), '分析失败时没有保留规则回顾');
   check(
@@ -689,6 +859,8 @@ try {
 
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
+  await contextD?.close();
+  await contextS?.close();
   await contextC?.close();
   await contextB?.close();
   await browser?.close();

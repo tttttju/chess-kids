@@ -1244,3 +1244,39 @@ progress {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
+
+.site-footer {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: 1rem clamp(1rem, 4vw, 3.5rem) 2rem;
+  border-top: 1px solid var(--line);
+  color: #47594f;
+  font-size: 0.9rem;
+}
+
+.about-license summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.about-body p {
+  margin: 0.4rem 0;
+  line-height: 1.5;
+}
+
+.about-links {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.about-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

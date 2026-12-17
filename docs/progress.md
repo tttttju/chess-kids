@@ -1,8 +1,29 @@
-# 开发进度
+# 开发计划与进展
 
 更新时间：2026-12-17
-当前阶段：已实现十倍升级阶段 2 第一批（陪练角色「小兵豆豆」、闯关地图「微缩王国」、即时反馈、本局亮点），等待真实设备/网络验证和儿童试玩。
+当前阶段：已实现十倍升级阶段 1a（Stockfish 接入）和阶段 2 第一批中的 4 项（陪练角色「小兵豆豆」、闯关地图「微缩王国」、即时反馈、本局亮点）；阶段 0 与「每日小任务」的详细设计已起草待确认。等待真实设备/网络验证和儿童试玩。
 最近合并：PR #5 引擎评分复盘。此前 PR #4 修正联机和棋与断线同步。
+
+本文件是整个项目的**统一计划与进展入口**：总体开发计划、各阶段状态、功能状态、验证基线都在这里维护，具体实施方案通过链接进入各设计文档。
+
+## 总体开发计划（十倍升级）
+
+总提案：[`2026-12-10-ten-x-upgrade-design.md`](design/2026-12-10-ten-x-upgrade-design.md)（顺序、指标定义、不做的事）。顺序为：先测量和试玩，同时接入 Stockfish；再做兴趣第一批；然后扩内容和自适应练习；最后是账号。预计合计约 19 周，未经实际排期验证。
+
+| 阶段 | 内容 | 状态 | 实施方案 |
+| --- | --- | --- | --- |
+| 0 | 本机学习记录、家长周报、儿童试玩 | **设计已起草，待确认后实现**；截图修正已随角色+地图完成 | [`2026-12-17-learning-log-daily-tasks-design.md`](design/2026-12-17-learning-log-daily-tasks-design.md)（含试玩脚本） |
+| 1a | 接入 Stockfish（中等/最高难度与复盘） | **已实现**（2026-12-17）；参数起点待儿童试玩和平板实测确认 | [`2026-12-10-stockfish-engine-design.md`](design/2026-12-10-stockfish-engine-design.md) |
+| 1b | `src/app.js` 按页面拆分 | 待设计（模块划分、路由与共享状态归属） | 总提案 4.2 节；实现前需短设计 |
+| 2 | 兴趣第一批：角色、即时反馈、闯关地图、本局亮点 | **4 项已实现**（2026-12-17）；儿童试玩验收未做 | [`2026-12-17-companion-map-design.md`](design/2026-12-17-companion-map-design.md) |
+| 2 | 兴趣第一批：每日小任务 | **设计已起草**，并入阶段 0 方案一起实现 | [`2026-12-17-learning-log-daily-tasks-design.md`](design/2026-12-17-learning-log-daily-tasks-design.md) 第 5 节 |
+| 3 | 战术/开局/残局/记谱课程 + 题库生成器 | 待设计。新目标类型（尤其 `endgame-win` 多步搜索、`principle` 多解判定）需先做求解器可行性验证 | 总提案 4.2 节 |
+| 4 | 自适应每日练习、错题本 | 待设计（掌握度模型、抽题算法、错题重现规则） | 总提案 4.3 节 |
+| 5 | 兴趣第二批：图鉴、徽章、小天地、有名字的对手、和家长下一盘；复盘分级 | 待设计（触发条件表、装扮规则、复盘三档阈值） | 总提案 4.5 节 |
+| 6 | 账号同步、联机重连、家长报告 | 待设计。需先修订转发服务「不保存状态」边界，并补充未成年人个人信息合规方案 | 总提案 4.6 节 |
+| 后续 | 可安装、可离线（PWA） | 第二批之后单独评估；需引入构建步骤并同步修改约定 | 总提案 4.5 节末段 |
+
+跨阶段待办（不随阶段推进自动消失）：儿童试玩、真实平板触屏验证、两台真实设备联机验证、转发服务 HTTPS 部署。
 
 ## 功能状态
 
@@ -10,13 +31,15 @@
 | --- | --- | --- |
 | 34 个互动关卡：三种关卡模式、12 种目标类型、分步提示与示范 | 已完成 | `tests/lesson.test.js`、`tests/workflow.test.js`（逐关验证练习与独立挑战） |
 | 掌握判定、知识点状态和复习推荐 | 已完成 | `tests/progress.test.js`、`tests/workflow.test.js` |
-| 三档电脑陪练、三种推荐辅助组合、悔棋和规则事实回顾 | 已完成 | `tests/practice.test.js`、`tests/engine.test.js` |
+| 间隔复测（1、3、7 天）与到期推荐 | 已完成 | `tests/progress.test.js`、`tests/storage.test.js`、`npm run verify:ui` |
+| 三档电脑陪练、三种推荐辅助组合、悔棋和规则事实回顾 | 已完成 | `tests/practice.test.js`、`tests/engine.test.js`、`tests/stockfish.test.js` |
 | 本机存档：课程记录、当前对局、偏好、最近十局历史和旧版本迁移 | 已完成 | `tests/storage.test.js`、`tests/practice.test.js` |
 | 棋盘操作：点击、鼠标/触屏拖拽、键盘 | 已完成；真实平板手感待验证 | `npm run verify:ui` |
 | 本机朗读：学习页和陪练页 | 已完成；真实设备发音待验证 | `npm run verify:ui`（注入语音合成替身） |
 | 双人联机：房间码、转发服务、双方走子、同步、重开/认输/和棋、断线提示 | 已完成；真实双设备网络待验证 | `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`、`npm run verify:ui` |
 | 引擎评分复盘：规则事实后最多两条电脑建议，后台分析、历史更新与降级 | 已完成 | `tests/review-analysis.test.js`、`tests/practice.test.js`、`tests/engine.test.js`、`npm run verify:ui` |
-| 三档难度与复盘 profile 固定局面标定 | 已完成 | `npm run calibrate`、[`docs/engine-calibration.md`](engine-calibration.md) |
+| Stockfish 接入：中等/最高难度走法、对局复盘、失败退回自研引擎/规则事实与关于许可入口 | 已完成 | `tests/stockfish.test.js`、`tests/engine.test.js`、`npm run calibrate`、`npm run verify:ui` |
+| 三档难度、Stockfish 走法与复盘 profile 固定局面标定 | 已完成 | `npm run calibrate`、[`docs/engine-calibration.md`](engine-calibration.md) |
 | 陪练角色「小兵豆豆」：学习页和陪练页按事实显示表情与台词，固定轮换 | 已完成 | `tests/companion.test.js`、`npm run verify:ui` |
 | 闯关地图「微缩王国」：六个地区 34 个站点、下一站高亮与首页入口、地图/列表切换 | 已完成 | `tests/map.test.js`、`npm run verify:ui` |
 | 即时反馈：WebAudio 合成音效与动效开关，独立保存偏好 | 已完成 | `tests/feedback.test.js`、`npm run verify:ui` |
@@ -25,16 +48,22 @@
 
 ## 待办与未验证
 
+- [x] 提交工作区改动（2026-12-06 间隔复测、2026-12-17 角色与地图及 Stockfish 接入）
+- [ ] 确认并修复「吃子保护」X 射线误判（被吃棋子挡住身后车的保护射线时，等价交换会被夸为吃到无保护棋子；`reviewFacts` 与 `gameHighlights` 同口径）
+- [ ] 确认阶段 0 + 每日小任务设计后实现（学习记录、家长周报、任务卡）
 - [ ] 邀请目标年龄儿童试玩，观察能否自主开始、理解反馈并迁移到新题（设计 §9；依赖实际参与者）
 - [ ] 观察孩子是否主动点下一站、是否喜欢豆豆、音效是否嫌吵（角色+地图方案 §8；依赖实际参与者）
 - [ ] 在真实平板上检查触屏拖拽手感和页面滚动（方案 §8）
 - [ ] 用两台真实设备在不同网络下验证创建、加入、走子、断线和 WSS 部署（联机方案 §9 第 5 步）
 - [ ] 根据试玩反馈调整课程文字、提示和难度
 - [ ] 根据儿童反馈调整复盘阈值和文案
+- [ ] 在真实平板上记录 Stockfish 首次加载和每步等待时间，并由儿童试玩确认中等难度棋力档位与复盘参数（标定起点见 [`docs/engine-calibration.md`](engine-calibration.md)）
 - [x] 第二版：间隔复测（1、3、7 天）
 - [x] 十倍升级第一批：角色「小兵豆豆」、地图「微缩王国」、即时反馈、本局亮点（2026-12-17）
 - [ ] 第二版：更多辅助与难度组合
 - [ ] 后续：大语言模型讲解、自由问答和语音教练
+
+2026-12-17 Stockfish 接入更新：187 项 Node 测试通过；`npm run calibrate` 52 项、0 项未通过；`npm run verify:ui` 新增 Stockfish 加载时机、中等难度走子、复盘建议和引擎文件不可用退回检查。
 
 2026-12-17 角色+地图更新：167 项 Node 测试通过；`npm run verify:ui` 新增地图、角色台词、反馈开关和本局亮点检查。
 
@@ -42,12 +71,12 @@
 
 ## 当前验证基线
 
-以下结果来自 2026-11-30 引擎评分复盘实现后的工作区，修改后应重新运行：
+以下结果来自 2026-12-17 Stockfish 接入后的工作区，修改后应重新运行：
 
-- `npm test`：167 项全部通过
+- `npm test`：187 项全部通过
 - `npm run lint`、`npm run format:check`：通过
-- `npm run calibrate`：30 项，0 项未通过
-- `npm run verify:ui`：通过桌面/平板/手机布局、闯关地图（6 地区 34 站点、列表切换、键盘进入）、角色台词、反馈开关落盘与恢复、鼠标与触屏拖拽、键盘、朗读、历史回顾、刷新恢复、本局亮点、电脑建议成功/失败降级、双浏览器联机对局和三次重复申请和棋；首个引擎回合等待约 330 ms
+- `npm run calibrate`：52 项，0 项未通过（含 Stockfish 固定局面走子与复盘分析）
+- `npm run verify:ui`：通过桌面/平板/手机布局、闯关地图（6 地区 34 站点、列表切换、键盘进入）、角色台词、反馈开关落盘与恢复、鼠标与触屏拖拽、键盘、朗读、历史回顾、刷新恢复、首页和课程页不加载 Stockfish、中等难度由 Stockfish 走子、Stockfish 复盘建议、引擎文件不可用时对局继续且复盘只保留规则事实、本局亮点、电脑建议成功/失败降级、双浏览器联机对局和三次重复申请和棋；首个引擎回合等待约 400 ms（多次运行 380–411 ms）
 - `ui-shots/`：本地生成的布局截图，不纳入版本库
 
 ## 已知限制
@@ -55,7 +84,8 @@
 - 规则事实仍是复盘的权威来源；电脑建议最多两条，只报告明显变化，失败时只显示规则事实。
 - 复盘不展示评分、搜索深度或节点数，也不宣称“最佳走法”。
 - 难度以试玩体验为准，不对外承诺等级分；只开放“跟我学 + 最低难度”“自己试 + 中等难度”“小棋手 + 最高难度”三种组合。
-- 静态部署必须包含 `node_modules/chess.js/dist/esm/chess.js` 及其许可证。
+- 静态部署必须包含 `node_modules/chess.js/dist/esm/chess.js` 及其许可证，以及 Stockfish 轻量单线程版的 `.js`、`.wasm` 和 `Copying.txt`。
+- 中等难度棋力档位（Skill Level 3）和复盘参数（depth 14、单次 1500 ms）仍是标定起点值，需真实平板和儿童试玩后确认；不对外承诺等级分。
 - 双人联机不支持断线重连、刷新恢复、聊天、账号、计时、积分或观战；刷新或断线后需要新建房间。
 - 联机转发服务不在 GitHub Pages 上，需要单独的 Node.js 主机和 HTTPS 下的 `wss://` 地址；房间码即访问凭证。
 - 儿童可用性尚未由实际参与者验证。
@@ -65,9 +95,13 @@
 
 - 产品规格与验收标准：[`2026-11-02-chess-kids-design.md`](design/2026-11-02-chess-kids-design.md)
 - 首版补齐方案：[`2026-11-30-v1-completion-design.md`](design/2026-11-30-v1-completion-design.md)
+- 间隔复测方案：[`2026-12-06-spaced-retest-design.md`](design/2026-12-06-spaced-retest-design.md)
 - 双人联机方案：[`2026-11-30-online-match-design.md`](design/2026-11-30-online-match-design.md)
 - 引擎评分复盘方案：[`2026-11-30-engine-review-design.md`](design/2026-11-30-engine-review-design.md)
+- 十倍升级总提案：[`2026-12-10-ten-x-upgrade-design.md`](design/2026-12-10-ten-x-upgrade-design.md)
+- Stockfish 方案：[`2026-12-10-stockfish-engine-design.md`](design/2026-12-10-stockfish-engine-design.md)
 - 角色+地图方案：[`2026-12-17-companion-map-design.md`](design/2026-12-17-companion-map-design.md)
+- 学习记录、家长周报与每日小任务方案：[`2026-12-17-learning-log-daily-tasks-design.md`](design/2026-12-17-learning-log-daily-tasks-design.md)
 - 联机协议与部署：[`docs/online-match.md`](online-match.md)
 - 难度标定报告：[`docs/engine-calibration.md`](engine-calibration.md)
 - FIDE 规则要点摘要：[`docs/reference/fide-laws-summary.md`](reference/fide-laws-summary.md)
@@ -75,6 +109,7 @@
 
 ## 维护约定
 
-- 功能状态变化或 PR 合并后更新本文件，并刷新“当前验证基线”。
+- 本文件是计划与进展的唯一统一入口：阶段状态、功能状态变化或 PR 合并后更新「总体开发计划」表和「功能状态」表，并刷新「当前验证基线」。
+- 各阶段进入实现前，先有对应的 `docs/design/YYYY-MM-DD-topic-design.md` 实施方案，并在计划表中补上链接；方案与实现有偏差时在该设计文档中记录。
 - 证据列优先指向可执行的测试、命令或报告，不复制详细规格。
-- 产品范围和验收标准以设计文档为准；本文件只跟踪状态和剩余工作。
+- 产品范围和验收标准以设计文档为准；本文件只跟踪计划、状态和剩余工作。

@@ -8,7 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23205843'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23fff5cd'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="src/style.css?v=coords-v1" />
+    <link rel="stylesheet" href="src/style.css?v=stockfish-v1" />
   </head>
   <body>
     <header class="masthead">
@@ -292,6 +292,36 @@
         </div>
       </section>
     </main>
+    <footer class="site-footer">
+      <details class="about-license" id="about-license">
+        <summary id="about-title"></summary>
+        <div class="about-body">
+          <p id="about-stockfish"></p>
+          <p id="about-project"></p>
+          <ul class="about-links">
+            <li>
+              <a
+                id="about-stockfish-link"
+                href="https://github.com/official-stockfish/Stockfish"
+                target="_blank"
+                rel="noreferrer"
+              ></a>
+            </li>
+            <li>
+              <a
+                id="about-stockfishjs-link"
+                href="https://github.com/nmrugg/stockfish.js"
+                target="_blank"
+                rel="noreferrer"
+              ></a>
+            </li>
+            <li>
+              <a id="about-copying" href="node_modules/stockfish/Copying.txt" target="_blank" rel="noreferrer"></a>
+            </li>
+          </ul>
+        </div>
+      </details>
+    </footer>
     <dialog id="promotion-dialog" aria-labelledby="promotion-title">
       <h2 id="promotion-title"></h2>
       <div id="promotion-options"></div>
@@ -300,6 +330,6 @@
     <script type="importmap">
       { "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }
     </script>
-    <script type="module" src="src/app.js?v=coords-v1"></script>
+    <script type="module" src="src/app.js?v=stockfish-v1"></script>
   </body>
 </html>

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "chess.js": "1.4.0",
+    "stockfish": "19.0.0",
     "ws": "8.23.1"
   },
   "devDependencies": {

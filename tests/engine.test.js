@@ -6,6 +6,8 @@ import { EngineClient } from '../src/engine.js';
 import { CALIBRATION_POSITIONS, moveKey } from './engine-positions.js';
 
 const steady = () => 0.5;
+const FEN_A = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const FEN_B = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
 
 function legalMoves(fen) {
   return new Chess(fen).moves({ verbose: true });
@@ -133,8 +135,8 @@ class FakeWorker {
 test('客户端只接受最新请求的结果，旧响应被丢弃', async () => {
   const worker = new FakeWorker();
   const client = new EngineClient(() => worker);
-  const stale = client.request('fen-1', 1);
-  const current = client.request('fen-2', 2);
+  const stale = client.request(FEN_A, 1);
+  const current = client.request(FEN_B, 2);
   await assert.rejects(stale, /取消/);
   worker.onmessage({ data: { id: 1, move: { from: 'a1', to: 'a2' } } });
   worker.onmessage({ data: { id: 2, move: { from: 'b1', to: 'b2' } } });
@@ -144,12 +146,12 @@ test('客户端只接受最新请求的结果，旧响应被丢弃', async () =>
 test('取消和超时都会拒绝请求并终止工作线程', async () => {
   const worker = new FakeWorker();
   const client = new EngineClient(() => worker, { timeoutMs: 5 });
-  const pending = client.request('fen', 1);
+  const pending = client.request(FEN_A, 1);
   client.cancel();
   await assert.rejects(pending, /取消/);
   assert.equal(worker.terminated, true);
 
-  const timedOut = client.request('fen', 1);
+  const timedOut = client.request(FEN_A, 1);
   await assert.rejects(timedOut, /超时/);
 });
 
@@ -160,11 +162,11 @@ test('工作线程报错时拒绝请求，下一次请求会重新创建线程',
     workers.push(worker);
     return worker;
   });
-  const pending = client.request('fen', 1);
+  const pending = client.request(FEN_A, 1);
   workers[0].onerror({ message: 'boom' });
   await assert.rejects(pending, /boom/);
   assert.equal(workers[0].terminated, true);
-  const next = client.request('fen', 2);
+  const next = client.request(FEN_B, 2);
   workers[1].onmessage({ data: { id: 2, move: { from: 'e2', to: 'e4' } } });
   assert.deepEqual(await next, { from: 'e2', to: 'e4' });
 });
@@ -176,28 +178,173 @@ test('连续请求复用空闲的工作线程，只有搜索进行中才会重�
     workers.push(worker);
     return worker;
   });
-  const first = client.request('fen-1', 1);
+  const first = client.request(FEN_A, 1);
   workers[0].onmessage({ data: { id: 1, move: { from: 'e2', to: 'e4' } } });
   await first;
-  const second = client.request('fen-2', 1);
+  const second = client.request(FEN_B, 1);
   workers[0].onmessage({ data: { id: 2, move: { from: 'e7', to: 'e5' } } });
   await second;
   assert.equal(workers.length, 1);
   assert.equal(workers[0].terminated, false);
 });
 
-test('客户端区分走子与分析请求，并只解析对应结果', async () => {
-  const workers = [];
-  const client = new EngineClient(() => {
-    const worker = new FakeWorker();
-    workers.push(worker);
-    return worker;
-  });
-  const move = client.request('fen-1', 1);
-  const analysis = client.analyze('fen-1');
+class FakeStockfishWorker {
+  constructor() {
+    this.commands = [];
+    this.terminated = false;
+    this.onmessage = null;
+    this.onerror = null;
+  }
+  postMessage(command) {
+    this.commands.push(command);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+  emit(line) {
+    this.onmessage?.({ data: line });
+  }
+}
+
+async function readyClient(client, getWorker) {
+  const ready = client.warmup();
+  const worker = getWorker();
+  worker.emit('uciok');
+  worker.emit('readyok');
+  assert.equal(await ready, true);
+  return worker;
+}
+
+test('中等和最高难度走子与分析交给 Stockfish，只解析对应结果且旧回复被丢弃', async () => {
+  const local = new FakeWorker();
+  const stockfish = new FakeStockfishWorker();
+  const client = new EngineClient(() => local, { stockfish: () => stockfish });
+  await readyClient(client, () => stockfish);
+
+  const move = client.request(FEN_A, 2);
+  assert.ok(stockfish.commands.includes('setoption name Skill Level value 3'));
+  assert.ok(stockfish.commands.includes(`position fen ${FEN_A}`));
+  assert.equal(stockfish.commands.at(-1), 'go movetime 500');
+  const analysis = client.analyze(FEN_A);
   await assert.rejects(move, /取消/);
-  assert.equal(workers[1].messages.at(-1).type, 'analyze');
-  const payload = { bestMove: { from: 'e2', to: 'e4' }, score: 120, completedDepth: 3 };
-  workers[1].onmessage({ data: { id: 2, analysis: payload } });
-  assert.deepEqual(await analysis, payload);
+  assert.ok(stockfish.commands.includes('stop'), '取消时应发送 stop');
+  assert.equal(stockfish.terminated, false, '取消不应终止 Stockfish 线程');
+  // The new analysis starts only after the stopped search reports its late bestmove.
+  stockfish.emit('info depth 8 score cp 30 nodes 900');
+  stockfish.emit('bestmove e2e4');
+  await Promise.resolve();
+  assert.equal(stockfish.commands.at(-1), 'go depth 14 movetime 1500');
+  stockfish.emit('info depth 14 score cp -34 nodes 63435 pv f1c4 d8e7');
+  stockfish.emit('bestmove f1c4 ponder d8e7');
+  const payload = await analysis;
+  assert.deepEqual(payload.bestMove, { from: 'f1', to: 'c4' });
+  assert.equal(payload.score, -34);
+  assert.equal(payload.completedDepth, 14);
+  assert.equal(payload.nodes, 63435);
+  assert.equal(local.messages.length, 0, 'Stockfish 可用时不应使用自研引擎');
+});
+
+test('未进入陪练页时不加载 Stockfish，中等难度直接使用自研引擎', async () => {
+  const local = new FakeWorker();
+  let created = 0;
+  const client = new EngineClient(() => local, {
+    stockfish: () => {
+      created++;
+      return new FakeStockfishWorker();
+    },
+  });
+  const move = client.request(FEN_A, 2);
+  assert.equal(created, 0);
+  assert.equal(local.messages.at(-1).level, 2);
+  local.onmessage({ data: { id: local.messages.at(-1).id, move: { from: 'g1', to: 'f3' } } });
+  assert.deepEqual(await move, { from: 'g1', to: 'f3' });
+  assert.equal(await client.analyze(FEN_A), null);
+  assert.equal(created, 0);
+});
+
+test('Stockfish 握手失败时走法退回自研引擎，分析只保留规则事实', async () => {
+  const local = new FakeWorker();
+  const stockfish = [];
+  const client = new EngineClient(() => local, {
+    stockfish: () => {
+      const worker = new FakeStockfishWorker();
+      stockfish.push(worker);
+      return worker;
+    },
+  });
+  const ready = client.warmup();
+  stockfish[0].onerror({ message: '引擎文件加载失败' });
+  assert.equal(await ready, false);
+  const move = client.request(FEN_A, 2);
+  assert.equal(stockfish.length, 1);
+  assert.equal(local.messages.at(-1).level, 2);
+  local.onmessage({ data: { id: local.messages.at(-1).id, move: { from: 'g1', to: 'f3' } } });
+  assert.deepEqual(await move, { from: 'g1', to: 'f3' });
+  assert.equal(await client.analyze(FEN_A), null);
+  assert.equal(local.messages.length, 1, '分析退回时不应使用自研引擎');
+});
+
+test('Stockfish 请求超时后终止线程并退回自研引擎，下一次请求会重建线程', async () => {
+  const local = new FakeWorker();
+  const stockfish = [];
+  const client = new EngineClient(() => local, {
+    timeoutMs: 20,
+    stockfish: () => {
+      const worker = new FakeStockfishWorker();
+      stockfish.push(worker);
+      return worker;
+    },
+  });
+  await readyClient(client, () => stockfish[0]);
+  const move = client.request(FEN_A, 3);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(stockfish[0].terminated, true);
+  assert.equal(local.messages.at(-1).level, 3);
+  local.onmessage({ data: { id: local.messages.at(-1).id, move: { from: 'e7', to: 'e5' } } });
+  assert.deepEqual(await move, { from: 'e7', to: 'e5' });
+
+  const next = client.request(FEN_B, 3);
+  assert.equal(stockfish.length, 2, '超时后下一次请求应重新创建 Stockfish 线程');
+  assert.deepEqual(stockfish[1].commands, ['uci']);
+  stockfish[1].emit('uciok');
+  stockfish[1].emit('readyok');
+  await Promise.resolve();
+  stockfish[1].emit('bestmove d2d4');
+  assert.deepEqual(await next, { from: 'd2', to: 'd4' });
+});
+
+test('分析请求超时后终止 Stockfish 并只保留规则事实', async () => {
+  const local = new FakeWorker();
+  let stockfish;
+  const client = new EngineClient(() => local, {
+    timeoutMs: 20,
+    stockfish: () => (stockfish = new FakeStockfishWorker()),
+  });
+  await readyClient(client, () => stockfish);
+  const analysis = client.analyze(FEN_A);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(await analysis, null);
+  assert.equal(stockfish.terminated, true);
+  assert.equal(local.messages.length, 0);
+});
+
+test('终止客户端会关闭 Stockfish 线程，再次预热时重新创建', async () => {
+  const stockfish = [];
+  const client = new EngineClient(() => new FakeWorker(), {
+    stockfish: () => {
+      const worker = new FakeStockfishWorker();
+      stockfish.push(worker);
+      return worker;
+    },
+  });
+  await readyClient(client, () => stockfish[0]);
+  const move = client.request(FEN_A, 2);
+  client.terminate();
+  await assert.rejects(move, /取消/);
+  assert.equal(stockfish[0].terminated, true);
+  const ready = client.warmup();
+  assert.equal(stockfish.length, 2);
+  stockfish[1].emit('uciok');
+  stockfish[1].emit('readyok');
+  assert.equal(await ready, true);
 });

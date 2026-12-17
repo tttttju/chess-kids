@@ -1,12 +1,13 @@
 import { adjacentSquare } from './navigation.js';
 import { lessons, pieces, knowledge } from './courses.js';
-import { text } from './text.js?v=companion-v1';
+import { text } from './text.js?v=stockfish-v1';
 import { nextLesson } from './lesson.js';
 import { allSquares } from './diagram.js';
 import { lessonStatus, summarizeLessons, recommendLesson, isRetestDue, knowledgeStatus } from './progress.js';
 import { LearningSession } from './session.js';
 import { piecesFromFen } from './rules.js';
 import { EngineClient } from './engine.js';
+import { createStockfishWorker } from './stockfish.js';
 import { PracticeGame } from './practice.js';
 import {
   loadFeedbackPreferences,
@@ -54,7 +55,12 @@ const lessonCompanion = new CompanionSpeaker();
 const practiceCompanion = new CompanionSpeaker();
 let catalogMode = 'map';
 let mapScrolled = false;
-const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }));
+const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }), {
+  stockfish: createStockfishWorker,
+});
+// The practice page is the only page that loads Stockfish; start the handshake
+// before the practice session restores a saved game so its first move can use it.
+if (window.location.hash === '#practice') engine.warmup();
 const practice = new PracticeGame(storage, engine);
 practice.onChange = () => {
   const view = $('#practice-view');
@@ -138,6 +144,12 @@ function fillStaticText() {
   $('#online-restart-text').textContent = text.online.restartIncoming;
   $('#online-accept-restart').textContent = text.online.acceptRestart;
   $('#online-decline-restart').textContent = text.online.declineRestart;
+  $('#about-title').textContent = text.about.title;
+  $('#about-stockfish').textContent = text.about.stockfish;
+  $('#about-project').textContent = text.about.project;
+  $('#about-stockfish-link').textContent = text.about.stockfishSource;
+  $('#about-stockfishjs-link').textContent = text.about.stockfishJsSource;
+  $('#about-copying').textContent = text.about.copying;
   onlineServerInput.value = loadOnlineServer(storage) || DEFAULT_RELAY_URL;
 }
 
@@ -1377,6 +1389,8 @@ speakButton.addEventListener('click', () => {
   speechSynthesis.speak(utterance);
 });
 
+let activeView = null;
+
 function showPage() {
   const hash = window.location.hash.slice(1);
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
@@ -1408,6 +1422,9 @@ function showPage() {
     if (onlineMatch || onlineConnection) resetOnline();
   }
   if (view !== 'practice') practice.cancelAnalysis();
+  if (view === 'practice') engine.warmup();
+  else if (activeView === 'practice') engine.terminate();
+  activeView = view;
   if (view === 'practice') {
     renderPractice();
   } else if (view === 'online') {
