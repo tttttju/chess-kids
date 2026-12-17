@@ -8,7 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23205843'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23fff5cd'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="src/style.css?v=school-v1" />
+    <link rel="stylesheet" href="src/style.css?v=coords-v1" />
   </head>
   <body>
     <header class="masthead">
@@ -60,6 +60,14 @@
       <section id="catalog-view" hidden>
         <h1 data-copy="catalog"></h1>
         <p class="lead" data-copy="catalogIntro"></p>
+        <div class="catalog-toolbar">
+          <div class="view-toggle" role="group" id="catalog-view-toggle">
+            <button id="catalog-map-btn" class="secondary" type="button" aria-pressed="true"></button>
+            <button id="catalog-list-btn" class="secondary" type="button" aria-pressed="false"></button>
+          </div>
+          <p id="map-next-note" class="map-next-note"></p>
+        </div>
+        <div id="map" class="map" aria-live="off"></div>
         <div id="courses"></div>
       </section>
       <section id="growth-view" hidden>
@@ -69,6 +77,17 @@
           <p id="course-summary"></p>
           <button id="recommended" class="primary" hidden></button>
         </div>
+        <fieldset class="feedback-settings" id="feedback-settings">
+          <legend id="feedback-settings-title"></legend>
+          <label class="choice">
+            <input type="checkbox" id="sound-toggle" />
+            <span id="sound-label"></span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" id="motion-toggle" />
+            <span id="motion-label"></span>
+          </label>
+        </fieldset>
         <h2 id="practice-history-title" class="section-heading" hidden></h2>
         <ul id="practice-history" class="practice-history" hidden></ul>
         <p id="history-notice" class="storage" role="status" hidden></p>
@@ -95,6 +114,10 @@
           <div id="practice-last" class="practice-review" hidden>
             <h2 id="practice-last-title"></h2>
             <p id="practice-last-result"></p>
+            <div id="practice-last-highlights" hidden>
+              <h3 id="practice-last-highlights-title"></h3>
+              <ul id="practice-last-highlights-list" class="highlights"></ul>
+            </div>
             <ul id="practice-last-list"></ul>
             <div id="practice-last-analysis" hidden>
               <h3 id="practice-last-analysis-title"></h3>
@@ -109,6 +132,17 @@
             <p class="caption" id="practice-caption"></p>
           </section>
           <section class="panel">
+            <div class="companion" id="practice-companion" data-mood="greet">
+              <img
+                id="practice-companion-face"
+                class="companion-face"
+                src="assets/companion/greet.webp"
+                alt=""
+                width="84"
+                height="84"
+              />
+              <p id="practice-companion-line" class="companion-line"></p>
+            </div>
             <p id="practice-status" class="practice-status" role="status" aria-live="polite"></p>
             <button id="practice-speak" class="secondary" hidden></button>
             <p id="practice-message" class="feedback" aria-live="polite"></p>
@@ -125,6 +159,10 @@
             <p id="practice-hint-text" class="hint-text" aria-live="polite"></p>
             <div id="practice-review" class="practice-review" hidden>
               <h2 id="practice-review-title"></h2>
+              <div id="practice-highlights" hidden>
+                <h3 id="practice-highlights-title"></h3>
+                <ul id="practice-highlights-list" class="highlights"></ul>
+              </div>
               <ul id="practice-review-list"></ul>
               <div id="practice-analysis" hidden>
                 <h3 id="practice-analysis-title"></h3>
@@ -221,6 +259,17 @@
             <p class="caption" id="caption"></p>
           </section>
           <section class="panel">
+            <div class="companion companion-compact" id="lesson-companion" data-mood="greet">
+              <img
+                id="lesson-companion-face"
+                class="companion-face"
+                src="assets/companion/greet.webp"
+                alt=""
+                width="84"
+                height="84"
+              />
+              <p id="lesson-companion-line" class="companion-line"></p>
+            </div>
             <span class="tag" id="task-tag"></span>
             <h2 id="task-heading"></h2>
             <p id="instruction"></p>
@@ -251,6 +300,6 @@
     <script type="importmap">
       { "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }
     </script>
-    <script type="module" src="src/app.js?v=school-v1"></script>
+    <script type="module" src="src/app.js?v=coords-v1"></script>
   </body>
 </html>

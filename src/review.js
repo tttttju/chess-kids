@@ -81,3 +81,29 @@ export function reviewFacts(game, playerColor) {
   const priority = { 'missed-mate': 0, 'lost-piece': 1, 'won-piece': 2, 'responded-check': 3 };
   return facts.sort((a, b) => priority[a.kind] - priority[b.kind]).slice(0, 2);
 }
+
+// Positive, rule-checkable facts the player achieved in a finished game. Counts are
+// derived from the move history alone and can be recomputed from the saved game.
+export const HIGHLIGHT_ORDER = ['responded-check', 'won-piece', 'gave-check', 'castled', 'promoted'];
+
+export function gameHighlights(game, playerColor) {
+  const counts = new Map();
+  const add = (kind) => counts.set(kind, (counts.get(kind) || 0) + 1);
+  const replay = new RulesGame(game.initialFen);
+  for (const move of game.game.history({ verbose: true })) {
+    const mover = replay.turn;
+    const victimColor = mover === 'w' ? 'b' : 'w';
+    const wasCheck = replay.inCheck;
+    const victimDefended = !move.captured || move.flags.includes('e') || replay.game.isAttacked(move.to, victimColor);
+    replay.move(move.from, move.to, move.promotion);
+    if (mover !== playerColor) continue;
+    if (wasCheck && !replay.inCheck) add('responded-check');
+    if (move.captured && !victimDefended) add('won-piece');
+    if (move.promotion) add('promoted');
+    if (move.flags.includes('k') || move.flags.includes('q')) add('castled');
+    if (replay.inCheck && !replay.game.isCheckmate()) add('gave-check');
+  }
+  return HIGHLIGHT_ORDER.filter((kind) => counts.has(kind))
+    .slice(0, 3)
+    .map((kind) => ({ kind, count: counts.get(kind) }));
+}

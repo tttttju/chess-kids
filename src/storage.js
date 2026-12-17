@@ -10,6 +10,7 @@ const ACTIVE_KEY = 'chess-kids-active-lesson';
 const GAME_KEY = 'chess-kids-game-v1';
 const PREFERENCE_KEY = 'chess-kids-preferences-v1';
 const HISTORY_KEY = 'chess-kids-practice-history-v1';
+const FEEDBACK_KEY = 'chess-kids-feedback-v1';
 const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
 const VERSION = 3;
 const GAME_VERSION = 1;
@@ -193,6 +194,29 @@ export function savePreferences(storage, settings) {
   }
 }
 
+// Sound and motion preferences live in their own key so saving a game's setup
+// (side, assistance, level) never overwrites them.
+export function loadFeedbackPreferences(storage) {
+  try {
+    const data = JSON.parse(storage.getItem(FEEDBACK_KEY));
+    return { sound: data?.sound !== false, motion: data?.motion !== false };
+  } catch {
+    return { sound: true, motion: true };
+  }
+}
+
+export function saveFeedbackPreferences(storage, prefs) {
+  try {
+    storage.setItem(
+      FEEDBACK_KEY,
+      JSON.stringify({ version: 1, sound: prefs?.sound !== false, motion: prefs?.motion !== false }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadGame(storage) {
   let raw;
   try {
@@ -280,12 +304,28 @@ const validHistoryBase = (game) =>
   game.review.length <= 2 &&
   game.review.every(validFact);
 
-const validHistoryGame = (game) =>
-  validHistoryBase(game) && (game.analysis === undefined || validAnalysis(game.analysis));
+const HIGHLIGHT_KINDS = ['responded-check', 'won-piece', 'gave-check', 'castled', 'promoted'];
+const validHighlights = (highlights) =>
+  Array.isArray(highlights) &&
+  highlights.length <= 5 &&
+  highlights.every(
+    (item) => Boolean(item) && HIGHLIGHT_KINDS.includes(item.kind) && Number.isInteger(item.count) && item.count >= 1,
+  );
 
-// Invalid analysis is dropped without discarding the saved game and rule facts.
+const validHistoryGame = (game) =>
+  validHistoryBase(game) &&
+  (game.highlights === undefined || validHighlights(game.highlights)) &&
+  (game.analysis === undefined || validAnalysis(game.analysis));
+
+// Invalid analysis or highlights are dropped without discarding the saved game and rule facts.
 const readHistoryGame = (game) =>
-  validHistoryBase(game) ? { ...game, analysis: validAnalysis(game.analysis) ? game.analysis : [] } : null;
+  validHistoryBase(game)
+    ? {
+        ...game,
+        highlights: validHighlights(game.highlights) ? game.highlights : [],
+        analysis: validAnalysis(game.analysis) ? game.analysis : [],
+      }
+    : null;
 
 // History is kept apart from the current game so a damaged list never blocks play.
 export function loadPracticeHistory(storage) {

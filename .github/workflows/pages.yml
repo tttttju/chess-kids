@@ -27,7 +27,7 @@ jobs:
       - name: Prepare static files
         run: |
           mkdir -p _site/node_modules/chess.js/dist/esm
-          cp -r index.html rules-animation.html src _site/
+          cp -r index.html rules-animation.html src assets _site/
           cp node_modules/chess.js/dist/esm/chess.js _site/node_modules/chess.js/dist/esm/
           cp node_modules/chess.js/LICENSE _site/node_modules/chess.js/
       - uses: actions/upload-pages-artifact@v3

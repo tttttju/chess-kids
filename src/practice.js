@@ -4,7 +4,7 @@
 import { RulesGame } from './rules.js';
 import { pieces } from './courses.js';
 import { text } from './text.js';
-import { losesMaterial, reviewFacts } from './review.js';
+import { losesMaterial, reviewFacts, gameHighlights } from './review.js';
 import {
   loadGame,
   saveGame,
@@ -69,6 +69,8 @@ export class PracticeGame {
     this.storageNotice = '';
     this.analysisStatus = 'idle';
     this.analysis = [];
+    this.highlights = [];
+    this.lastEvent = null;
     this.engineTurn = Promise.resolve();
     this.#boot();
   }
@@ -116,6 +118,8 @@ export class PracticeGame {
     this.moves = [];
     this.ended = false;
     this.result = null;
+    this.highlights = [];
+    this.lastEvent = null;
     this.feedback = '';
     this.hintText = '';
     this.hintSquares = [];
@@ -273,8 +277,19 @@ export class PracticeGame {
       return { status: 'warn' };
     }
     this.warning = null;
+    this.lastEvent = null;
+    const mover = this.settings.side;
+    const victimColor = mover === 'w' ? 'b' : 'w';
+    const wasCheck = this.game.inCheck;
+    const victimDefended = !played.captured || played.flags.includes('e') || this.game.game.isAttacked(to, victimColor);
     this.game.move(from, to, promotion);
     this.moves.push({ from, to, ...(promotion ? { promotion } : {}) });
+    this.lastEvent =
+      wasCheck && !this.game.inCheck
+        ? 'practice-responded-check'
+        : played.captured && !victimDefended
+          ? 'practice-won-piece'
+          : 'practice-moved';
     this.selected = null;
     this.hintText = '';
     this.hintSquares = [];
@@ -441,6 +456,7 @@ export class PracticeGame {
     this.hintSquares = [];
     this.result = reason === 'claim' || reason === 'early' ? { winner: null, reason } : this.#result();
     this.review = reviewFacts(this.game, this.settings.side);
+    this.highlights = gameHighlights(this.game, this.settings.side);
     this.feedback = message || this.resultText;
     this.analysis = [];
     this.analysisStatus = 'idle';
@@ -456,6 +472,7 @@ export class PracticeGame {
         result: this.result,
         moves: this.moves.map((move) => ({ ...move })),
         review: this.review.map((fact) => ({ ...fact })),
+        highlights: this.highlights.map((item) => ({ ...item })),
         analysis: [],
       });
       if (!saved) this.storageNotice = text.storage.resultUnavailable;

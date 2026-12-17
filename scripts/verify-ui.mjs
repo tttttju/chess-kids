@@ -1,9 +1,10 @@
-// Browser smoke check for layout, keyboard play, practice and the online match.
-// Usage: npm run verify:ui   (needs python3 and Chrome/Chromium)
-import { spawn } from 'node:child_process';
+// Browser smoke check for layout, map, companion, keyboard play, practice and the online match.
+// Usage: npm run verify:ui   (needs Chrome/Chromium)
 import { mkdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { createRelayServer } from '../server/relay.js';
 
@@ -17,10 +18,34 @@ const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 
 mkdirSync(shots, { recursive: true });
 
-const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], {
-  cwd: root,
-  stdio: 'ignore',
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
+  '.txt': 'text/plain; charset=utf-8',
+};
+// An in-process static server avoids the dropped connections and slow serial
+// requests of `python3 -m http.server` when a page loads many modules at once.
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, base).pathname);
+    const file = join(root, pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, ''));
+    if (!file.startsWith(root + '/')) throw new Error('outside root');
+    const body = await readFile(file);
+    response.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' });
+    response.end(body);
+  } catch {
+    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    response.end('not found');
+  }
 });
+await new Promise((resolve, reject) => server.listen(port, '127.0.0.1', resolve).once('error', reject));
 const relay = createRelayServer({
   port: relayPort,
   host: '127.0.0.1',
@@ -39,25 +64,17 @@ const REVIEW_MOVES = [
   { from: 'b8', to: 'c6' },
   { from: 'h5', to: 'f7' },
 ];
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    try {
-      const response = await fetch(base + '/index.html');
-      if (response.ok) return;
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error('本地静态服务器没有启动');
-}
+// 1.d4 e5 2.dxe5: White captures an undefended pawn, so the game has one highlight.
+const HIGHLIGHT_MOVES = [
+  { from: 'd2', to: 'd4' },
+  { from: 'e7', to: 'e5' },
+  { from: 'd4', to: 'e5' },
+];
 
 let browser;
 let contextB;
 let contextC;
 try {
-  await waitForServer();
   await relay.ready;
   browser = await puppeteer.launch({
     executablePath: chrome,
@@ -91,7 +108,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    if (message.type() === 'error') errors.push(`console: ${message.text()} @ ${message.location()?.url || '?'}`);
   });
 
   const dragPoints = async (from, to) => {
@@ -164,6 +181,61 @@ try {
     }
   }
 
+  // Catalog map: six regions, 34 stations, one highlighted next station;
+  // list toggle, keyboard Enter opens the station, and the lesson companion speaks.
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.goto(base + '/#courses', { waitUntil: 'networkidle0' });
+  const mapInfo = await page.evaluate(() => ({
+    hidden: document.querySelector('#map').hidden,
+    regions: document.querySelectorAll('#map .map-region').length,
+    stations: document.querySelectorAll('#map .map-station').length,
+    next: document.querySelectorAll('#map .station-next').length,
+    current: document.querySelector('#map .station-next')?.getAttribute('aria-current'),
+    note: document.querySelector('#map-next-note').textContent.trim(),
+    backgrounds: [...document.querySelectorAll('#map .map-region')].map((item) =>
+      getComputedStyle(item).getPropertyValue('--region-image').trim(),
+    ),
+  }));
+  check(!mapInfo.hidden && mapInfo.regions === 6, `课程目录默认地图应显示 6 个地区（${mapInfo.regions}）`);
+  check(mapInfo.stations === 34, `闯关地图站点数不是 34（${mapInfo.stations}）`);
+  check(mapInfo.next === 1 && mapInfo.current === 'step', '闯关地图没有标出一个下一站');
+  check(mapInfo.note.includes('下一站'), `地图顶部没有显示下一站提示：${mapInfo.note}`);
+  check(
+    mapInfo.backgrounds.length === 6 && mapInfo.backgrounds.every((value) => value.includes('/assets/map/region-')),
+    `地区背景图地址没有指向 assets/map：${JSON.stringify(mapInfo.backgrounds)}`,
+  );
+  await page.screenshot({ path: join(shots, 'catalog-map.png') });
+
+  await page.click('#catalog-list-btn');
+  const listState = await page.evaluate(() => ({
+    mapHidden: document.querySelector('#map').hidden,
+    listHidden: document.querySelector('#courses').hidden,
+    links: document.querySelectorAll('#courses .lesson-link').length,
+    mapPressed: document.querySelector('#catalog-map-btn').getAttribute('aria-pressed'),
+    listPressed: document.querySelector('#catalog-list-btn').getAttribute('aria-pressed'),
+  }));
+  check(
+    listState.mapHidden && !listState.listHidden && listState.links === 34,
+    `切换到列表没有显示 34 关课程列表（${listState.links}）`,
+  );
+  check(listState.mapPressed === 'false' && listState.listPressed === 'true', '视图切换按钮的选中状态没有更新');
+  await page.click('#catalog-map-btn');
+  check(!(await page.$eval('#map', (element) => element.hidden)), '切回地图没有显示闯关地图');
+
+  await page.evaluate(() => document.querySelector('#map .station-next').focus());
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#board [data-square]', { visible: true });
+  const stationEntered = await page.evaluate(() => location.search);
+  check(stationEntered.startsWith('?lesson='), `键盘回车没有从地图进入关卡（${stationEntered}）`);
+  const lessonCompanion = await page.evaluate(() => ({
+    line: document.querySelector('#lesson-companion-line').textContent.trim(),
+    src: document.querySelector('#lesson-companion-face').getAttribute('src') || '',
+    mood: document.querySelector('#lesson-companion').dataset.mood,
+  }));
+  check(lessonCompanion.line.length > 0, '关卡里没有显示小兵台词');
+  check(/^assets\/companion\/[a-z]+\.webp$/.test(lessonCompanion.src), `关卡角色图路径不正确：${lessonCompanion.src}`);
+  check(Boolean(lessonCompanion.mood), '关卡角色没有表情状态');
+
   // Drag a rook with the mouse, then reset for the keyboard check.
   await page.setViewport({ width: 1024, height: 768 });
   await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
@@ -204,6 +276,37 @@ try {
     '复测通过后刷新应保留三天间隔',
   );
 
+  // Feedback switches live on the growth page and persist on their own.
+  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  const feedbackStart = await page.evaluate(() => ({
+    title: document.querySelector('#feedback-settings-title').textContent.trim(),
+    sound: document.querySelector('#sound-toggle').checked,
+    motion: document.querySelector('#motion-toggle').checked,
+    soundLabel: document.querySelector('#sound-label').textContent.trim(),
+  }));
+  check(feedbackStart.title.length > 0, '成长页没有显示反馈设置标题');
+  check(feedbackStart.sound && feedbackStart.motion, '默认应开启声音和动画');
+  check(feedbackStart.soundLabel.length > 0, '声音开关没有文案');
+  await page.click('#sound-toggle');
+  await page.click('#motion-toggle');
+  const savedFeedback = await page.evaluate(() => ({
+    prefs: JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null'),
+    reduce: document.documentElement.classList.contains('reduce-motion'),
+  }));
+  check(
+    savedFeedback.prefs?.sound === false && savedFeedback.prefs?.motion === false,
+    `反馈开关没有保存：${JSON.stringify(savedFeedback.prefs)}`,
+  );
+  check(savedFeedback.reduce, '关闭动画后没有启用减少动画样式');
+  await page.reload({ waitUntil: 'networkidle0' });
+  const restoredFeedback = await page.evaluate(() => ({
+    sound: document.querySelector('#sound-toggle').checked,
+    motion: document.querySelector('#motion-toggle').checked,
+  }));
+  check(!restoredFeedback.sound && !restoredFeedback.motion, '刷新后声音和动画开关没有恢复');
+  await page.click('#sound-toggle');
+  await page.click('#motion-toggle');
+
   // Practice: start, drag a move, wait for the engine, then read the status aloud.
   await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
   await page.click('#practice-start');
@@ -228,6 +331,15 @@ try {
   );
   check(engineMoved, '电脑没有给出合法回应');
   check(await page.$eval('#practice-retry', (element) => element.hidden), '引擎失败提示意外出现');
+  const practiceCompanion = await page.evaluate(() => ({
+    line: document.querySelector('#practice-companion-line').textContent.trim(),
+    src: document.querySelector('#practice-companion-face').getAttribute('src') || '',
+  }));
+  check(practiceCompanion.line.length > 0, '陪练页没有显示小兵台词');
+  check(
+    /^assets\/companion\/[a-z]+\.webp$/.test(practiceCompanion.src),
+    `陪练角色图路径不正确：${practiceCompanion.src}`,
+  );
   const speakVisible = await page.$eval('#practice-speak', (element) => !element.hidden);
   check(speakVisible, '陪练页没有显示朗读按钮');
   await page.click('#practice-speak');
@@ -364,13 +476,44 @@ try {
   const lastAnalysis = await page.$eval('#practice-last-analysis', (element) => !element.hidden);
   check(lastAnalysis, '刷新后上一局回顾没有恢复电脑建议');
 
+  // A game with a real highlight shows it on the result screen and stores it.
+  await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await page.evaluate((moves) => {
+    localStorage.setItem(
+      'chess-kids-game-v1',
+      JSON.stringify({
+        version: 1,
+        id: 'highlight-fixture',
+        settings: { side: 'w', assistance: 'learn', level: 1 },
+        moves,
+      }),
+    );
+  }, HIGHLIGHT_MOVES);
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('#practice-game:not([hidden])');
+  await page.click('#practice-end');
+  await page.waitForFunction(() => !document.querySelector('#practice-highlights').hidden, {
+    timeout: 5000,
+  });
+  const highlightsText = await page.$eval('#practice-highlights', (element) => element.textContent);
+  check(highlightsText.includes('没有人保护的棋子'), `结束页没有显示本局亮点：${highlightsText}`);
+  const storedHighlights = await page.evaluate(() => {
+    const history = JSON.parse(localStorage.getItem('chess-kids-practice-history-v1') || 'null');
+    return history?.games?.[0]?.highlights;
+  });
+  check(
+    Array.isArray(storedHighlights) && storedHighlights[0]?.kind === 'won-piece' && storedHighlights[0]?.count === 1,
+    `对局历史没有保存亮点：${JSON.stringify(storedHighlights)}`,
+  );
+  await page.screenshot({ path: join(shots, 'practice-highlights.png'), fullPage: true });
+
   // Worker failure degrades to the rule review without a page error.
   contextC = await browser.createBrowserContext();
   const pageC = await contextC.newPage();
   pageC.on('dialog', (dialog) => dialog.accept());
   pageC.on('pageerror', (error) => errors.push(`C pageerror: ${error.message}`));
   pageC.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`C console: ${message.text()}`);
+    if (message.type() === 'error') errors.push(`C console: ${message.text()} @ ${message.location()?.url || '?'}`);
   });
   await pageC.evaluateOnNewDocument(() => {
     window.Worker = class {
@@ -550,7 +693,7 @@ try {
   await contextB?.close();
   await browser?.close();
   await relay.close();
-  server.kill();
+  await new Promise((resolve) => server.close(resolve));
 }
 
 if (failures.length) {

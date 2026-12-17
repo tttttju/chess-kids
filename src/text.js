@@ -1,4 +1,12 @@
 // All learner-facing interface wording lives here. Lesson content lives in courses.js.
+const highlightLabel = {
+  'responded-check': (n) => `成功应将 ${n} 次`,
+  'won-piece': (n) => `吃到 ${n} 枚没有人保护的棋子`,
+  'gave-check': (n) => `给出 ${n} 次将军`,
+  castled: () => '完成了王车易位',
+  promoted: () => '完成了兵升变',
+};
+
 export const text = {
   pages: {
     brand: '小小棋手',
@@ -31,6 +39,10 @@ export const text = {
     position: (i, total) => `第 ${i} 关 / 共 ${total} 关`,
     completed: (n, total) => `已完成 ${n} / ${total} 关`,
     nextLesson: (title) => `下一关 · ${title}`,
+    nextStation: (title) => `下一站 · ${title}`,
+    feedbackTitle: '声音与动画',
+    soundLabel: (on) => `声音：${on ? '开' : '关'}`,
+    motionLabel: (on) => `动画：${on ? '开' : '关'}`,
   },
   tagline: '一起发现国际象棋',
   eyebrow: '第一步 · 走法练习',
@@ -170,6 +182,10 @@ export const text = {
       claim: '有一方申请和棋，本局和棋。',
       early: '本局提前结束。下一局继续加油！',
     },
+    highlights: {
+      title: '本局亮点',
+      kinds: highlightLabel,
+    },
     review: {
       title: '本局回顾',
       none: '这一局没有需要特别回顾的规则事实。',
@@ -279,6 +295,58 @@ export const text = {
     connectionTimeout: '连接转发服务超时，检查地址后重试。',
     invalidServer: '转发服务地址需要以 ws:// 或 wss:// 开头。',
     protocolError: '对方使用的协议版本不一致。',
+  },
+
+  map: {
+    viewLabel: '课程显示方式',
+    mapView: '闯关地图',
+    listView: '列表',
+    nextNote: (title) => `下一站：${title}`,
+    allDone: '所有关卡都完成了，可以随时回去复习。',
+    regions: {
+      meadow: '棋盘草地',
+      village: '车塔村庄',
+      pasture: '小马围场',
+      mountain: '象塔书山',
+      garden: '花园小径',
+      castle: '山顶城堡',
+    },
+    regionProgress: (done, total) => `${done}/${total}`,
+    stationLabel: (title, state) => `${title}，${state}`,
+    next: '下一站',
+  },
+
+  companion: {
+    lessonWelcome: ['我是豆豆，陪你一起闯关！', '我们一起看看这一关。'],
+    lessonAlreadySolved: ['这一关你已经完成了，真棒！'],
+    lessonSelect: ['选好啦，想一想它要走到哪里。'],
+    lessonProgress: ['走得对，继续完成任务！', '很好，离目标更近了。'],
+    lessonBlocked: ['这一步不行，再观察一下。', '没关系，换一步试试。'],
+    lessonHint: ['我们一起找线索。', '看看提示，再想一想。'],
+    lessonSolved: ['任务完成，太棒了！', '做得漂亮！'],
+    lessonCheckStart: ['新题目来了，加油！'],
+    lessonCheckPassed: ['你自己做到的，真厉害！', '独立挑战通过，了不起！'],
+    lessonCheckSoft: ['完成了！下次争取一次成功。'],
+    lessonSkipped: ['好的，之后再来挑战。', '没关系，想练的时候再来。'],
+    lessonRestarted: ['准备好了，再试一次！'],
+    practiceThinking: ['对手正在想棋呢。'],
+    practiceTurn: ['轮到你啦，慢慢想。'],
+    practiceMoved: ['走好了，等对手回应。'],
+    practiceWarn: ['小心，走过去会被吃掉哦。'],
+    practiceSelect: ['选好了，看看要走到哪里。'],
+    practiceIllegal: ['这一步不行，再看看规则。'],
+    practiceRespondedCheck: ['你保护好国王了！'],
+    practiceWonPiece: ['这枚棋子没人保护，吃得好！'],
+    practiceWin: ['你赢了！看看你做对了什么。'],
+    practiceLose: [
+      (facts) => {
+        const top = facts?.highlights?.[0];
+        return top ? `这局不容易。${highlightLabel[top.kind](top.count)}，做得好！` : '这局不容易，下一局我们慢慢来。';
+      },
+    ],
+    practiceDraw: ['和棋也很厉害，双方实力相当。'],
+    practiceEarly: ['先休息一下，想下的时候再来。'],
+    practiceUndo: ['退回一步，重新想想。'],
   },
 
   clue: '，提示可走',

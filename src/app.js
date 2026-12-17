@@ -1,6 +1,6 @@
 import { adjacentSquare } from './navigation.js';
 import { lessons, pieces, knowledge } from './courses.js';
-import { text } from './text.js?v=school-v1';
+import { text } from './text.js?v=companion-v1';
 import { nextLesson } from './lesson.js';
 import { allSquares } from './diagram.js';
 import { lessonStatus, summarizeLessons, recommendLesson, isRetestDue, knowledgeStatus } from './progress.js';
@@ -8,7 +8,16 @@ import { LearningSession } from './session.js';
 import { piecesFromFen } from './rules.js';
 import { EngineClient } from './engine.js';
 import { PracticeGame } from './practice.js';
-import { loadPracticeHistory, loadOnlineServer, saveOnlineServer } from './storage.js';
+import {
+  loadFeedbackPreferences,
+  saveFeedbackPreferences,
+  loadPracticeHistory,
+  loadOnlineServer,
+  saveOnlineServer,
+} from './storage.js';
+import { CompanionSpeaker } from './companion.js';
+import { Feedback } from './feedback.js';
+import { buildMap } from './map.js';
 import { OnlineConnection, DEFAULT_RELAY_URL, normalizeRelayUrl } from './online.js';
 import { OnlineMatch } from './match.js';
 
@@ -31,11 +40,26 @@ if (linkedLesson === session.course.id && new URLSearchParams(window.location.se
 const $ = (selector) => document.querySelector(selector);
 const board = $('#board');
 const practiceBoard = $('#practice-board');
+const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const feedback = new Feedback({
+  prefs: loadFeedbackPreferences(storage),
+  reducedMotion: prefersReducedMotion,
+  audioFactory: () => {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    return AudioContextClass ? new AudioContextClass() : null;
+  },
+  onChange: (prefs) => saveFeedbackPreferences(storage, prefs),
+});
+const lessonCompanion = new CompanionSpeaker();
+const practiceCompanion = new CompanionSpeaker();
+let catalogMode = 'map';
+let mapScrolled = false;
 const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }));
 const practice = new PracticeGame(storage, engine);
 practice.onChange = () => {
   const view = $('#practice-view');
   if (view && !view.hidden) renderPractice();
+  syncPracticeCompanion();
 };
 const hintButton = $('#hint-button');
 const checkButton = $('#check-button');
@@ -86,6 +110,13 @@ function fillStaticText() {
   $('#practice-review-title').textContent = text.practice.review.title;
   $('#practice-analysis-title').textContent = text.practice.review.analysisTitle;
   $('#practice-last-analysis-title').textContent = text.practice.review.analysisTitle;
+  $('#practice-highlights-title').textContent = text.practice.highlights.title;
+  $('#practice-last-highlights-title').textContent = text.practice.highlights.title;
+  $('#catalog-map-btn').textContent = text.map.mapView;
+  $('#catalog-list-btn').textContent = text.map.listView;
+  $('#catalog-view-toggle').setAttribute('aria-label', text.map.viewLabel);
+  $('#feedback-settings-title').textContent = text.pages.feedbackTitle;
+  syncFeedbackControls();
   $('#online-setup-tag').textContent = text.online.setupTag;
   $('#online-setup-heading').textContent = text.online.setupHeading;
   $('#online-setup-intro').textContent = text.online.setupIntro;
@@ -127,6 +158,80 @@ function needsRetest(record) {
   return isRetestDue(record.progress) || record.progress.checks.at(-1) === false;
 }
 
+function syncFeedbackControls() {
+  $('#sound-toggle').checked = feedback.soundEnabled;
+  $('#motion-toggle').checked = feedback.prefs.motion;
+  $('#sound-label').textContent = text.pages.soundLabel(feedback.soundEnabled);
+  $('#motion-label').textContent = text.pages.motionLabel(feedback.prefs.motion);
+  document.documentElement.classList.toggle('reduce-motion', !feedback.motionEnabled);
+}
+
+// Shows the companion's current face and line. Called only from factual events.
+function showCompanion(which, kind, facts) {
+  const speaker = which === 'lesson' ? lessonCompanion : practiceCompanion;
+  const reaction = speaker.react(kind, facts);
+  if (!reaction) return;
+  const prefix = which === 'lesson' ? '#lesson-companion' : '#practice-companion';
+  $(prefix).dataset.mood = reaction.mood;
+  $(prefix + '-face').src = `assets/companion/${reaction.mood}.webp`;
+  $(prefix + '-line').textContent = reaction.line;
+}
+
+function fillHighlights(container, list, highlights) {
+  container.hidden = !highlights.length;
+  list.replaceChildren(
+    ...highlights.map((item) => {
+      const label = text.practice.highlights.kinds[item.kind];
+      return element('li', '', label ? label(item.count) : '');
+    }),
+  );
+}
+
+function renderMap(model) {
+  const container = $('#map');
+  container.replaceChildren(
+    ...model.regions.map((region, regionIndex) => {
+      const section = document.createElement('section');
+      section.className = 'map-region';
+      section.dataset.region = region.id;
+      const regionImage = new URL(`assets/map/region-${regionIndex + 1}.webp`, document.baseURI).href;
+      section.style.setProperty('--region-image', `url("${regionImage}")`);
+      const heading = element('h2', '', region.title);
+      const count = element('span', 'map-region-count', text.map.regionProgress(region.done, region.total));
+      const head = element('header', 'map-region-head', '');
+      head.append(heading, count);
+      const list = document.createElement('ol');
+      list.className = 'map-stations';
+      for (const station of region.items) {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = `map-station station-${station.isNext ? 'next' : station.status}`;
+        link.href = station.href;
+        link.dataset.lesson = station.id;
+        const state = station.due ? text.button.retestDue : text.status[station.status];
+        link.setAttribute('aria-label', text.map.stationLabel(station.title, station.isNext ? text.map.next : state));
+        if (station.isNext) link.setAttribute('aria-current', 'step');
+        const mark = element('span', 'station-mark', pieces[station.piece].symbol.b);
+        mark.setAttribute('aria-hidden', 'true');
+        const body = element('span', 'station-text', '');
+        body.append(element('span', 'station-name', station.title), element('span', 'station-state', state));
+        link.append(mark, body);
+        item.append(link);
+        list.append(item);
+      }
+      section.append(head, list);
+      return section;
+    }),
+  );
+  const next = container.querySelector('.station-next');
+  if (next && !mapScrolled && !$('#catalog-view').hidden) {
+    mapScrolled = true;
+    requestAnimationFrame(() =>
+      next.scrollIntoView({ block: 'center', behavior: feedback.motionEnabled ? 'smooth' : 'auto' }),
+    );
+  }
+}
+
 function renderOverview() {
   const records = lessons.map((course) => session.read(course));
   const counts = summarizeLessons(records);
@@ -140,10 +245,22 @@ function renderOverview() {
   const suggested = session.solved ? recommendLesson(lessons, records) : current;
   resume.href = lessonHref(hasProgress ? suggested || current : lessons[0]);
   if (session.solved && suggested && needsRetest(session.read(suggested))) resume.href += '&retest=1';
-  resume.textContent = hasProgress ? text.pages.resume : text.pages.start;
+  resume.textContent = hasProgress
+    ? suggested
+      ? text.pages.nextStation(suggested.title)
+      : text.pages.resume
+    : text.pages.start;
 
   const catalog = $('#courses');
   const tracks = $('#tracks');
+  const map = buildMap(lessons, records);
+  $('#catalog-map-btn').setAttribute('aria-pressed', String(catalogMode === 'map'));
+  $('#catalog-list-btn').setAttribute('aria-pressed', String(catalogMode === 'list'));
+  $('#map-next-note').textContent = map.next ? text.map.nextNote(map.next.title) : text.map.allDone;
+  $('#map').hidden = catalogMode !== 'map';
+  catalog.hidden = catalogMode !== 'list';
+  if (catalogMode === 'map') renderMap(map);
+  else $('#map').replaceChildren();
   catalog.replaceChildren();
   tracks.replaceChildren();
   for (const mode of ['diagram', 'legal', 'animation']) {
@@ -260,6 +377,12 @@ function askPromotion(promotions, onPick) {
 }
 
 function clickSquare(square, promotion) {
+  const before = {
+    solved: session.solved,
+    errors: session.record.errors,
+    key: session.board.key,
+    selected: session.selected,
+  };
   const result = session.click(square, promotion);
   if (result?.status === 'choose-promotion') {
     askPromotion(result.promotions, (type) => clickSquare(square, type));
@@ -268,6 +391,29 @@ function clickSquare(square, promotion) {
   }
   render();
   focusSquare(square);
+  announceLessonTap(before);
+}
+
+// The companion only reacts after the session has already decided the outcome.
+function announceLessonTap(before) {
+  if (session.solved && !before.solved) {
+    if (session.phase === 'check') {
+      showCompanion('lesson', session.record.errors === 0 ? 'lesson-check-passed' : 'lesson-check-soft');
+    } else {
+      showCompanion('lesson', 'lesson-solved');
+    }
+    feedback.play('solved');
+    return;
+  }
+  if (session.record.errors > before.errors) {
+    showCompanion('lesson', 'lesson-blocked');
+    feedback.play('gentle');
+  } else if (session.board.key !== before.key) {
+    showCompanion('lesson', 'lesson-progress');
+    feedback.play('move');
+  } else if (session.selected && session.selected !== before.selected) {
+    showCompanion('lesson', 'lesson-select');
+  }
 }
 
 const boardSquares = [...allSquares].sort((a, b) => b[1] - a[1] || a.charCodeAt(0) - b.charCodeAt(0));
@@ -295,6 +441,19 @@ function gridButtons(
     button.tabIndex = square === focus ? 0 : -1;
     button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === selected ? ' selected' : ''}`;
     button.setAttribute('aria-label', label(square, occupant, targets.has(square), clues.has(square)));
+    const showFile = flipped ? rank === 8 : rank === 1;
+    const showRank = flipped ? square[0] === 'h' : square[0] === 'a';
+    for (const [show, className, content] of [
+      [showRank, 'coord coord-rank', String(rank)],
+      [showFile, 'coord coord-file', square[0]],
+    ]) {
+      if (!show) continue;
+      const coord = document.createElement('span');
+      coord.className = className;
+      coord.textContent = content;
+      coord.setAttribute('aria-hidden', 'true');
+      button.append(coord);
+    }
     if (occupant) {
       const span = document.createElement('span');
       span.className = occupant.color === 'b' ? 'piece black-piece' : 'piece';
@@ -481,6 +640,64 @@ function afterAction() {
 
 let practiceFocus = practice.settings.side === 'b' ? 'a8' : 'a1';
 let practiceIdleTimer = null;
+let practiceCompanionState = 'setup';
+
+function practiceResultEvent() {
+  if (practice.result?.winner === practice.settings.side) return 'practice-win';
+  if (practice.result?.winner === null) {
+    return practice.result.reason === 'early' || practice.result.reason === 'claim'
+      ? 'practice-early'
+      : 'practice-draw';
+  }
+  return 'practice-lose';
+}
+
+// Announces phase changes (thinking, turn, end) only when the phase really changed.
+function syncPracticeCompanion() {
+  let state;
+  if (!practice.started) state = 'setup';
+  else if (practice.ended) state = `ended:${practice.gameId || ''}`;
+  else if (practice.thinking) state = 'thinking';
+  else if (practice.playerTurn) state = 'turn';
+  else state = 'waiting';
+  if (state === practiceCompanionState) return;
+  const previous = practiceCompanionState;
+  practiceCompanionState = state;
+  if (state === 'setup') return;
+  if (state === 'thinking') {
+    showCompanion('practice', 'practice-thinking');
+  } else if (state === 'turn') {
+    showCompanion('practice', 'practice-turn');
+  } else if (state.startsWith('ended:')) {
+    const kind = practiceResultEvent();
+    showCompanion('practice', kind, { highlights: practice.highlights });
+    feedback.play(kind === 'practice-win' || kind === 'practice-draw' ? 'solved' : 'gentle');
+  } else if (previous !== 'thinking') {
+    showCompanion('practice', 'practice-moved');
+  }
+}
+
+function announcePracticeTap(result) {
+  switch (result?.status) {
+    case 'select':
+      showCompanion('practice', 'practice-select');
+      break;
+    case 'warn':
+      showCompanion('practice', 'practice-warn');
+      feedback.play('gentle');
+      break;
+    case 'illegal':
+      showCompanion('practice', 'practice-illegal');
+      feedback.play('gentle');
+      break;
+    case 'moved':
+      showCompanion('practice', practice.lastEvent || 'practice-moved');
+      feedback.play('move');
+      break;
+    default:
+      break;
+  }
+}
 
 function practiceSquareLabel(square, occupant, isTarget, isClue) {
   const piece = occupant
@@ -503,6 +720,7 @@ function practiceTap(square, promotion) {
   }
   renderPractice();
   focusPracticeSquare(practice.selected || square);
+  announcePracticeTap(result);
 }
 
 function renderPracticeBoard() {
@@ -608,6 +826,7 @@ function fillReview(list, review) {
 }
 
 function renderPracticeReview() {
+  fillHighlights($('#practice-highlights'), $('#practice-highlights-list'), practice.highlights);
   fillReview($('#practice-review-list'), practice.review);
   $('#practice-review').hidden = !practice.ended;
   renderPracticeAnalysis();
@@ -675,6 +894,7 @@ function renderLastPractice(record) {
   panel.hidden = !record;
   if (!record) return;
   $('#practice-last-result').textContent = historyResult(record);
+  fillHighlights($('#practice-last-highlights'), $('#practice-last-highlights-list'), record.highlights || []);
   fillReview($('#practice-last-list'), record.review);
   const analysis = record.analysis || [];
   const analysisPanel = $('#practice-last-analysis');
@@ -754,6 +974,7 @@ function renderPractice() {
   $('#practice-again').hidden = !practice.ended;
   renderPracticeReview();
   schedulePracticeHint();
+  syncPracticeCompanion();
 }
 
 function schedulePracticeHint() {
@@ -989,9 +1210,28 @@ const onlineDrag = attachDrag(onlineBoard, {
   drop: (from, to) => onlineTap(to),
 });
 
+$('#catalog-map-btn').addEventListener('click', () => {
+  catalogMode = 'map';
+  renderOverview();
+});
+$('#catalog-list-btn').addEventListener('click', () => {
+  catalogMode = 'list';
+  renderOverview();
+});
+$('#sound-toggle').addEventListener('change', (event) => {
+  feedback.setSound(event.target.checked);
+  syncFeedbackControls();
+  if (event.target.checked) feedback.play('move');
+});
+$('#motion-toggle').addEventListener('change', (event) => {
+  feedback.setMotion(event.target.checked);
+  syncFeedbackControls();
+});
 $('#practice-start').addEventListener('click', () => {
   const side = document.querySelector('input[name="practice-side"]:checked')?.value || 'w';
   const assistance = document.querySelector('input[name="practice-combo"]:checked')?.value || 'learn';
+  practiceCompanionState = 'setup';
+  practiceCompanion.reset();
   practice.start({ side, assistance, level: text.practice.combos[assistance].level });
   resetPracticeFocus();
   renderPractice();
@@ -1016,6 +1256,7 @@ $('#practice-claim').addEventListener('click', () => {
 $('#practice-undo').addEventListener('click', () => {
   practice.undo();
   renderPractice();
+  showCompanion('practice', 'practice-undo');
 });
 $('#practice-retry').addEventListener('click', () => {
   practice.retryEngine();
@@ -1028,12 +1269,16 @@ $('#practice-end').addEventListener('click', () => {
 $('#practice-restart').addEventListener('click', () => {
   if (!window.confirm(text.practice.confirmRestart)) return;
   stopSpeaking();
+  practiceCompanionState = 'setup';
+  practiceCompanion.reset();
   practice.restart();
   resetPracticeFocus();
   renderPractice();
 });
 $('#practice-again').addEventListener('click', () => {
   stopSpeaking();
+  practiceCompanionState = 'setup';
+  practiceCompanion.reset();
   practice.start(practice.settings);
   resetPracticeFocus();
   renderPractice();
@@ -1041,6 +1286,7 @@ $('#practice-again').addEventListener('click', () => {
 $('#practice-change-setup').addEventListener('click', () => {
   if (!practice.ended && practice.moves.length && !window.confirm(text.practice.confirmRestart)) return;
   stopSpeaking();
+  practiceCompanionState = 'setup';
   practice.openSetup();
   renderPractice();
 });
@@ -1097,22 +1343,32 @@ $('#promotion-cancel').addEventListener('click', () => promotionDialog.close());
 hintButton.addEventListener('click', () => {
   session.hint();
   render();
+  showCompanion('lesson', 'lesson-hint');
 });
 checkButton.addEventListener('click', () => {
   session.check();
   afterAction();
+  if (session.phase === 'check') showCompanion('lesson', 'lesson-check-start');
 });
 skipButton.addEventListener('click', () => {
   session.skipCheck();
   afterAction();
+  showCompanion('lesson', 'lesson-skipped');
 });
 claimButton.addEventListener('click', () => {
+  const errors = session.record.errors;
   session.claim();
   afterAction();
+  showCompanion(
+    'lesson',
+    session.phase === 'check' ? (errors === 0 ? 'lesson-check-passed' : 'lesson-check-soft') : 'lesson-solved',
+  );
+  feedback.play('solved');
 });
 $('#reset').addEventListener('click', () => {
   session.restart();
   afterAction();
+  showCompanion('lesson', 'lesson-restarted');
 });
 speakButton.addEventListener('click', () => {
   stopSpeaking();
@@ -1124,6 +1380,7 @@ speakButton.addEventListener('click', () => {
 function showPage() {
   const hash = window.location.hash.slice(1);
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
+  if (hash === 'diagram' || hash === 'legal') catalogMode = 'list';
   const lesson = lessons.some((course) => course.id === linkedLesson) || hash === 'board';
   const view = catalog
     ? 'catalog'
@@ -1159,8 +1416,14 @@ function showPage() {
     stopSpeaking();
     clearTimeout(practiceIdleTimer);
     practiceIdleTimer = null;
-    if (view === 'lesson') render();
-    else renderOverview();
+    if (view === 'lesson') {
+      lessonCompanion.reset();
+      render();
+      showCompanion('lesson', session.solved ? 'lesson-already-solved' : 'lesson-welcome');
+    } else {
+      if (view === 'catalog') mapScrolled = false;
+      renderOverview();
+    }
   }
   const title = view === 'lesson' ? session.course.title : text.pages[view];
   document.title = `${title} · ${text.pages.brand}`;

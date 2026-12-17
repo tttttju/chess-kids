@@ -1,6 +1,6 @@
 # 小小棋手
 
-儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾，规则事实之后最多补充两条电脑建议；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。
+儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局，最高难度由自研浅层搜索运行在 Web Worker 中。课程目录默认是一张「微缩王国」闯关地图（六个地区 34 个站点，可切换列表），首页主按钮直接指向下一站；陪练角色「小兵豆豆」在学习页和陪练页按事实说话；落子、完成和出错有可关闭的轻音效与动效；对局结束先显示「本局亮点」。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾，规则事实之后最多补充两条电脑建议；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。
 
 ## 文档地图
 
@@ -13,6 +13,7 @@
 - [`docs/design/2026-11-30-engine-review-design.md`](docs/design/2026-11-30-engine-review-design.md)：基于引擎评分的复盘方案（候选筛选、评分阈值、历史更新与降级）。
 - [`docs/online-match.md`](docs/online-match.md)：联机协议、运行方式和部署约束。
 - [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度的固定局面标定结果，由 `npm run calibrate` 生成。
+- [`docs/design/2026-12-17-companion-map-design.md`](docs/design/2026-12-17-companion-map-design.md)：陪练角色「小兵豆豆」与闯关地图「微缩王国」的实现方案（已实现）。
 
 ## 运行和测试
 
@@ -40,11 +41,11 @@ npm run relay   # 默认监听 8080；PORT 和 HOST 可调整
 ```sh
 npm run lint          # ESLint
 npm run format:check  # Prettier 检查；npm run format 自动格式化
-npm run verify:ui     # 桌面/平板/手机、拖拽、键盘、朗读、陪练、电脑建议和双人联机流程（需要 Chrome）
+npm run verify:ui     # 桌面/平板/手机、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、本局亮点、电脑建议和双人联机流程（需要 Chrome）
 npm run calibrate     # 三档难度与复盘分析的固定局面标定，写入 docs/engine-calibration.md
 ```
 
-`verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；截图写入 `ui-shots/`（不纳入版本库）。
+`verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；脚本自带进程内静态服务器，只依赖 Node.js 和 Chrome；截图写入 `ui-shots/`（不纳入版本库）。
 
 浏览器使用 `node_modules/chess.js/dist/esm/chess.js`，部署静态站点时必须包含该文件，或在后续引入构建工具时将其打包。棋规依赖为 `chess.js` 1.4.0，采用 BSD-2-Clause 许可证；发布时保留其许可证（见 `node_modules/chess.js/LICENSE`）。联机转发服务使用 `ws` 8.23.1（MIT），只在 Node.js 服务端运行，不进入静态页面。
 
@@ -57,27 +58,32 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 ## 模块
 
 - `src/courses.js`：课程内容、棋子文案和知识点。
+- `assets/`：AI 生成的原创角色表情与地图背景 WebP（见 `assets/README.md`），随 MIT 分发。
 - `src/text.js`：其余所有面向孩子的界面文字。
 - `src/diagram.js`：示意棋盘走法（考虑阻挡和吃子，不判断王的安全），不用于实战棋规。
 - `src/rules.js`：基于 chess.js 的合法局面、走法和对局历史适配。
 - `src/lesson.js`：目标判定、求解器、提示线索与示范、走子记录重放（含演练关脚本与可申请和棋）。
 - `src/progress.js`：掌握判定、关卡与知识点状态、复习推荐。
-- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定、规则事实回顾和后台电脑建议；结束时先保存历史，再更新分析结果。
-- `src/review.js`：规则事实与送子判断（`reviewFacts`、`losesMaterial`），供陪练和引擎复盘共用。
+- `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定、即时事件（`lastEvent`）、本局亮点、规则事实回顾和后台电脑建议；结束时先保存历史（含亮点），再更新分析结果。
+- `src/review.js`：规则事实、送子判断与本局亮点（`reviewFacts`、`losesMaterial`、`gameHighlights`），供陪练和引擎复盘共用。
 - `src/review-analysis.js`：候选局面筛选、评分换算、阈值、去重和降级；接收注入的 `analyze(fen)`。
 - `src/engine-search.js`：自研浅层搜索、三档难度参数和 `analyzePosition` 复盘分析，只在合法局面上运行。
 - `src/engine-worker.js`、`src/engine.js`：工作线程入口与主线程客户端，支持走子与分析请求；主线程会再次验证引擎走法，并丢弃旧版本结果。
-- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好、最近十局对局历史和联机转发地址。
+- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好、声音/动画反馈偏好（独立键 `chess-kids-feedback-v1`）、最近十局对局历史（含可选亮点）和联机转发地址。
+- `src/companion.js`：陪练角色「小兵豆豆」的事件到表情/台词映射与固定轮换，纯逻辑不操作页面。
+- `src/map.js`：闯关地图的地区定义、关卡归属（`regionFor`）和站点模型（`buildMap`），不含 DOM。
+- `src/feedback.js`：WebAudio 合成音效与动画开关判断，音频不可用时静默返回。
 - `src/online.js`、`src/match.js`：联机 WebSocket 封装，以及单端对局状态、同步、重开、认输和和棋；不包含 DOM。
 - `server/relay.js`：双人联机转发服务，只管理房间、角色、步数并转发消息。
 - `src/app.js`、`src/navigation.js`：页面与棋盘交互（点击、拖拽、键盘、黑方翻转视角）、朗读、历史展示和页面导航。
-- `scripts/verify-ui.mjs`：浏览器布局、拖拽、键盘、朗读、陪练和双人联机流程检查。
+- `scripts/verify-ui.mjs`：浏览器布局、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、本局亮点和双人联机流程检查。
 - `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
 - `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`：联机协议、状态和连接测试。
 - `tests/review-analysis.test.js`：候选筛选、评分换算、阈值与取消测试。
+- `tests/companion.test.js`、`tests/map.test.js`、`tests/feedback.test.js`、`tests/highlights.test.js`：角色台词、地图站点、音效开关和本局亮点测试。
 - `docs/online-match.md`：联机协议、运行方式和部署约束。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。
 
 ## 许可证
 
-本项目代码采用 [MIT 许可证](LICENSE)。浏览器运行时依赖 `chess.js` 1.4.0 采用 BSD-2-Clause，发布时需保留其许可证（见 `node_modules/chess.js/LICENSE`）；联机转发服务依赖 `ws` 8.23.1，采用 MIT 许可证。FIDE 规则原文版权归 FIDE 所有，本仓库只保留要点摘要并链接官方来源。
+本项目代码与 `assets/` 下 AI 生成的原创素材采用 [MIT 许可证](LICENSE)。浏览器运行时依赖 `chess.js` 1.4.0 采用 BSD-2-Clause，发布时需保留其许可证（见 `node_modules/chess.js/LICENSE`）；联机转发服务依赖 `ws` 8.23.1，采用 MIT 许可证。FIDE 规则原文版权归 FIDE 所有，本仓库只保留要点摘要并链接官方来源。
