@@ -1,7 +1,7 @@
 // Teaching logic shared by every lesson: goal checks, the solver behind clues and
 // demonstrations, move attempts and replay of saved moves. It holds no UI state.
 import { DiagramBoard } from './diagram.js';
-import { RulesGame } from './rules.js';
+import { RulesGame, pieceValue } from './rules.js';
 import { lessons, pieces } from './courses.js';
 import { text } from './text.js';
 
@@ -15,6 +15,19 @@ const setupFor = (course, goal) => (course.practice?.goal === goal ? course.prac
 
 // `board` is the position after `move` was played; `context.inCheckBefore` records
 // whether the mover was in check before the move (capture-checker goals).
+// Whether black can win material on a square (attacked and either undefended or
+// only defended by a costlier piece). Used to reject "protect the knight" moves
+// whose protector is itself taken at once, such as Rc1 walking into Bxc1 next to
+// the defended knight.
+function losesPiece(board, square) {
+  const attackers = board.game.attackers(square, 'b');
+  if (!attackers.length) return false;
+  const defenders = board.game.attackers(square, 'w');
+  if (!defenders.length) return true;
+  const cheapest = Math.min(...attackers.map((from) => pieceValue(board.game.get(from))));
+  return cheapest < pieceValue(board.game.get(square));
+}
+
 export function goalMet(goal, board, move, context = {}) {
   if (!move) return false;
   const flags = move.flags || '';
@@ -36,9 +49,12 @@ export function goalMet(goal, board, move, context = {}) {
       const at = move.from === goal.square ? move.to : goal.square;
       const occupant = board.pieceAt(at);
       if (!occupant || occupant.color !== 'w') return false;
-      // Being attacked is fine as long as a white piece can take back at once.
+      // Being attacked is fine as long as a white piece can take back at once,
+      // and that protector must not itself be left hanging.
       if (!board.game.isAttacked(at, board.turn)) return true;
-      return board.game.isAttacked(at, 'w');
+      const defenders = board.game.attackers(at, 'w');
+      if (!defenders.length) return false;
+      return defenders.every((square) => !losesPiece(board, square));
     }
     case 'checkmate':
       return board.status?.result === 'checkmate';

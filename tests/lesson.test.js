@@ -310,6 +310,20 @@ test('保护目标：走开或建立保护都算，威胁仍在不算', () => {
   assert.equal(attempt(defended, defended, course.practice.goal, 'd1', 'd3').status, 'solved');
 });
 
+test('保护目标：保护棋子的白棋自己被白吃不算完成', () => {
+  const course = lessons.find((item) => item.id === 'defend-piece');
+  // 车到 c1 看似保护 c3 的马，但黑象 b2 可以直接吃掉这辆车。
+  const board = createBoard(course, 'practice');
+  assert.equal(attempt(course, board, course.practice.goal, 'd1', 'c1').status, 'not-goal');
+  assert.equal(board.pieceAt('d1')?.type, 'r');
+  // 王到 d2 建立保护且王本身安全，仍然算完成。
+  const king = createBoard(course, 'practice');
+  assert.equal(attempt(course, king, course.practice.goal, 'e1', 'd2').status, 'solved');
+  // 检查阶段仍可解（保护马且不丢子）。
+  const check = createBoard(course, 'check');
+  assert.ok(solve(course, check, course.check.goal));
+});
+
 test('和棋目标：吃到子力不足判和，局面仍有棋力时不算', () => {
   const rich = new RulesGame('4k3/8/8/8/3b4/8/2N5/QK6 w - - 0 1');
   const queenMove = rich.move('a1', 'a5');
