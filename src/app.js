@@ -1,6 +1,7 @@
 import { adjacentSquare } from './navigation.js';
 import { lessons, pieces, knowledge } from './courses.js';
-import { text } from './text.js?v=stockfish-v1';
+import { text } from './text.js?v=editorial-v1';
+import { ensurePieceDefs, createPieceSvg, createIconSvg } from './pieces-svg.js';
 import { nextLesson } from './lesson.js';
 import { allSquares } from './diagram.js';
 import { lessonStatus, summarizeLessons, recommendLesson, isRetestDue, knowledgeStatus } from './progress.js';
@@ -80,22 +81,83 @@ const onlineRoomInput = $('#online-room');
 const promotionDialog = $('#promotion-dialog');
 let focusedSquare = session.selected || 'a1';
 
+ensurePieceDefs();
+const brandSeal = $('#brand-seal');
+if (brandSeal) {
+  const sealPiece = createPieceSvg('n', 'brass');
+  if (sealPiece) brandSeal.replaceChildren(sealPiece);
+}
+
+const ROMAN_VOLUMES = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
+const FILES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+function setButtonContent(button, iconName, label) {
+  if (!button) return;
+  const icon = createIconSvg(iconName);
+  button.replaceChildren(...(icon ? [icon, document.createTextNode(label)] : [document.createTextNode(label)]));
+}
+
+function renderBoardCoords(ranksEl, filesEl, flipped = false) {
+  if (ranksEl) {
+    const ranks = flipped ? [...RANKS].reverse() : RANKS;
+    ranksEl.replaceChildren(...ranks.map((label) => element('span', '', label)));
+  }
+  if (filesEl) {
+    const files = flipped ? [...FILES].reverse() : FILES;
+    filesEl.replaceChildren(...files.map((label) => element('span', '', label)));
+  }
+}
+
+function renderDemoBoard() {
+  const demo = $('#home-demo-board');
+  if (!demo) return;
+  const cells = [];
+  for (let rank = 5; rank >= 1; rank--) {
+    for (let file = 0; file < 5; file++) {
+      const square = `${String.fromCharCode(97 + file)}${rank}`;
+      const cell = document.createElement('span');
+      cell.className = `demo-sq ${(file + rank) % 2 ? 'dark' : 'light'}`;
+      if (square === 'a1') {
+        const pieceWrap = document.createElement('span');
+        pieceWrap.className = 'demo-piece';
+        const svg = createPieceSvg('r', 'w');
+        if (svg) pieceWrap.append(svg);
+        cell.append(pieceWrap);
+      } else if (square === 'a5') {
+        const starWrap = document.createElement('span');
+        starWrap.className = 'demo-star';
+        const star = createIconSvg('star');
+        if (star) starWrap.append(star);
+        cell.append(starWrap);
+      }
+      cells.push(cell);
+    }
+  }
+  const path = document.createElement('span');
+  path.className = 'demo-path';
+  path.setAttribute('aria-hidden', 'true');
+  demo.replaceChildren(...cells, path);
+}
+
 function fillStaticText() {
   for (const element of document.querySelectorAll('[data-copy]')) {
     element.textContent = text.pages[element.dataset.copy];
   }
   $('#overview').textContent = text.pages.overview(lessons.length);
+  $('#home-more').textContent = text.pages.homeMore;
+  renderDemoBoard();
   $('#change-course').textContent = text.pages.catalog;
   $('#home-progress').setAttribute('aria-label', text.pages.growth);
   $('#task-tag').textContent = text.task;
-  $('#how-to').textContent = text.howTo;
+  setButtonContent($('#how-to'), 'help', text.pages.howToToggle);
   $('#how-to-body').textContent = text.howToBody;
-  hintButton.textContent = text.button.hint;
+  setButtonContent(hintButton, 'hint', text.button.hint);
   skipButton.textContent = text.button.skip;
   claimButton.textContent = text.button.claimDraw;
-  speakButton.textContent = text.button.speak;
+  setButtonContent(speakButton, 'speak', text.button.speak);
   speakButton.hidden = !('speechSynthesis' in window);
-  practiceSpeakButton.textContent = text.button.speak;
+  setButtonContent(practiceSpeakButton, 'speak', text.button.speak);
   practiceSpeakButton.hidden = !('speechSynthesis' in window);
   $('#practice-last-title').textContent = text.practice.history.lastTitle;
   $('#promotion-title').textContent = text.promotionTitle;
@@ -106,10 +168,10 @@ function fillStaticText() {
   $('#practice-side-label').textContent = text.practice.side;
   $('#practice-combo-label').textContent = text.practice.combo;
   $('#practice-start').textContent = text.practice.start;
-  $('#practice-hint').textContent = text.practice.hint;
+  setButtonContent($('#practice-hint'), 'hint', text.practice.hint);
   $('#practice-claim').textContent = text.practice.claim;
   $('#practice-end').textContent = text.practice.end;
-  $('#practice-restart').textContent = text.practice.restart;
+  setButtonContent($('#practice-restart'), 'restart', text.practice.restart);
   $('#practice-retry').textContent = text.practice.retry;
   $('#practice-again').textContent = text.practice.review.again;
   $('#practice-change-setup').textContent = text.practice.changeSetup;
@@ -118,14 +180,17 @@ function fillStaticText() {
   $('#practice-last-analysis-title').textContent = text.practice.review.analysisTitle;
   $('#practice-highlights-title').textContent = text.practice.highlights.title;
   $('#practice-last-highlights-title').textContent = text.practice.highlights.title;
-  $('#catalog-map-btn').textContent = text.map.mapView;
-  $('#catalog-list-btn').textContent = text.map.listView;
+  setButtonContent($('#catalog-map-btn'), 'map', text.map.mapView);
+  setButtonContent($('#catalog-list-btn'), 'list', text.map.listView);
   $('#catalog-view-toggle').setAttribute('aria-label', text.map.viewLabel);
   $('#feedback-settings-title').textContent = text.pages.feedbackTitle;
   syncFeedbackControls();
   $('#online-setup-tag').textContent = text.online.setupTag;
   $('#online-setup-heading').textContent = text.online.setupHeading;
   $('#online-setup-intro').textContent = text.online.setupIntro;
+  $('#online-create-heading').textContent = text.online.createHeading;
+  $('#online-join-heading').textContent = text.online.joinHeading;
+  setButtonContent($('#online-server-toggle'), 'settings', text.online.serverToggle);
   $('#online-server-label').textContent = text.online.server;
   $('#online-server-hint').textContent = text.online.serverHint;
   $('#online-create').textContent = text.online.create;
@@ -135,7 +200,7 @@ function fillStaticText() {
   $('#online-waiting-tag').textContent = text.online.setupTag;
   $('#online-waiting-status').textContent = text.online.waiting;
   $('#online-waiting-hint').textContent = text.online.waitingHint;
-  $('#online-copy').textContent = text.online.copy;
+  setButtonContent($('#online-copy'), 'copy', text.online.copy);
   $('#online-cancel').textContent = text.online.cancel;
   $('#online-claim').textContent = text.online.claim;
   $('#online-resign').textContent = text.online.resign;
@@ -208,10 +273,22 @@ function renderMap(model) {
       section.dataset.region = region.id;
       const regionImage = new URL(`assets/map/region-${regionIndex + 1}.webp`, document.baseURI).href;
       section.style.setProperty('--region-image', `url("${regionImage}")`);
-      const heading = element('h2', '', region.title);
+      const plate = document.createElement('div');
+      plate.className = 'map-plate';
+      const head = document.createElement('header');
+      head.className = 'map-region-head';
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'map-title-wrap';
+      titleWrap.append(
+        element('span', 'map-volume', text.pages.volumeTag(regionIndex + 1)),
+        element('h2', '', region.title),
+      );
       const count = element('span', 'map-region-count', text.map.regionProgress(region.done, region.total));
-      const head = element('header', 'map-region-head', '');
-      head.append(heading, count);
+      head.append(titleWrap, count);
+      plate.append(head);
+
+      const trail = document.createElement('div');
+      trail.className = 'map-trail';
       const list = document.createElement('ol');
       list.className = 'map-stations';
       for (const station of region.items) {
@@ -223,15 +300,35 @@ function renderMap(model) {
         const state = station.due ? text.button.retestDue : text.status[station.status];
         link.setAttribute('aria-label', text.map.stationLabel(station.title, station.isNext ? text.map.next : state));
         if (station.isNext) link.setAttribute('aria-current', 'step');
-        const mark = element('span', 'station-mark', pieces[station.piece].symbol.b);
+        const mark = document.createElement('span');
+        mark.className = 'station-mark';
         mark.setAttribute('aria-hidden', 'true');
+        const pieceTone = station.status === 'mastered' ? 'brass' : station.isNext ? 'w' : 'emerald';
+        const pieceSvg = createPieceSvg(station.piece, pieceTone);
+        if (pieceSvg) mark.append(pieceSvg);
+        const badgeIcon =
+          station.status === 'mastered'
+            ? 'crown'
+            : station.status === 'completed'
+              ? 'check'
+              : station.isNext
+                ? 'flag'
+                : null;
+        if (badgeIcon) {
+          const badge = document.createElement('span');
+          badge.className = 'station-badge';
+          const ico = createIconSvg(badgeIcon);
+          if (ico) badge.append(ico);
+          mark.append(badge);
+        }
         const body = element('span', 'station-text', '');
         body.append(element('span', 'station-name', station.title), element('span', 'station-state', state));
         link.append(mark, body);
         item.append(link);
         list.append(item);
       }
-      section.append(head, list);
+      trail.append(list);
+      section.append(plate, trail);
       return section;
     }),
   );
@@ -266,6 +363,24 @@ function renderOverview() {
   const catalog = $('#courses');
   const tracks = $('#tracks');
   const map = buildMap(lessons, records);
+  const journey = $('#home-journey');
+  if (journey) {
+    const nextRegionId = map.next ? map.regions.find((r) => r.items.some((item) => item.isNext))?.id : null;
+    journey.replaceChildren(
+      ...map.regions.map((region, index) => {
+        const node = document.createElement('li');
+        const state =
+          region.done >= region.total ? 'mastered' : region.done > 0 || region.id === nextRegionId ? 'active' : 'idle';
+        node.className = `journey-node journey-${state}`;
+        node.append(
+          element('span', 'journey-numeral', ROMAN_VOLUMES[index] || String(index + 1)),
+          element('span', 'journey-dot', ''),
+          element('span', 'journey-name', region.title),
+        );
+        return node;
+      }),
+    );
+  }
   $('#catalog-map-btn').setAttribute('aria-pressed', String(catalogMode === 'map'));
   $('#catalog-list-btn').setAttribute('aria-pressed', String(catalogMode === 'list'));
   $('#map-next-note').textContent = map.next ? text.map.nextNote(map.next.title) : text.map.allDone;
@@ -275,6 +390,11 @@ function renderOverview() {
   else $('#map').replaceChildren();
   catalog.replaceChildren();
   tracks.replaceChildren();
+  const trackVolume = {
+    diagram: text.pages.volumeTag(1),
+    legal: text.pages.volumeTag(2),
+    animation: text.pages.rulesTheaterTag,
+  };
   for (const mode of ['diagram', 'legal', 'animation']) {
     const courses = lessons.filter((course) => course.mode === mode);
     const name = text.pages[mode];
@@ -282,19 +402,23 @@ function renderOverview() {
     const track = document.createElement('a');
     track.className = `track track-${mode}`;
     track.href = mode === 'animation' ? 'rules-animation.html' : `./#${mode}`;
-    const mark = element('span', 'track-mark', { diagram: '♞', legal: '♚', animation: '▷' }[mode]);
+    const mark = document.createElement('span');
+    mark.className = 'track-mark';
     mark.setAttribute('aria-hidden', 'true');
-    track.append(
-      mark,
-      element('small', 'track-count', count),
-      element('h3', '', name),
-      element('p', '', text.pages[mode + 'Intro']),
-    );
+    const markNode =
+      mode === 'animation'
+        ? createIconSvg('play')
+        : createPieceSvg(mode === 'diagram' ? 'n' : 'k', mode === 'diagram' ? 'emerald' : 'brass');
+    if (markNode) mark.append(markNode);
+    const head = document.createElement('div');
+    head.className = 'track-head';
+    head.append(mark, element('span', 'track-volume', trackVolume[mode]), element('small', 'track-count', count));
+    track.append(head, element('h3', '', name), element('p', '', text.pages[mode + 'Intro']));
     tracks.append(track);
     if (!courses.length) continue;
     const section = document.createElement('section');
     section.id = mode;
-    const heading = element('h2', 'section-heading', name);
+    const heading = element('h2', 'section-heading editorial-divider', name);
     heading.append(element('small', 'group-count', count));
     const list = element('div', 'lesson-list', '');
     for (const course of courses) {
@@ -302,8 +426,11 @@ function renderOverview() {
       const link = element('a', 'lesson-link', '');
       const due = isRetestDue(records[index].progress);
       link.href = lessonHref(course) + (due ? '&retest=1' : '');
-      const piece = element('b', 'lesson-piece', pieces[course.piece].symbol.b);
+      const piece = document.createElement('b');
+      piece.className = 'lesson-piece';
       piece.setAttribute('aria-hidden', 'true');
+      const pieceSvg = createPieceSvg(course.piece, 'emerald');
+      if (pieceSvg) piece.append(pieceSvg);
       link.append(
         piece,
         element('strong', '', course.title),
@@ -328,7 +455,16 @@ function renderOverview() {
     ...knowledgeStatus(knowledge, lessons, records).map((point) => {
       const item = document.createElement('li');
       item.className = `knowledge-${point.status}`;
-      item.textContent = `${point.title}：${text.knowledgeStatus[point.status]}`;
+      const seal = document.createElement('span');
+      seal.className = 'knowledge-seal';
+      seal.setAttribute('aria-hidden', 'true');
+      if (point.status === 'mastered') {
+        const ico = createIconSvg('crown');
+        if (ico) seal.append(ico);
+      } else if (point.status === 'practicing') {
+        seal.append(element('span', 'seal-arc', ''));
+      }
+      item.append(seal, element('span', 'knowledge-text', `${point.title}：${text.knowledgeStatus[point.status]}`));
       return item;
     }),
   );
@@ -344,7 +480,11 @@ function renderPanel() {
   $('#hint-text').textContent = session.hintText;
   $('#feedback').textContent = session.feedback;
   $('#storage').textContent = session.storageNotice;
-  $('#reset').textContent = session.record.recoveryRequired ? text.button.restartDamaged : text.button.restart;
+  setButtonContent(
+    $('#reset'),
+    'restart',
+    session.record.recoveryRequired ? text.button.restartDamaged : text.button.restart,
+  );
   $('#lesson-number').textContent = text.pages.position(lessons.indexOf(course) + 1, lessons.length);
   const next = nextLesson(course.id);
   nextButton.textContent = next ? text.pages.nextLesson(next.title) : text.pages.catalog;
@@ -372,12 +512,17 @@ function squareLabel(square, occupant, isTarget, isClue, isLastMove) {
   return `${square}，${piece}${isTarget ? text.target : ''}${isClue ? text.clue : ''}${isLastMove ? text.lastMove : ''}`;
 }
 
-function askPromotion(promotions, onPick) {
+function askPromotion(promotions, onPick, color = 'w') {
   $('#promotion-options').replaceChildren(
     ...promotions.map((type) => {
       const option = document.createElement('button');
-      option.className = 'secondary';
-      option.textContent = pieces[type].name;
+      option.className = 'secondary promo-card';
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'promo-piece';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      const svg = createPieceSvg(type, color);
+      if (svg) iconWrap.append(svg);
+      option.append(iconWrap, element('span', 'promo-name', pieces[type].name));
       option.addEventListener('click', () => {
         promotionDialog.close();
         onPick(type);
@@ -471,18 +616,22 @@ function gridButtons(
     if (occupant) {
       const span = document.createElement('span');
       span.className = occupant.color === 'b' ? 'piece black-piece' : 'piece';
-      span.textContent = pieces[occupant.type].symbol[occupant.color];
+      const pieceSvg = createPieceSvg(occupant.type, occupant.color);
+      if (pieceSvg) span.append(pieceSvg);
       button.append(span);
     }
-    for (const [show, className, content] of [
-      [clues.has(square), 'clue', ''],
-      [targets.has(square), 'star', '★'],
-    ]) {
-      if (!show) continue;
+    if (clues.has(square)) {
       const mark = document.createElement('span');
-      mark.className = className;
-      mark.textContent = content;
+      mark.className = occupant ? 'clue clue-capture' : 'clue';
       mark.setAttribute('aria-hidden', 'true');
+      button.append(mark);
+    }
+    if (targets.has(square)) {
+      const mark = document.createElement('span');
+      mark.className = 'star';
+      mark.setAttribute('aria-hidden', 'true');
+      const star = createIconSvg('star', { className: 'star-svg' });
+      if (star) mark.append(star);
       button.append(mark);
     }
     button.addEventListener('click', () => onSquare(square));
@@ -499,7 +648,7 @@ function gridButtons(
 // Pointer-based dragging is a supplement to clicking and the keyboard. It starts
 // only on a piece the learner may move and reuses the existing select/drop paths,
 // so rules, promotion and warnings stay in the session and practice modules.
-function attachDrag(container, { canStart, symbol, version, select, drop }) {
+function attachDrag(container, { canStart, piece, version, select, drop }) {
   const THRESHOLD = 6;
   let drag = null;
   let suppressClick = false;
@@ -568,12 +717,15 @@ function attachDrag(container, { canStart, symbol, version, select, drop }) {
       select(drag.from);
       const button = container.querySelector(`[data-square="${drag.from}"]`);
       const size = button?.getBoundingClientRect().width || 40;
+      const dragged = piece(drag.from);
       const ghost = document.createElement('span');
-      ghost.className = 'drag-ghost';
-      ghost.textContent = symbol(drag.from);
+      ghost.className = dragged?.color === 'b' ? 'drag-ghost black-piece' : 'drag-ghost';
+      if (dragged) {
+        const svg = createPieceSvg(dragged.type, dragged.color);
+        if (svg) ghost.append(svg);
+      }
       ghost.style.width = `${size}px`;
       ghost.style.height = `${size}px`;
-      ghost.style.fontSize = `${size * 0.72}px`;
       ghost.setAttribute('aria-hidden', 'true');
       document.body.append(ghost);
       drag.ghost = ghost;
@@ -627,6 +779,7 @@ function attachDrag(container, { canStart, symbol, version, select, drop }) {
 }
 
 function renderBoard() {
+  renderBoardCoords($('#lesson-ranks'), $('#lesson-files'), false);
   board.replaceChildren(
     ...gridButtons(session.board, {
       selected: session.selected && !session.solved ? session.selected : null,
@@ -730,7 +883,7 @@ function focusPracticeSquare(square) {
 function practiceTap(square, promotion) {
   const result = practice.tap(square, promotion);
   if (result?.status === 'choose-promotion') {
-    askPromotion(result.promotions, (type) => practiceTap(square, type));
+    askPromotion(result.promotions, (type) => practiceTap(square, type), practice.settings.side);
     return;
   }
   renderPractice();
@@ -743,6 +896,7 @@ function renderPracticeBoard() {
   const clues = new Set([...practice.guideSquares, ...practice.hintSquares]);
   // Playing Black means looking at the board from Black's side, as in an online game.
   const flipped = practice.settings.side === 'b';
+  renderBoardCoords($('#practice-ranks'), $('#practice-files'), flipped);
   practiceBoard.replaceChildren(
     ...gridButtons(practice.board, {
       selected: practice.selected,
@@ -777,16 +931,32 @@ function choiceRadio(name, value, labelText, checked) {
 
 function renderPracticeSetup() {
   $('#practice-sides').replaceChildren(
-    ...['w', 'b'].map((side) =>
-      choiceRadio('practice-side', side, text.practice.sides[side], practice.settings.side === side),
-    ),
+    ...['w', 'b'].map((side) => {
+      const label = choiceRadio('practice-side', side, text.practice.sides[side], practice.settings.side === side);
+      label.classList.add('choice-side');
+      const emblem = document.createElement('span');
+      emblem.className = 'choice-emblem';
+      emblem.setAttribute('aria-hidden', 'true');
+      const pieceSvg = createPieceSvg('k', side);
+      if (pieceSvg) emblem.append(pieceSvg);
+      label.querySelector('input').after(emblem);
+      return label;
+    }),
   );
+  const comboPiece = { learn: 'p', try: 'n', solo: 'k' };
   $('#practice-combos').replaceChildren(
     ...COMBO_ORDER.map((assistance) => {
       const combo = text.practice.combos[assistance];
       const label = choiceRadio('practice-combo', assistance, '', practice.settings.assistance === assistance);
+      label.classList.add('choice-combo');
+      const emblem = document.createElement('span');
+      emblem.className = 'choice-emblem';
+      emblem.setAttribute('aria-hidden', 'true');
+      const pieceSvg = createPieceSvg(comboPiece[assistance], 'emerald');
+      if (pieceSvg) emblem.append(pieceSvg);
+      label.querySelector('input').after(emblem);
       label
-        .querySelector('span')
+        .querySelector('span:last-child')
         .replaceChildren(
           element('strong', '', combo.name),
           element('small', '', `${text.practice.levels[combo.level]} · ${combo.detail}`),
@@ -824,7 +994,8 @@ function miniBoard(fen) {
     const occupant = lookup.get(square);
     if (occupant) {
       cell.className += occupant.color === 'b' ? ' mini-piece black-piece' : ' mini-piece';
-      cell.textContent = pieces[occupant.type].symbol[occupant.color];
+      const pieceSvg = createPieceSvg(occupant.type, occupant.color);
+      if (pieceSvg) cell.append(pieceSvg);
     }
     wrap.append(cell);
   }
@@ -943,6 +1114,15 @@ function renderPracticeHistory() {
   list.replaceChildren(
     ...recent.map((record) => {
       const item = document.createElement('li');
+      const outcome =
+        record.result.reason === 'early'
+          ? 'early'
+          : record.result.winner === null
+            ? 'draw'
+            : record.result.winner === record.settings.side
+              ? 'win'
+              : 'lose';
+      item.dataset.outcome = outcome;
       item.append(
         element('strong', '', historyResult(record)),
         element(
@@ -987,7 +1167,7 @@ function renderPractice() {
   $('#practice-claim').hidden = !practice.claimable;
   $('#practice-undo').hidden = practice.ended || practice.settings.assistance === 'solo';
   $('#practice-undo').disabled = !practice.canUndo;
-  $('#practice-undo').textContent = practice.undoLabel;
+  setButtonContent($('#practice-undo'), 'undo', practice.undoLabel);
   $('#practice-retry').hidden = practice.ended || !practice.engineFailed;
   $('#practice-end').hidden = practice.ended;
   $('#practice-restart').hidden = practice.ended;
@@ -1018,14 +1198,11 @@ function stopSpeaking() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
-const pieceSymbol = (square, boardState) => {
-  const piece = boardState.pieceAt(square);
-  return piece ? pieces[piece.type].symbol[piece.color] : '';
-};
+const pieceAt = (square, boardState) => boardState.pieceAt(square);
 
 const lessonDrag = attachDrag(board, {
   canStart: (square) => !session.solved && session.board.pieceAt(square)?.color === 'w',
-  symbol: (square) => pieceSymbol(square, session.board),
+  piece: (square) => pieceAt(square, session.board),
   version: () => session.record.moves.length,
   select: (square) => clickSquare(square),
   drop: (from, to) => clickSquare(to),
@@ -1033,7 +1210,7 @@ const lessonDrag = attachDrag(board, {
 
 const practiceDrag = attachDrag(practiceBoard, {
   canStart: (square) => practice.playerTurn && practice.board.pieceAt(square)?.color === practice.settings.side,
-  symbol: (square) => pieceSymbol(square, practice.board),
+  piece: (square) => pieceAt(square, practice.board),
   version: () => practice.version,
   select: (square) => practiceTap(square),
   drop: (from, to) => practiceTap(to),
@@ -1067,7 +1244,7 @@ function onlineTap(square, promotion) {
   if (!onlineMatch) return;
   const result = onlineMatch.tap(square, promotion);
   if (result?.status === 'choose-promotion') {
-    askPromotion(result.promotions, (type) => onlineTap(square, type));
+    askPromotion(result.promotions, (type) => onlineTap(square, type), onlineMatch.color);
     return;
   }
   renderOnline();
@@ -1077,6 +1254,7 @@ function onlineTap(square, promotion) {
 function renderOnlineBoard() {
   if (!onlineMatch) return;
   const hadFocus = onlineBoard.contains(document.activeElement);
+  renderBoardCoords($('#online-ranks'), $('#online-files'), onlineMatch.color === 'b');
   onlineBoard.replaceChildren(
     ...gridButtons(onlineMatch.board, {
       selected: onlineMatch.selected,
@@ -1100,9 +1278,20 @@ function renderOnline() {
   $('#online-game').hidden = !match || match.status === 'waiting';
   for (const button of [$('#online-create'), $('#online-join')]) button.disabled = onlineConnecting;
   $('#online-error').textContent = onlineConnecting ? text.online.connecting : onlineError;
+  if (
+    onlineError === text.online.invalidServer ||
+    onlineError === text.online.connectionFailed ||
+    onlineError === text.online.connectionTimeout
+  ) {
+    $('#online-server-drawer').open = true;
+  }
   if (!match) return;
   if (match.status === 'waiting') {
-    $('#online-room-code').textContent = match.room;
+    $('#online-room-code').replaceChildren(
+      ...String(match.room)
+        .split('')
+        .map((ch) => element('span', 'code-tile', ch)),
+    );
     $('#online-copy-status').textContent = onlineCopyStatus;
     return;
   }
@@ -1225,7 +1414,7 @@ function leaveOnline(confirmFirst = true) {
 const onlineDrag = attachDrag(onlineBoard, {
   canStart: (square) =>
     Boolean(onlineMatch?.playerTurn && onlineMatch.board.pieceAt(square)?.color === onlineMatch.color),
-  symbol: (square) => (onlineMatch ? pieceSymbol(square, onlineMatch.board) : ''),
+  piece: (square) => (onlineMatch ? pieceAt(square, onlineMatch.board) : null),
   version: () => onlineMatch?.moves.length ?? 0,
   select: (square) => onlineTap(square),
   drop: (from, to) => onlineTap(to),

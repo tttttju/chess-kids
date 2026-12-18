@@ -278,6 +278,32 @@ try {
   await page.keyboard.press('Enter');
   const moved = await page.$eval('#board [data-square="a2"]', (element) => Boolean(element.querySelector('.piece')));
   check(moved, '回车没有把白车从 a1 走到 a2');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const lessonStageAudit = await page.evaluate(() => {
+    const mast = document.querySelector('.masthead')?.getBoundingClientRect();
+    const boardRect = document.querySelector('#board')?.getBoundingClientRect();
+    const faceRect = document.querySelector('#lesson-companion-face')?.getBoundingClientRect();
+    const svgPieces = document.querySelectorAll('#board .piece svg.piece-svg').length;
+    const unicodePieces = /[\u2654-\u265F]/.test(document.querySelector('#board')?.textContent || '');
+    return {
+      mastBottom: mast?.bottom ?? 0,
+      boardTop: boardRect?.top ?? 0,
+      boardBottom: boardRect?.bottom ?? 9999,
+      faceTop: faceRect?.top ?? 0,
+      svgPieces,
+      unicodePieces,
+    };
+  });
+  check(
+    lessonStageAudit.svgPieces > 0 && !lessonStageAudit.unicodePieces,
+    `关卡棋盘应渲染 SVG 棋子而非 Unicode：${JSON.stringify(lessonStageAudit)}`,
+  );
+  check(
+    lessonStageAudit.boardTop >= lessonStageAudit.mastBottom - 1 &&
+      lessonStageAudit.faceTop >= lessonStageAudit.mastBottom - 1 &&
+      lessonStageAudit.boardBottom <= 768,
+    `1024×768 关卡棋盘与豆豆应完整落在一屏且不被顶栏遮挡：${JSON.stringify(lessonStageAudit)}`,
+  );
   await page.screenshot({ path: join(shots, 'lesson-keyboard.png'), fullPage: true });
 
   // Seed a due rook lesson and finish its independent check from the recommendation.
@@ -381,6 +407,14 @@ try {
   await page.click('#practice-speak');
   const spoken = await page.evaluate(() => window.__spoken.join(' '));
   check(spoken.includes('轮到你'), `陪练朗读没有读出回合状态：${spoken}`);
+  const practiceSvgAudit = await page.evaluate(() => ({
+    svgPieces: document.querySelectorAll('#practice-board .piece svg.piece-svg').length,
+    unicodePieces: /[\u2654-\u265F]/.test(document.querySelector('#practice-board')?.textContent || ''),
+  }));
+  check(
+    practiceSvgAudit.svgPieces === 32 && !practiceSvgAudit.unicodePieces,
+    `陪练棋盘应渲染 32 枚 SVG 棋子：${JSON.stringify(practiceSvgAudit)}`,
+  );
   await page.screenshot({ path: join(shots, 'practice-1024.png'), fullPage: true });
 
   await page.setViewport({ width: 390, height: 844 });
@@ -911,6 +945,14 @@ try {
     });
   }
 
+  const onlineSvgAudit = await page.evaluate(() => ({
+    svgPieces: document.querySelectorAll('#online-board .piece svg.piece-svg').length,
+    unicodePieces: /[\u2654-\u265F]/.test(document.querySelector('#online-board')?.textContent || ''),
+  }));
+  check(
+    onlineSvgAudit.svgPieces === 32 && !onlineSvgAudit.unicodePieces,
+    `联机棋盘应渲染 32 枚 SVG 棋子：${JSON.stringify(onlineSvgAudit)}`,
+  );
   await page.screenshot({ path: join(shots, 'online-1024.png'), fullPage: true });
 
   await page.setViewport({ width: 390, height: 844 });

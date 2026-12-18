@@ -6,14 +6,22 @@
     <title>小小棋手</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23205843'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23fff5cd'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23173b32' stroke='%23a97e34' stroke-width='6'/%3E%3Ctext x='50' y='73' font-size='62' text-anchor='middle' fill='%23f4de9c'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="src/style.css?v=stockfish-v1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap"
+    />
+    <link rel="stylesheet" href="src/style.css?v=editorial-v1" />
   </head>
   <body>
+    <div class="paper-grain" aria-hidden="true"></div>
     <header class="masthead">
       <div class="mast-inner">
-        <a class="brand" href="./"><b aria-hidden="true">♞</b><span data-copy="brand"></span></a>
+        <a class="brand" href="./">
+          <span class="brand-seal" id="brand-seal" aria-hidden="true"></span>
+          <span class="brand-title" data-copy="brand"></span>
+        </a>
         <nav class="main-nav" aria-label="主导航">
           <a href="./" data-nav="home" data-copy="home"></a>
           <a href="./#courses" data-nav="catalog" data-copy="catalog"></a>
@@ -28,38 +36,53 @@
       <section id="home-view" hidden>
         <div class="hero">
           <div class="hero-copy">
-            <span class="kicker" data-copy="home"></span>
             <h1 data-copy="homeTitle"></h1>
             <p id="overview"></p>
             <div class="actions">
               <a class="primary" id="resume"></a>
               <a class="secondary" href="./#practice" data-copy="practiceEntry"></a>
-              <a class="secondary" href="./#online" data-copy="onlineEntry"></a>
-              <a class="secondary" href="./#courses" data-copy="catalog"></a>
+            </div>
+            <div class="hero-links">
+              <span id="home-more" class="hero-more-label"></span>
+              <span class="hero-link-group">
+                <a href="./#courses" data-copy="catalog"></a>
+                <span class="hero-sep" aria-hidden="true">·</span>
+                <a href="./#online" data-copy="onlineEntry"></a>
+              </span>
             </div>
           </div>
-          <div class="illustration" aria-hidden="true">
-            <div class="diagram-sheet">
-              <div class="sample-board">
-                <span class="sample-path"></span><span class="sample-piece">♜</span><span class="sample-star">★</span>
+          <div class="hero-stage" aria-hidden="true">
+            <div class="demo-frame">
+              <div class="demo-board" id="home-demo-board"></div>
+              <div class="demo-legend">
+                <span data-copy="rookExample"></span>
+                <span class="demo-notation">A1–A5</span>
               </div>
-              <div class="sheet-legend"><span data-copy="rookExample"></span><span>a1–a5</span></div>
+            </div>
+            <div class="hero-cameo">
+              <img src="assets/companion/greet.webp" alt="" width="76" height="76" />
             </div>
           </div>
         </div>
-        <h2 class="section-heading" data-copy="explore"></h2>
+        <h2 class="section-heading editorial-divider">
+          <span data-copy="explore"></span>
+        </h2>
         <div class="tracks" id="tracks"></div>
-        <div class="progress-strip">
-          <div>
+        <div class="progress-strip journey-strip">
+          <div class="journey-head">
             <a href="./#growth" data-copy="growth"></a>
             <p id="home-summary"></p>
           </div>
-          <progress id="home-progress"></progress>
+          <progress id="home-progress" class="sr-only"></progress>
+          <ol id="home-journey" class="journey-rail" aria-hidden="true"></ol>
         </div>
       </section>
+
       <section id="catalog-view" hidden>
-        <h1 data-copy="catalog"></h1>
-        <p class="lead" data-copy="catalogIntro"></p>
+        <div class="view-head">
+          <h1 data-copy="catalog"></h1>
+          <p class="lead" data-copy="catalogIntro"></p>
+        </div>
         <div class="catalog-toolbar">
           <div class="view-toggle" role="group" id="catalog-view-toggle">
             <button id="catalog-map-btn" class="secondary" type="button" aria-pressed="true"></button>
@@ -70,44 +93,52 @@
         <div id="map" class="map" aria-live="off"></div>
         <div id="courses"></div>
       </section>
+
       <section id="growth-view" hidden>
-        <h1 data-copy="growth"></h1>
-        <p class="lead" data-copy="localProgress"></p>
+        <div class="view-head">
+          <h1 data-copy="growth"></h1>
+          <p class="lead" data-copy="localProgress"></p>
+        </div>
         <div class="growth-panel">
           <p id="course-summary"></p>
           <button id="recommended" class="primary" hidden></button>
         </div>
         <fieldset class="feedback-settings" id="feedback-settings">
           <legend id="feedback-settings-title"></legend>
-          <label class="choice">
+          <label class="choice switch-choice">
             <input type="checkbox" id="sound-toggle" />
+            <span class="switch-track" aria-hidden="true"></span>
             <span id="sound-label"></span>
           </label>
-          <label class="choice">
+          <label class="choice switch-choice">
             <input type="checkbox" id="motion-toggle" />
+            <span class="switch-track" aria-hidden="true"></span>
             <span id="motion-label"></span>
           </label>
         </fieldset>
-        <h2 id="practice-history-title" class="section-heading" hidden></h2>
+        <h2 id="practice-history-title" class="section-heading editorial-divider" hidden></h2>
         <ul id="practice-history" class="practice-history" hidden></ul>
         <p id="history-notice" class="storage" role="status" hidden></p>
-        <h2 class="section-heading" data-copy="knowledge"></h2>
-        <ul id="knowledge" class="knowledge"></ul>
+        <h2 class="section-heading editorial-divider" data-copy="knowledge"></h2>
+        <ul id="knowledge" class="knowledge seal-grid"></ul>
       </section>
+
       <section id="practice-view" hidden>
-        <h1 data-copy="practice"></h1>
-        <p class="lead" data-copy="practiceIntro"></p>
-        <div id="practice-setup" class="practice-setup">
+        <div class="view-head">
+          <h1 data-copy="practice"></h1>
+          <p class="lead" data-copy="practiceIntro"></p>
+        </div>
+        <div id="practice-setup" class="practice-setup folio-card">
           <span class="tag" id="practice-setup-tag"></span>
           <h2 id="practice-setup-heading"></h2>
           <p id="practice-setup-intro"></p>
           <fieldset class="setup-group">
             <legend id="practice-side-label"></legend>
-            <div id="practice-sides" class="choice-row"></div>
+            <div id="practice-sides" class="choice-row choice-sides"></div>
           </fieldset>
           <fieldset class="setup-group">
             <legend id="practice-combo-label"></legend>
-            <div id="practice-combos" class="choice-list"></div>
+            <div id="practice-combos" class="choice-list choice-combos"></div>
           </fieldset>
           <button id="practice-start" class="primary"></button>
           <p id="practice-saved" class="storage" role="status"></p>
@@ -126,37 +157,43 @@
           </div>
           <p id="practice-history-notice" class="storage" role="status" hidden></p>
         </div>
-        <div id="practice-game" class="layout" hidden>
+        <div id="practice-game" class="layout stage-layout" hidden>
           <section class="board-wrap" aria-label="对局棋盘">
-            <div class="board" id="practice-board"></div>
+            <div class="board-frame">
+              <div class="board-coords board-coords-ranks" id="practice-ranks" aria-hidden="true"></div>
+              <div class="board-coords board-coords-files" id="practice-files" aria-hidden="true"></div>
+              <div class="board" id="practice-board"></div>
+            </div>
             <p class="caption" id="practice-caption"></p>
           </section>
-          <section class="panel">
+          <section class="panel folio-panel">
             <div class="companion" id="practice-companion" data-mood="greet">
               <img
                 id="practice-companion-face"
                 class="companion-face"
                 src="assets/companion/greet.webp"
                 alt=""
-                width="84"
-                height="84"
+                width="72"
+                height="72"
               />
               <p id="practice-companion-line" class="companion-line"></p>
             </div>
             <p id="practice-status" class="practice-status" role="status" aria-live="polite"></p>
-            <button id="practice-speak" class="secondary" hidden></button>
             <p id="practice-message" class="feedback" aria-live="polite"></p>
-            <div class="practice-actions">
-              <button id="practice-hint" class="secondary" hidden></button>
-              <button id="practice-claim" class="secondary" hidden></button>
-              <button id="practice-undo" class="secondary"></button>
-              <button id="practice-retry" class="secondary" hidden></button>
-              <button id="practice-end" class="secondary"></button>
-              <button id="practice-restart" class="primary"></button>
-              <button id="practice-again" class="primary" hidden></button>
-              <button id="practice-change-setup" class="secondary"></button>
-            </div>
             <p id="practice-hint-text" class="hint-text" aria-live="polite"></p>
+            <div class="practice-actions practice-actions-primary">
+              <button id="practice-again" class="primary" hidden></button>
+              <button id="practice-retry" class="primary" hidden></button>
+              <button id="practice-claim" class="secondary" hidden></button>
+              <button id="practice-hint" class="secondary" hidden></button>
+            </div>
+            <div class="practice-tools">
+              <button id="practice-undo" class="secondary tool-btn"></button>
+              <button id="practice-speak" class="secondary tool-btn" hidden></button>
+              <button id="practice-restart" class="secondary tool-btn"></button>
+              <button id="practice-end" class="secondary tool-btn"></button>
+              <button id="practice-change-setup" class="secondary tool-btn"></button>
+            </div>
             <div id="practice-review" class="practice-review" hidden>
               <h2 id="practice-review-title"></h2>
               <div id="practice-highlights" hidden>
@@ -174,69 +211,87 @@
           </section>
         </div>
       </section>
+
       <section id="online-view" hidden>
-        <h1 data-copy="online"></h1>
-        <p class="lead" data-copy="onlineIntro"></p>
-        <div id="online-setup" class="practice-setup">
+        <div class="view-head">
+          <h1 data-copy="online"></h1>
+          <p class="lead" data-copy="onlineIntro"></p>
+        </div>
+        <div id="online-setup" class="practice-setup folio-card">
           <span class="tag" id="online-setup-tag"></span>
           <h2 id="online-setup-heading"></h2>
           <p id="online-setup-intro"></p>
-          <div class="setup-group">
-            <label for="online-server" id="online-server-label"></label>
-            <input
-              id="online-server"
-              class="online-input"
-              type="url"
-              inputmode="url"
-              autocomplete="url"
-              spellcheck="false"
-            />
-            <p id="online-server-hint" class="storage"></p>
-          </div>
-          <div class="online-actions">
-            <button id="online-create" class="primary"></button>
-            <div class="online-join">
-              <label for="online-room" id="online-room-label"></label>
-              <div class="online-join-row">
-                <input
-                  id="online-room"
-                  class="online-input"
-                  maxlength="6"
-                  autocomplete="off"
-                  spellcheck="false"
-                  inputmode="text"
-                />
-                <button id="online-join" class="secondary"></button>
+          <div class="online-split">
+            <div class="online-card">
+              <h3 id="online-create-heading"></h3>
+              <button id="online-create" class="primary"></button>
+            </div>
+            <div class="online-card">
+              <h3 id="online-join-heading"></h3>
+              <div class="online-join">
+                <label for="online-room" id="online-room-label"></label>
+                <div class="online-join-row">
+                  <input
+                    id="online-room"
+                    class="online-input"
+                    maxlength="6"
+                    autocomplete="off"
+                    spellcheck="false"
+                    inputmode="text"
+                  />
+                  <button id="online-join" class="secondary"></button>
+                </div>
               </div>
             </div>
           </div>
           <p id="online-error" class="feedback" role="status" aria-live="polite"></p>
+          <details class="server-drawer" id="online-server-drawer">
+            <summary id="online-server-toggle"></summary>
+            <div class="setup-group">
+              <label for="online-server" id="online-server-label"></label>
+              <input
+                id="online-server"
+                class="online-input"
+                type="url"
+                inputmode="url"
+                autocomplete="url"
+                spellcheck="false"
+              />
+              <p id="online-server-hint" class="storage"></p>
+            </div>
+          </details>
         </div>
-        <div id="online-waiting" class="practice-setup" hidden>
+        <div id="online-waiting" class="practice-setup folio-card online-waiting-folio" hidden>
           <span class="tag" id="online-waiting-tag"></span>
           <h2 id="online-waiting-status"></h2>
           <p id="online-waiting-hint"></p>
           <p id="online-room-code" class="online-code"></p>
           <div class="practice-actions">
-            <button id="online-copy" class="secondary"></button>
+            <button id="online-copy" class="primary"></button>
             <button id="online-cancel" class="secondary"></button>
           </div>
           <p id="online-copy-status" class="storage" role="status"></p>
         </div>
-        <div id="online-game" class="layout" hidden>
+        <div id="online-game" class="layout stage-layout" hidden>
           <section class="board-wrap" aria-label="联机棋盘">
-            <div class="board" id="online-board"></div>
+            <div class="board-frame">
+              <div class="board-coords board-coords-ranks" id="online-ranks" aria-hidden="true"></div>
+              <div class="board-coords board-coords-files" id="online-files" aria-hidden="true"></div>
+              <div class="board" id="online-board"></div>
+            </div>
             <p class="caption" id="online-caption"></p>
           </section>
-          <section class="panel">
+          <section class="panel folio-panel">
             <p id="online-status" class="practice-status" role="status" aria-live="polite"></p>
             <p id="online-message" class="feedback" aria-live="polite"></p>
             <p id="online-meta" class="storage"></p>
-            <div class="practice-actions">
+            <div class="practice-actions practice-actions-primary">
               <button id="online-claim" class="secondary" hidden></button>
-              <button id="online-resign" class="secondary"></button>
-              <button id="online-restart" class="secondary"></button>
-              <button id="online-leave" class="secondary"></button>
+            </div>
+            <div class="practice-tools">
+              <button id="online-restart" class="secondary tool-btn"></button>
+              <button id="online-resign" class="secondary tool-btn"></button>
+              <button id="online-leave" class="secondary tool-btn"></button>
             </div>
             <div id="online-restart-request" class="online-restart" hidden>
               <p id="online-restart-text"></p>
@@ -248,45 +303,60 @@
           </section>
         </div>
       </section>
+
       <section id="lesson-view" hidden>
-        <div class="breadcrumb">
-          <a href="./#courses" id="change-course"></a><span aria-hidden="true">/</span><span id="lesson-number"></span>
-        </div>
-        <h1 id="lesson-title"></h1>
-        <div class="layout">
+        <header class="stage-header">
+          <div class="breadcrumb">
+            <a href="./#courses" id="change-course"></a>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span id="lesson-number"></span>
+          </div>
+          <h1 id="lesson-title"></h1>
+        </header>
+        <div class="layout stage-layout">
           <section class="board-wrap" aria-label="棋盘">
-            <div class="board" id="board"></div>
+            <div class="board-frame">
+              <div class="board-coords board-coords-ranks" id="lesson-ranks" aria-hidden="true"></div>
+              <div class="board-coords board-coords-files" id="lesson-files" aria-hidden="true"></div>
+              <div class="board" id="board"></div>
+            </div>
             <p class="caption" id="caption"></p>
           </section>
-          <section class="panel">
+          <section class="panel folio-panel">
             <div class="companion companion-compact" id="lesson-companion" data-mood="greet">
               <img
                 id="lesson-companion-face"
                 class="companion-face"
                 src="assets/companion/greet.webp"
                 alt=""
-                width="84"
-                height="84"
+                width="72"
+                height="72"
               />
               <p id="lesson-companion-line" class="companion-line"></p>
             </div>
-            <span class="tag" id="task-tag"></span>
-            <h2 id="task-heading"></h2>
-            <p id="instruction"></p>
-            <button id="speak-button" class="secondary" hidden></button>
-            <div class="hint">
-              <strong id="how-to"></strong>
-              <p id="how-to-body"></p>
+            <div class="task-head">
+              <span class="tag" id="task-tag"></span>
+              <h2 id="task-heading"></h2>
             </div>
-            <button id="hint-button" class="secondary"></button>
-            <p id="hint-text" aria-live="polite"></p>
-            <button id="check-button" class="secondary" hidden></button>
-            <button id="skip-button" class="secondary" hidden></button>
-            <button id="claim-button" class="secondary" hidden></button>
-            <p id="progress" aria-live="polite"></p>
+            <p id="instruction"></p>
+            <p id="progress" class="lesson-progress" aria-live="polite"></p>
             <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-            <button id="next-button" class="primary" hidden></button>
-            <button id="reset" class="primary"></button>
+            <p id="hint-text" class="hint-text" aria-live="polite"></p>
+            <div class="lesson-actions-primary">
+              <button id="next-button" class="primary" hidden></button>
+              <button id="check-button" class="secondary" hidden></button>
+              <button id="claim-button" class="secondary" hidden></button>
+              <button id="hint-button" class="secondary"></button>
+              <button id="skip-button" class="secondary" hidden></button>
+            </div>
+            <div class="lesson-tools">
+              <button id="speak-button" class="secondary tool-btn" hidden></button>
+              <button id="reset" class="secondary tool-btn"></button>
+            </div>
+            <details class="how-to-drawer" id="how-to-drawer">
+              <summary id="how-to"></summary>
+              <p id="how-to-body"></p>
+            </details>
             <p id="storage" class="storage" role="status"></p>
           </section>
         </div>
@@ -330,6 +400,6 @@
     <script type="importmap">
       { "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }
     </script>
-    <script type="module" src="src/app.js?v=stockfish-v1"></script>
+    <script type="module" src="src/app.js?v=editorial-v1"></script>
   </body>
 </html>
