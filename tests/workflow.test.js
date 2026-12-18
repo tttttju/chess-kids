@@ -363,3 +363,21 @@ test('和棋演练：重复三次后可申请，点击完成并读档', () => {
   assert.equal(app.solved, true);
   assert.equal(app.claimable, false);
 });
+
+test('关卡棋盘的最后一步取最近落子，脚本回应也算，刷新保留、重新开始清空', () => {
+  const storage = memory();
+  let app = new LearningSession(storage);
+  app.select('take-turns');
+  assert.equal(app.lastMove, null);
+  app.click('e2');
+  app.click('e4');
+  assert.deepEqual(app.lastMove, { from: 'd7', to: 'd5' });
+  app.click('g1');
+  app.click('f3');
+  assert.deepEqual(app.lastMove, { from: 'd5', to: 'd4' });
+
+  app = new LearningSession(storage);
+  assert.deepEqual(app.lastMove, { from: 'd5', to: 'd4' });
+  app.restart();
+  assert.equal(app.lastMove, null);
+});

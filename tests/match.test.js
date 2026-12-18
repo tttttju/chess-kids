@@ -268,3 +268,45 @@ test('结束后的迟到状态和认输不覆盖结果，也不恢复对局', ()
   assert.equal(black.match.result.reason, 'checkmate');
   assert.equal(black.match.result.winner, 'b');
 });
+
+test('执黑时对手最后一步在等待回应期间保持标出，重开后清空', () => {
+  const { match } = makeMatch('b');
+  assert.equal(match.lastOpponentMove, null);
+  match.receive(message({ type: 'move', ply: 0, by: 'w', move: { from: 'e2', to: 'e4' } }));
+  assert.deepEqual(match.lastOpponentMove, { from: 'e2', to: 'e4' });
+  match.tap('d7');
+  match.tap('d5');
+  assert.deepEqual(match.lastOpponentMove, { from: 'e2', to: 'e4' });
+  match.receive(message({ type: 'move', ply: 2, by: 'w', move: { from: 'e4', to: 'e5' } }));
+  assert.deepEqual(match.lastOpponentMove, { from: 'e4', to: 'e5' });
+  match.receive(message({ type: 'restart', accepted: true }));
+  assert.equal(match.lastOpponentMove, null);
+});
+
+test('执白时按黑方走步取对手最后一步', () => {
+  const { match } = makeMatch('w');
+  match.tap('e2');
+  match.tap('e4');
+  assert.equal(match.lastOpponentMove, null);
+  match.receive(message({ type: 'move', ply: 1, by: 'b', move: { from: 'e7', to: 'e5' } }));
+  assert.deepEqual(match.lastOpponentMove, { from: 'e7', to: 'e5' });
+  match.tap('g1');
+  match.tap('f3');
+  assert.deepEqual(match.lastOpponentMove, { from: 'e7', to: 'e5' });
+});
+
+test('同步重建走法列表后仍能取到对手最后一步', () => {
+  const { match } = makeMatch('b');
+  match.receive(
+    message({
+      type: 'state',
+      moves: [
+        { from: 'd2', to: 'd4' },
+        { from: 'd7', to: 'd5' },
+        { from: 'g1', to: 'f3' },
+      ],
+    }),
+  );
+  assert.equal(match.moves.length, 3);
+  assert.deepEqual(match.lastOpponentMove, { from: 'g1', to: 'f3' });
+});

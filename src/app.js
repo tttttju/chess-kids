@@ -365,11 +365,11 @@ function focusSquare(square) {
   board.querySelector(`[data-square="${square}"]`)?.focus({ preventScroll: true });
 }
 
-function squareLabel(square, occupant, isTarget, isClue) {
+function squareLabel(square, occupant, isTarget, isClue, isLastMove) {
   const piece = occupant
     ? `${occupant.color === 'w' ? text.white : text.black}${pieces[occupant.type].name}`
     : text.empty;
-  return `${square}，${piece}${isTarget ? text.target : ''}${isClue ? text.clue : ''}`;
+  return `${square}，${piece}${isTarget ? text.target : ''}${isClue ? text.clue : ''}${isLastMove ? text.lastMove : ''}`;
 }
 
 function askPromotion(promotions, onPick) {
@@ -442,17 +442,19 @@ function gridButtons(
     label,
     squares = boardSquares,
     flipped = false,
+    lastMove = null,
   },
 ) {
   return squares.map((square) => {
     const occupant = boardState.pieceAt(square);
     const file = square.charCodeAt(0) - 97;
     const rank = Number(square[1]);
+    const isLastMove = Boolean(lastMove) && (square === lastMove.from || square === lastMove.to);
     const button = document.createElement('button');
     button.dataset.square = square;
     button.tabIndex = square === focus ? 0 : -1;
-    button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === selected ? ' selected' : ''}`;
-    button.setAttribute('aria-label', label(square, occupant, targets.has(square), clues.has(square)));
+    button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === selected ? ' selected' : ''}${isLastMove ? ' last-move' : ''}`;
+    button.setAttribute('aria-label', label(square, occupant, targets.has(square), clues.has(square), isLastMove));
     const showFile = flipped ? rank === 8 : rank === 1;
     const showRank = flipped ? square[0] === 'h' : square[0] === 'a';
     for (const [show, className, content] of [
@@ -630,6 +632,7 @@ function renderBoard() {
       selected: session.selected && !session.solved ? session.selected : null,
       targets: new Set(session.targetSquares),
       clues: new Set(session.clueSquares),
+      lastMove: session.lastMove,
       focus: focusedSquare,
       onSquare: (square) => clickSquare(square),
       onNavigate: focusSquare,
@@ -711,11 +714,11 @@ function announcePracticeTap(result) {
   }
 }
 
-function practiceSquareLabel(square, occupant, isTarget, isClue) {
+function practiceSquareLabel(square, occupant, isTarget, isClue, isLastMove) {
   const piece = occupant
     ? `${occupant.color === 'w' ? text.white : text.black}${pieces[occupant.type].name}`
     : text.empty;
-  return `${square}，${piece}${isClue ? text.practice.destination : ''}`;
+  return `${square}，${piece}${isClue ? text.practice.destination : ''}${isLastMove ? text.practice.lastMoveSquare : ''}`;
 }
 
 function focusPracticeSquare(square) {
@@ -738,10 +741,15 @@ function practiceTap(square, promotion) {
 function renderPracticeBoard() {
   const hadFocus = practiceBoard.contains(document.activeElement);
   const clues = new Set([...practice.guideSquares, ...practice.hintSquares]);
+  // Playing Black means looking at the board from Black's side, as in an online game.
+  const flipped = practice.settings.side === 'b';
   practiceBoard.replaceChildren(
     ...gridButtons(practice.board, {
       selected: practice.selected,
       clues,
+      squares: flipped ? [...boardSquares].reverse() : boardSquares,
+      flipped,
+      lastMove: practice.lastEngineMove,
       focus: practiceFocus,
       onSquare: (square) => practiceTap(square),
       onNavigate: focusPracticeSquare,
@@ -1042,11 +1050,11 @@ let onlineFocus = 'a1';
 
 const onlineSquares = () => (onlineMatch?.color === 'b' ? [...boardSquares].reverse() : boardSquares);
 
-function onlineSquareLabel(square, occupant) {
+function onlineSquareLabel(square, occupant, isTarget, isClue, isLastMove) {
   const piece = occupant
     ? `${occupant.color === 'w' ? text.white : text.black}${pieces[occupant.type].name}`
     : text.empty;
-  return `${square}，${piece}`;
+  return `${square}，${piece}${isLastMove ? text.online.lastMoveSquare : ''}`;
 }
 
 function focusOnlineSquare(square) {
@@ -1075,6 +1083,7 @@ function renderOnlineBoard() {
       clues: new Set(onlineMatch.guideSquares),
       squares: onlineSquares(),
       flipped: onlineMatch.color === 'b',
+      lastMove: onlineMatch.lastOpponentMove,
       focus: onlineFocus,
       onSquare: (square) => onlineTap(square),
       onNavigate: focusOnlineSquare,

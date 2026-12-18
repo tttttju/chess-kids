@@ -55,6 +55,18 @@ export class OnlineMatch {
   get opponentColor() {
     return opponentOf(this.color);
   }
+  // The opponent's most recent move, for the board mark that stays up while the
+  // learner decides. Derived from the move list, so a resynchronised game rebuilds
+  // it correctly and a restart (empty list) clears it.
+  get lastOpponentMove() {
+    const opponentMovesOdd = this.color === 'w';
+    for (let index = this.moves.length - 1; index >= 0; index--) {
+      if ((index % 2 === 1) === opponentMovesOdd) {
+        return { from: this.moves[index].from, to: this.moves[index].to };
+      }
+    }
+    return null;
+  }
   get playerTurn() {
     return this.status === 'playing' && this.game.turn === this.color;
   }

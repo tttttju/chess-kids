@@ -158,6 +158,18 @@ try {
     await client.detach();
   };
 
+  // The board must tint exactly the two squares of the computer's last move, which is
+  // the newest saved move whenever it is the learner's turn.
+  const lastMoveHighlight = async () =>
+    page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+      const engineMove = saved?.moves?.at(-1);
+      const marked = [...document.querySelectorAll('#practice-board .square.last-move')].map(
+        (element) => element.dataset.square,
+      );
+      return { marked, from: engineMove?.from, to: engineMove?.to };
+    });
+
   const viewports = [
     ['desktop', 1280, 800],
     ['tablet-landscape', 1024, 768],
@@ -241,11 +253,20 @@ try {
   // Drag a rook with the mouse, then reset for the keyboard check.
   await page.setViewport({ width: 1024, height: 768 });
   await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  const lessonMarks = async () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#board .square.last-move')]
+        .map((element) => element.dataset.square)
+        .sort()
+        .join(' '),
+    );
   await mouseDrag('#board [data-square="a1"]', '#board [data-square="a5"]');
   const dragged = await page.$eval('#board [data-square="a5"]', (element) => Boolean(element.querySelector('.piece')));
   check(dragged, '鼠标拖拽没有把白车从 a1 走到 a5');
+  check((await lessonMarks()) === 'a1 a5', `关卡棋盘没有标出最后一步：${await lessonMarks()}`);
   await page.click('#reset');
   await page.waitForFunction(() => document.querySelector('#board [data-square="a1"] .piece'));
+  check((await lessonMarks()) === '', `重新开始后关卡棋盘仍标着最后一步：${await lessonMarks()}`);
 
   // Keyboard play on a lesson: focus a1, ArrowUp to a2, Enter to move.
   await page.evaluate(() => document.querySelector('#board [data-square="a1"]').focus());
@@ -333,6 +354,17 @@ try {
   );
   check(engineMoved, '电脑没有给出合法回应');
   check(await page.$eval('#practice-retry', (element) => element.hidden), '引擎失败提示意外出现');
+  const whiteHighlight = await lastMoveHighlight();
+  check(
+    whiteHighlight.marked.length === 2 &&
+      whiteHighlight.marked.includes(whiteHighlight.from) &&
+      whiteHighlight.marked.includes(whiteHighlight.to),
+    `电脑最后一步没有在棋盘上标出：${JSON.stringify(whiteHighlight)}`,
+  );
+  const practiceMessage = await page.$eval('#practice-message', (element) => element.textContent);
+  check(practiceMessage.includes('电脑走了'), `电脑走棋后没有播报这一步：${practiceMessage}`);
+  const whiteFirstSquare = await page.$eval('#practice-board [data-square]', (element) => element.dataset.square);
+  check(whiteFirstSquare === 'a8', `执白时棋盘视角不正确（首格 ${whiteFirstSquare}）`);
   const practiceCompanion = await page.evaluate(() => ({
     line: document.querySelector('#practice-companion-line').textContent.trim(),
     src: document.querySelector('#practice-companion-face').getAttribute('src') || '',
@@ -424,6 +456,26 @@ try {
     },
     { timeout: 20000 },
   );
+  const blackView = await page.evaluate(() => {
+    const topOf = (square) =>
+      document.querySelector(`#practice-board [data-square="${square}"]`)?.getBoundingClientRect().top ?? -1;
+    return {
+      first: document.querySelector('#practice-board [data-square]')?.dataset.square,
+      ownRankAtBottom: topOf('a8') > topOf('a1'),
+      fileLabelOnOwnSide: Boolean(document.querySelector('#practice-board [data-square="h8"] .coord-file')),
+    };
+  });
+  check(
+    blackView.first === 'h1' && blackView.ownRankAtBottom && blackView.fileLabelOnOwnSide,
+    `执黑时棋盘没有翻转成黑方视角：${JSON.stringify(blackView)}`,
+  );
+  const blackHighlight = await lastMoveHighlight();
+  check(
+    blackHighlight.marked.length === 2 &&
+      blackHighlight.marked.includes(blackHighlight.from) &&
+      blackHighlight.marked.includes(blackHighlight.to),
+    `执黑时电脑开局走法没有标出：${JSON.stringify(blackHighlight)}`,
+  );
   await page.click('#practice-board [data-square="d7"]');
   await page.click('#practice-board [data-square="d5"]');
   await page.waitForFunction(
@@ -438,6 +490,8 @@ try {
     return Boolean(saved?.moves?.some((move) => move.from === 'd7' && move.to === 'd5'));
   });
   check(blackMoved, '执黑时玩家没有走出 d7-d5');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(shots, 'practice-black-view.png'), fullPage: true });
 
   // Engine-assisted review: a hanging queen should add one computer suggestion
   // after the rule review, and the suggestion should survive a refresh.
@@ -795,16 +849,29 @@ try {
   const firstSquareB = await pageB.$eval('#online-board [data-square]', (element) => element.dataset.square);
   check(firstSquareB === 'h1', `黑方棋盘没有翻转（首格 ${firstSquareB}）`);
 
+  const markedOnlineSquares = async (target) =>
+    target.evaluate(() =>
+      [...document.querySelectorAll('#online-board .square.last-move')]
+        .map((element) => element.dataset.square)
+        .sort()
+        .join(' '),
+    );
+
   await page.click('#online-board [data-square="e2"]');
   await page.click('#online-board [data-square="e4"]');
   await pageB.waitForFunction(() => document.querySelector('#online-board [data-square="e4"] .piece'), {
     timeout: 5000,
   });
+  check((await markedOnlineSquares(pageB)) === 'e2 e4', '对手走棋没有在黑方棋盘上标出最后一步');
+  check((await markedOnlineSquares(page)) === '', '白方棋盘把自己刚走的棋也标成了对手最后一步');
   await pageB.click('#online-board [data-square="e7"]');
   await pageB.click('#online-board [data-square="e5"]');
   await page.waitForFunction(() => document.querySelector('#online-board [data-square="e5"] .black-piece'), {
     timeout: 5000,
   });
+  check((await markedOnlineSquares(page)) === 'e5 e7', '白方棋盘没有标出对手的最后一步');
+  check((await markedOnlineSquares(pageB)) === 'e2 e4', '黑方棋盘在等待回应时丢掉了对手的最后一步');
+  await pageB.screenshot({ path: join(shots, 'online-last-move.png'), fullPage: true });
 
   await page.click('#online-restart');
   await pageB.waitForSelector('#online-restart-request:not([hidden])', { timeout: 5000 });

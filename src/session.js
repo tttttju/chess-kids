@@ -71,6 +71,13 @@ export class LearningSession {
   get instruction() {
     return this.course[this.phase].instruction || this.course.instruction;
   }
+  // The most recent move played, including a scripted reply, so the lesson board can
+  // show where the last piece came from. Derived from the saved move list, so a
+  // rebuild after refresh, a phase change or a restart keeps it correct.
+  get lastMove() {
+    const move = this.record.moves.at(-1);
+    return move ? { from: move.from, to: move.to } : null;
+  }
   get targetSquares() {
     return this.goal.square && !this.solved ? [this.goal.square] : [];
   }

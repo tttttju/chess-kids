@@ -34,6 +34,14 @@ const DRAW_RESULTS = {
 
 const nameOf = ({ color, type }) => (color === 'w' ? text.white : text.black) + pieces[type].name;
 
+// One plain sentence about the computer's move; a promotion is worth naming twice.
+const engineMoveText = (played) => {
+  const mover = nameOf({ color: played.color, type: played.piece || played.promotion });
+  if (!played.promotion) return text.practice.engineMoved(mover, played.from, played.to);
+  const queen = nameOf({ color: played.color, type: played.promotion });
+  return text.practice.engineMovedPromotion(mover, queen, played.from, played.to);
+};
+
 const validCombo = (settings) =>
   Boolean(settings) &&
   COMBOS.some((combo) => combo.assistance === settings.assistance && combo.level === settings.level) &&
@@ -184,6 +192,17 @@ export class PracticeGame {
   get playerMoveCount() {
     const playerIsWhite = this.settings.side === 'w';
     return this.moves.filter((_, index) => (index % 2 === 0) === playerIsWhite).length;
+  }
+  // The computer's most recent move, derived from the move list so undo, restart,
+  // a restored save and a finished game all agree without any extra state.
+  get lastEngineMove() {
+    const engineMovesEven = this.settings.side === 'b';
+    for (let index = this.moves.length - 1; index >= 0; index--) {
+      if ((index % 2 === 0) === engineMovesEven) {
+        return { from: this.moves[index].from, to: this.moves[index].to };
+      }
+    }
+    return null;
   }
   get guideSquares() {
     if (!this.started || this.settings.assistance !== 'learn' || !this.playerTurn || !this.selected) return [];
@@ -341,6 +360,7 @@ export class PracticeGame {
           to: played.to,
           ...(played.promotion ? { promotion: played.promotion } : {}),
         });
+        this.feedback = engineMoveText(played);
         this.#save();
         if (this.game.status.result) this.#finish();
         this.onChange();

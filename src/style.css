@@ -504,6 +504,12 @@ progress {
   background: #b7c799;
 }
 
+/* The squares the computer's last move touched stay tinted; selection and drop
+   rings use box-shadow, so they still read on top of this background. */
+.square.last-move {
+  background-image: linear-gradient(rgba(243, 213, 92, 0.62), rgba(243, 213, 92, 0.62));
+}
+
 .square:focus-visible {
   outline: 4px solid #253f72;
   outline-offset: -4px;

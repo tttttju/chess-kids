@@ -33,6 +33,7 @@
 | 掌握判定、知识点状态和复习推荐 | 已完成 | `tests/progress.test.js`、`tests/workflow.test.js` |
 | 间隔复测（1、3、7 天）与到期推荐 | 已完成 | `tests/progress.test.js`、`tests/storage.test.js`、`npm run verify:ui` |
 | 三档电脑陪练、三种推荐辅助组合、悔棋和规则事实回顾 | 已完成 | `tests/practice.test.js`、`tests/engine.test.js`、`tests/stockfish.test.js` |
+| 棋盘标记：关卡、陪练、联机都标出最后一步（关卡含脚本回应，陪练与联机标对手走法；含文字播报与语音标签），执黑时陪练与联机翻转为黑方视角 | 已完成 | `tests/practice.test.js`、`tests/match.test.js`、`tests/workflow.test.js`、`npm run verify:ui`（`practice-black-view.png`、`online-last-move.png`、`lesson-keyboard.png`） |
 | 本机存档：课程记录、当前对局、偏好、最近十局历史和旧版本迁移 | 已完成 | `tests/storage.test.js`、`tests/practice.test.js` |
 | 棋盘操作：点击、鼠标/触屏拖拽、键盘 | 已完成；真实平板手感待验证 | `npm run verify:ui` |
 | 本机朗读：学习页和陪练页 | 已完成；真实设备发音待验证 | `npm run verify:ui`（注入语音合成替身） |

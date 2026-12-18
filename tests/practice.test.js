@@ -529,3 +529,52 @@ test('分析失败或引擎没有分析能力时降级为 unavailable，规则�
   assert.equal(second.analysisStatus, 'unavailable');
   assert.ok(Array.isArray(second.review));
 });
+
+test('电脑最后一步走法随走棋和悔棋变化，并播报走了哪枚棋子', async () => {
+  const { app, engine } = begin();
+  assert.equal(app.lastEngineMove, null);
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(app.lastEngineMove, null);
+  await reply(engine, { from: 'e7', to: 'e5' }, app);
+  assert.deepEqual(app.lastEngineMove, { from: 'e7', to: 'e5' });
+  assert.match(app.feedback, /电脑走了：黑兵 e7→e5/);
+  app.tap('g1');
+  app.tap('f3');
+  await reply(engine, { from: 'b8', to: 'c6' }, app);
+  assert.deepEqual(app.lastEngineMove, { from: 'b8', to: 'c6' });
+  app.undo();
+  assert.deepEqual(app.lastEngineMove, { from: 'e7', to: 'e5' });
+});
+
+test('执黑时电脑的先手走法就是最后一步，玩家走棋不改变它', async () => {
+  const { app, engine } = begin({ settings: { side: 'b', assistance: 'learn', level: 1 } });
+  assert.equal(app.thinking, true);
+  await reply(engine, { from: 'e2', to: 'e4' }, app);
+  assert.deepEqual(app.lastEngineMove, { from: 'e2', to: 'e4' });
+  app.tap('e7');
+  app.tap('e5');
+  assert.deepEqual(app.lastEngineMove, { from: 'e2', to: 'e4' });
+  await reply(engine, { from: 'g1', to: 'f3' }, app);
+  assert.deepEqual(app.lastEngineMove, { from: 'g1', to: 'f3' });
+});
+
+test('刷新恢复后仍能显示电脑最后一步；重新开始后清空', async () => {
+  const white = memory();
+  seed(white, { side: 'w', assistance: 'learn', level: 1 }, [
+    { from: 'e2', to: 'e4' },
+    { from: 'e7', to: 'e5' },
+  ]);
+  const restored = new PracticeGame(white, new FakeEngine());
+  assert.deepEqual(restored.lastEngineMove, { from: 'e7', to: 'e5' });
+  restored.restart();
+  assert.equal(restored.lastEngineMove, null);
+
+  const black = memory();
+  seed(black, { side: 'b', assistance: 'learn', level: 1 }, [
+    { from: 'e2', to: 'e4' },
+    { from: 'd7', to: 'd5' },
+  ]);
+  const restoredBlack = new PracticeGame(black, new FakeEngine());
+  assert.deepEqual(restoredBlack.lastEngineMove, { from: 'e2', to: 'e4' });
+});
