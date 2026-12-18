@@ -25,6 +25,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webp': 'image/webp',
+  '.m4a': 'audio/mp4',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.wasm': 'application/wasm',
@@ -76,6 +77,7 @@ let contextB;
 let contextC;
 let contextS;
 let contextD;
+let contextV;
 try {
   await relay.ready;
   browser = await puppeteer.launch({
@@ -924,8 +926,84 @@ try {
     timeout: 5000,
   });
 
+  // Rules animation narration: unlock, pause/switch sync, toggle persistence, silent fallback.
+  contextV = await browser.createBrowserContext();
+  const pageV = await contextV.newPage();
+  let allowAudioFailures = false;
+  pageV.on('pageerror', (error) => errors.push(`V pageerror: ${error.message}`));
+  pageV.on('console', (message) => {
+    const url = message.location()?.url || '';
+    if (message.type() === 'error' && !(allowAudioFailures && url.includes('.m4a')))
+      errors.push(`V console: ${message.text()} @ ${url || '?'}`);
+  });
+  await pageV.evaluateOnNewDocument(() => {
+    window.__audios = [];
+    const RealAudio = window.Audio;
+    window.Audio = class extends RealAudio {
+      constructor(src) {
+        super(src);
+        window.__audios.push(this);
+      }
+    };
+  });
+  await pageV.setViewport({ width: 1024, height: 768 });
+  await pageV.goto(base + '/rules-animation.html', { waitUntil: 'networkidle0' });
+  check(
+    (await pageV.$eval('#voice', (element) => element.getAttribute('aria-pressed'))) === 'true',
+    '规则动画配音开关默认应开启',
+  );
+  check(
+    await pageV.$eval('#voice-hint', (element) => element.classList.contains('show')),
+    '未交互前应显示开启配音提示',
+  );
+  // 等到第一条讲义已在未解锁状态下被跳过，再首次点击：应立即补读当前段落。
+  await new Promise((resolve) => setTimeout(resolve, 3500));
+  await pageV.click('#board');
+  await pageV.waitForFunction(() => window.__audios.some((audio) => !audio.paused), { timeout: 1000 });
+  check(await pageV.$eval('#voice-hint', (element) => !element.classList.contains('show')), '解锁后应隐藏开启配音提示');
+  await pageV.click('#play');
+  check(await pageV.evaluate(() => window.__audios.every((audio) => audio.paused)), '暂停时配音应同步暂停');
+  await pageV.click('#play');
+  await pageV.waitForFunction(() => window.__audios.some((audio) => !audio.paused), { timeout: 5000 });
+  await pageV.click('#next');
+  check(await pageV.evaluate(() => window.__audios.every((audio) => audio.paused)), '切课后旧配音应立即停止');
+  await pageV.waitForFunction(() => window.__audios.some((audio) => !audio.paused && audio.src.includes('l02-')), {
+    timeout: 15000,
+  });
+  await pageV.screenshot({ path: join(shots, 'rules-animation-1024.png'), fullPage: true });
+  await pageV.click('#voice');
+  check(
+    (await pageV.$eval('#voice', (element) => element.getAttribute('aria-pressed'))) === 'false',
+    '配音开关关闭后 aria-pressed 应为 false',
+  );
+  check(await pageV.evaluate(() => window.__audios.every((audio) => audio.paused)), '关闭配音后应立即停止发声');
+  await pageV.reload({ waitUntil: 'networkidle0' });
+  check(
+    (await pageV.$eval('#voice', (element) => element.getAttribute('aria-pressed'))) === 'false',
+    '配音偏好应在刷新后保持关闭',
+  );
+  await pageV.waitForFunction(() => document.querySelectorAll('#points li.done').length > 0, { timeout: 15000 });
+  await pageV.click('#voice');
+  allowAudioFailures = true;
+  await pageV.setRequestInterception(true);
+  pageV.on('request', (request) => {
+    if (request.url().endsWith('.m4a')) request.abort();
+    else request.continue();
+  });
+  await pageV.reload({ waitUntil: 'networkidle0' });
+  await pageV.click('#board');
+  await pageV.waitForFunction(() => document.querySelectorAll('#points li.done').length > 0, { timeout: 15000 });
+  await pageV.setViewport({ width: 390, height: 844 });
+  await pageV.evaluate(() => window.scrollTo(0, 0));
+  await pageV.screenshot({ path: join(shots, 'rules-animation-phone.png'), fullPage: true });
+  const overflowRules = await pageV.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflowRules <= 1, `规则动画页在手机视口横向溢出 ${overflowRules}px`);
+
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
+  await contextV?.close();
   await contextD?.close();
   await contextS?.close();
   await contextC?.close();

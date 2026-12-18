@@ -1,6 +1,6 @@
 # 素材说明
 
-本目录下的图片全部为 AI 生成的原创形象，以 MIT 许可证随本项目分发，不含第三方版权素材。
+本目录下的图片与音频全部为 AI 生成的原创素材，以 MIT 许可证随本项目分发，不含第三方版权素材。
 
 ## 角色「小兵豆豆」`companion/`
 
@@ -18,3 +18,10 @@
 - 规格：720 像素宽 WebP，约 10–34 KB/张。
 
 概念图原图只保留在 `docs/design/2026-12-17-concepts/` 作为评审记录，不进入发布目录。
+
+## 规则动画配音 `audio/rules/`
+
+- 38 段女童声讲义朗读（约八岁小女孩、讲故事语气），覆盖 `rules-animation.html` 全部 13 课的 `points`，文字与讲义原文逐字一致。
+- 生产管线见 `docs/design/2026-12-18-rules-animation-voice-design.md`：基准音（保存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`）作音色参考逐段生成，WAV 经 `afconvert` 转码。
+- 规格：`l课号-p段落号.m4a`，AAC 单声道 64 kbps，约 38–135 KB/段，合计约 2.6 MB。
+- `manifest.json` 记录每段的课号、段落号、时长与讲义文本哈希，由 `npm run voice:manifest` 重建；改讲义或重录后必须重建，测试会核对覆盖与哈希。

@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "lesson": 0,
+      "point": 0,
+      "file": "l01-p0.m4a",
+      "seconds": 11.569,
+      "textHash": "c39234e6"
+    },
+    {
+      "lesson": 0,
+      "point": 1,
+      "file": "l01-p1.m4a",
+      "seconds": 5.164,
+      "textHash": "cc603712"
+    },
+    {
+      "lesson": 0,
+      "point": 2,
+      "file": "l01-p2.m4a",
+      "seconds": 7.703,
+      "textHash": "7ea0ca09"
+    },
+    {
+      "lesson": 0,
+      "point": 3,
+      "file": "l01-p3.m4a",
+      "seconds": 4.934,
+      "textHash": "864d55c8"
+    },
+    {
+      "lesson": 1,
+      "point": 0,
+      "file": "l02-p0.m4a",
+      "seconds": 6.256,
+      "textHash": "76ce37cd"
+    },
+    {
+      "lesson": 1,
+      "point": 1,
+      "file": "l02-p1.m4a",
+      "seconds": 6.251,
+      "textHash": "0f04b1b9"
+    },
+    {
+      "lesson": 1,
+      "point": 2,
+      "file": "l02-p2.m4a",
+      "seconds": 8.035,
+      "textHash": "6ff0585f"
+    },
+    {
+      "lesson": 2,
+      "point": 0,
+      "file": "l03-p0.m4a",
+      "seconds": 4.247,
+      "textHash": "87d4955c"
+    },
+    {
+      "lesson": 2,
+      "point": 1,
+      "file": "l03-p1.m4a",
+      "seconds": 11.27,
+      "textHash": "a34b7895"
+    },
+    {
+      "lesson": 3,
+      "point": 0,
+      "file": "l04-p0.m4a",
+      "seconds": 6.905,
+      "textHash": "f8fcd9ce"
+    },
+    {
+      "lesson": 3,
+      "point": 1,
+      "file": "l04-p1.m4a",
+      "seconds": 11.629,
+      "textHash": "50d2bece"
+    },
+    {
+      "lesson": 4,
+      "point": 0,
+      "file": "l05-p0.m4a",
+      "seconds": 8.85,
+      "textHash": "fa8ae011"
+    },
+    {
+      "lesson": 4,
+      "point": 1,
+      "file": "l05-p1.m4a",
+      "seconds": 6.747,
+      "textHash": "ec07c79e"
+    },
+    {
+      "lesson": 4,
+      "point": 2,
+      "file": "l05-p2.m4a",
+      "seconds": 4.141,
+      "textHash": "eedd986b"
+    },
+    {
+      "lesson": 5,
+      "point": 0,
+      "file": "l06-p0.m4a",
+      "seconds": 6.221,
+      "textHash": "66f26a84"
+    },
+    {
+      "lesson": 5,
+      "point": 1,
+      "file": "l06-p1.m4a",
+      "seconds": 5.858,
+      "textHash": "09d7996d"
+    },
+    {
+      "lesson": 6,
+      "point": 0,
+      "file": "l07-p0.m4a",
+      "seconds": 5.543,
+      "textHash": "b067961b"
+    },
+    {
+      "lesson": 6,
+      "point": 1,
+      "file": "l07-p1.m4a",
+      "seconds": 5.787,
+      "textHash": "136edee2"
+    },
+    {
+      "lesson": 6,
+      "point": 2,
+      "file": "l07-p2.m4a",
+      "seconds": 12.398,
+      "textHash": "5f4fb401"
+    },
+    {
+      "lesson": 6,
+      "point": 3,
+      "file": "l07-p3.m4a",
+      "seconds": 9.875,
+      "textHash": "f0b23a4f"
+    },
+    {
+      "lesson": 7,
+      "point": 0,
+      "file": "l08-p0.m4a",
+      "seconds": 12.327,
+      "textHash": "d1cadd35"
+    },
+    {
+      "lesson": 7,
+      "point": 1,
+      "file": "l08-p1.m4a",
+      "seconds": 6.197,
+      "textHash": "288fdeac"
+    },
+    {
+      "lesson": 7,
+      "point": 2,
+      "file": "l08-p2.m4a",
+      "seconds": 10.716,
+      "textHash": "85e26319"
+    },
+    {
+      "lesson": 8,
+      "point": 0,
+      "file": "l09-p0.m4a",
+      "seconds": 6.291,
+      "textHash": "faa5e211"
+    },
+    {
+      "lesson": 8,
+      "point": 1,
+      "file": "l09-p1.m4a",
+      "seconds": 11.091,
+      "textHash": "2c723ec1"
+    },
+    {
+      "lesson": 8,
+      "point": 2,
+      "file": "l09-p2.m4a",
+      "seconds": 6.959,
+      "textHash": "fc30370c"
+    },
+    {
+      "lesson": 9,
+      "point": 0,
+      "file": "l10-p0.m4a",
+      "seconds": 10.342,
+      "textHash": "8b3cf7ae"
+    },
+    {
+      "lesson": 9,
+      "point": 1,
+      "file": "l10-p1.m4a",
+      "seconds": 7.688,
+      "textHash": "935d7d24"
+    },
+    {
+      "lesson": 9,
+      "point": 2,
+      "file": "l10-p2.m4a",
+      "seconds": 7.553,
+      "textHash": "804d98b0"
+    },
+    {
+      "lesson": 10,
+      "point": 0,
+      "file": "l11-p0.m4a",
+      "seconds": 7.844,
+      "textHash": "fb0b23e2"
+    },
+    {
+      "lesson": 10,
+      "point": 1,
+      "file": "l11-p1.m4a",
+      "seconds": 8.566,
+      "textHash": "6b853b55"
+    },
+    {
+      "lesson": 10,
+      "point": 2,
+      "file": "l11-p2.m4a",
+      "seconds": 4.869,
+      "textHash": "21dd1ac3"
+    },
+    {
+      "lesson": 11,
+      "point": 0,
+      "file": "l12-p0.m4a",
+      "seconds": 9.055,
+      "textHash": "2552f984"
+    },
+    {
+      "lesson": 11,
+      "point": 1,
+      "file": "l12-p1.m4a",
+      "seconds": 12.073,
+      "textHash": "7747ff33"
+    },
+    {
+      "lesson": 11,
+      "point": 2,
+      "file": "l12-p2.m4a",
+      "seconds": 16.044,
+      "textHash": "194c7064"
+    },
+    {
+      "lesson": 12,
+      "point": 0,
+      "file": "l13-p0.m4a",
+      "seconds": 5.205,
+      "textHash": "7a26161c"
+    },
+    {
+      "lesson": 12,
+      "point": 1,
+      "file": "l13-p1.m4a",
+      "seconds": 10.986,
+      "textHash": "1ef4b663"
+    },
+    {
+      "lesson": 12,
+      "point": 2,
+      "file": "l13-p2.m4a",
+      "seconds": 9.189,
+      "textHash": "9eef09d7"
+    }
+  ]
+}

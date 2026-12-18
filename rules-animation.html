@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>巫师棋规则课</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+XiaoWei&display=swap">
 <style>
 /* 布局：棋盘如祭坛居左，右侧是一页讲义，底部一条十三课的星轨。单一夜色世界，不随主题切换。 */
@@ -118,6 +119,10 @@ body{
   padding:.35em 1.1em; font-size:clamp(12px,2.6cqw,16px); line-height:1.5; color:var(--gold-hi); letter-spacing:.08em;
   background:rgba(7,9,10,.88); border:1px solid rgba(200,165,95,.55); border-radius:2px; opacity:0; transition:opacity .4s, transform .4s; pointer-events:none}
 #note.show{opacity:1; transform:translate(-50%,0)}
+#voice-hint{position:absolute; left:50%; bottom:3.2%; transform:translate(-50%,6px); width:max-content; max-width:92%; text-align:center;
+  padding:.35em 1.1em; font-size:clamp(12px,2.6cqw,15px); line-height:1.5; color:var(--gold-hi); letter-spacing:.08em;
+  background:rgba(7,9,10,.88); border:1px solid rgba(200,165,95,.55); border-radius:2px; opacity:0; transition:opacity .4s, transform .4s; pointer-events:none}
+#voice-hint.show{opacity:1; transform:translate(-50%,0)}
 #stamp{position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:1.2cqw; text-align:center; pointer-events:none; opacity:0; transition:opacity .7s;
   background:radial-gradient(closest-side, rgba(5,7,8,.9), rgba(5,7,8,.55) 62%, transparent)}
 #stamp.show{opacity:1}
@@ -155,6 +160,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; p
 button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
 .btn{width:38px; height:38px; display:grid; place-items:center; border-radius:50%; color:var(--gold); border:1px solid rgba(200,165,95,.3); transition:color .2s, border-color .2s, background .2s}
 .btn:hover{color:var(--gold-hi); border-color:var(--gold-hi); background:rgba(200,165,95,.08)}
+.btn[aria-pressed="false"]{color:var(--faint); border-color:rgba(143,140,121,.35)}
 .btn svg{width:14px; height:14px; fill:currentColor}
 .btn.main{width:50px; height:50px; border-color:var(--gold); box-shadow:0 0 24px -6px var(--gold), inset 0 0 12px rgba(200,165,95,.15)}
 .btn.main svg{width:17px; height:17px}
@@ -224,6 +230,7 @@ button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
           <div class="layer" id="marksTop"></div>
           <canvas id="fx" aria-hidden="true"></canvas>
           <div id="note" role="status"></div>
+          <div id="voice-hint" role="status">点一下画面，开启讲解配音</div>
           <div id="stamp"><b></b><span></span></div>
         </div>
       </div>
@@ -243,12 +250,15 @@ button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
       <button class="btn main" id="play" aria-label="暂停" title="播放 / 暂停（空格）"><svg viewBox="0 0 16 16"><path id="playIcon" d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/></svg></button>
       <button class="btn" id="next" aria-label="下一课" title="下一课 →"><svg viewBox="0 0 16 16"><path d="m5 2 7 6-7 6z"/></svg></button>
       <button class="btn speed" id="speed" aria-label="播放速度" title="播放速度">1×</button>
+      <button class="btn" id="voice" aria-label="配音开关" aria-pressed="true" title="配音开关"><svg viewBox="0 0 16 16"><path d="M2 6h3l4-3.5v11L5 10H2z"/><path id="voiceMark" d="M10.5 5a4.2 4.2 0 0 1 0 6l-.9-.9a2.9 2.9 0 0 0 0-4.2z"/></svg></button>
     </div>
     <nav class="timeline" id="timeline" aria-label="课程目录"><span class="fill"></span></nav>
   </footer>
 </div>
 
-<script>
+<script type="module">
+import { CH, START } from './src/rules-animation-courses.js';
+import { AnimationVoice } from './src/animation-voice.js';
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -257,205 +267,6 @@ const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XI
 const xy = sq => [F.indexOf(sq[0]), 8 - +sq[1]];
 const sqOf = (x, y) => F[x] + (8 - y);
 const list = v => Array.isArray(v) ? v : v.trim().split(/\s+/);
-const START = (() => { const b = 'RNBQKBNR', o = []; for (let i = 0; i < 8; i++) o.push('w' + b[i] + F[i] + 1, 'wP' + F[i] + 2, 'bP' + F[i] + 7, 'b' + b[i] + F[i] + 8); return o.join(' '); })();
-
-/* ───────── 课程文案与演示脚本（所有学习者可见文字集中于此） ───────── */
-const CH = [
-{ title:'棋盘与军阵', latin:'Tabula', motto:'六十四格，三十二子',
-  points:[
-    '棋盘八横八纵，共六十四格，深浅相间。摆盘时，每位棋手右手边的角格必须是浅色。',
-    '双方各有十六个子：一王、一后、两车、两象、两马、八兵。',
-    '后站在与自己同色的格子上：白后占浅格，黑后占深格。',
-    '白方先走，此后双方轮流，每次只走一步。'],
-  async run(s){
-    await s.setup(START); s.say(0); await s.wait(1200);
-    s.mark('h1 a8','tint'); await s.wait(4600);
-    s.clear(); s.say(1); await s.wait(600);
-    for (const t of 'KQRBNP') { s.pulse(s.find(t)); await s.wait(760); }
-    await s.wait(900);
-    s.say(2); s.mark('d1 d8','from'); s.pulse(['d1','d8']); await s.wait(4200);
-    s.clear(); s.say(3); await s.wait(900);
-    await s.move('e2','e4'); await s.move('e7','e5'); await s.wait(2200);
-  }},
-{ title:'兵', latin:'Pedes', motto:'最小的子，只进不退',
-  points:[
-    '兵只能向正前方走，每次一格，永远不能后退。',
-    '还停在起始位置的兵，第一步可以选择一次走两格。',
-    '兵吃子的方向和走法不同：只吃斜前方一格的子。正前方的子它吃不了，只会被挡住。'],
-  async run(s){
-    await s.setup('wPg2 wPd2'); s.say(0);
-    s.mark('g2','from'); s.mark('g3','dot'); await s.wait(1900);
-    s.clear(); await s.move('g2','g3'); s.mark('g3','from'); s.mark('g4','dot'); await s.wait(1100);
-    s.clear(); await s.move('g3','g4'); await s.wait(1000);
-    s.say(1); s.mark('d2','from'); s.mark('d3 d4','dot',160); await s.wait(3000);
-    s.clear(); await s.move('d2','d4'); await s.wait(1300);
-    s.say(2); await s.add('bPd5 bNe5');
-    s.mark('d4','from'); s.mark('d5','block'); await s.wait(1500);
-    s.mark('e5','cap'); s.path('d4 e5'); await s.wait(3600);
-    s.clear(); await s.move('d4','e5'); await s.wait(2400);
-  }},
-{ title:'车', latin:'Turris', motto:'直来直去的石塔',
-  points:[
-    '车沿横线和竖线走，想走几格就走几格。',
-    '它不能越过任何棋子。路上遇到对方的子，可以吃掉它并停在那一格；遇到己方的子，只能停在它前面。'],
-  async run(s){
-    await s.setup('wRd4'); s.say(0); s.reach('d4'); await s.wait(3000);
-    s.clear(); await s.move('d4','d8'); s.reach('d8'); await s.wait(1300);
-    s.clear(); await s.move('d8','h8'); await s.wait(700);
-    s.say(1); await s.add('bBh3 wPc8'); s.reach('h8'); s.mark('c8','block'); await s.wait(5200);
-    s.clear(); await s.move('h8','h3'); await s.wait(2400);
-  }},
-{ title:'象', latin:'Episcopus', motto:'一生只走一种颜色',
-  points:[
-    '象只走斜线，格数不限，同样不能越过别的棋子。',
-    '因为只走斜线，每只象永远留在同一种颜色的格子上。开局时你有一只深格象、一只浅格象。'],
-  async run(s){
-    await s.setup('wBc1 wBf1'); s.say(0); s.reach('c1'); await s.wait(2800);
-    s.clear(); await s.move('c1','g5'); s.reach('g5'); await s.wait(1400);
-    s.clear(); await s.move('g5','d8'); await s.wait(800);
-    s.say(1); s.mark(s.colorSquares(0),'tint'); s.pulse(['d8']); await s.wait(3200);
-    s.clear(); s.mark(s.colorSquares(1),'tint'); s.pulse(['f1']); await s.wait(2600);
-    s.clear(); await s.add('bRc4'); s.reach('f1'); await s.wait(1800);
-    s.clear(); await s.move('f1','c4'); await s.wait(2200);
-  }},
-{ title:'马', latin:'Eques', motto:'唯一会跳的子',
-  points:[
-    '马走「日」字：先直走两格，再横拐一格，落点像字母 L 的另一端。',
-    '它是唯一能跳过其他棋子的子，中间隔着谁都不要紧。',
-    '每跳一步，马脚下格子的颜色一定会变。'],
-  async run(s){
-    await s.setup('wNd4'); s.say(0); s.mark('d4','from'); s.path('d4 d6 e6'); await s.wait(1700);
-    s.reach('d4'); await s.wait(3000);
-    s.clear(); await s.move('d4','e6'); await s.wait(1200);
-    s.say(1); await s.setup('wNg1 wRh1 wBf1 wKe1 wPe2 wPf2 wPg2 wPh2');
-    s.reach('g1'); s.path('g1 g3 f3'); await s.wait(3200);
-    s.clear(); await s.move('g1','f3'); await s.wait(1400);
-    s.say(2); s.mark('f3','tint'); await s.wait(1500);
-    s.clear(); await s.move('f3','e5'); s.mark('e5','tint'); await s.wait(1500);
-    s.clear(); await s.move('e5','g6'); s.mark('g6','tint'); await s.wait(2000);
-  }},
-{ title:'后', latin:'Regina', motto:'棋盘上最强的力量',
-  points:[
-    '后把车和象的走法合在一起：横、竖、斜八个方向，格数不限。',
-    '她是最强的子，但仍然不能越子，也不能像马那样跳。'],
-  async run(s){
-    await s.setup('wQd4'); s.say(0); await s.wait(500); s.reach('d4'); await s.wait(3800);
-    s.clear(); await s.move('d4','h8'); await s.wait(300); await s.move('h8','h3'); await s.wait(600);
-    s.say(1); await s.add('bRe6 wPf3 bNg4'); s.reach('h3'); s.mark('f3','block'); await s.wait(4600);
-    s.clear(); await s.move('h3','g4'); await s.wait(2400);
-  }},
-{ title:'王', latin:'Rex', motto:'走得最慢，却最要紧',
-  points:[
-    '王可以朝任意方向走，但每次只走一格。',
-    '王不能走进被对方攻击的格子，两只王也不能紧挨在一起。',
-    '移动己方其他棋子时，也不能把自己的王暴露在攻击下。图中白象移开就会露王，因此不能走。',
-    '王永远不会被吃掉。谁的王被将死，谁就输掉这盘棋；棋手也可以随时认输结束对局。'],
-  async run(s){
-    await s.setup('wKe4'); s.say(0); s.reach('e4'); await s.wait(2600);
-    s.clear(); await s.move('e4','e5'); await s.wait(600);
-    s.say(1); await s.add('bRa6'); s.path('a6 h6','red'); await s.wait(800);
-    s.mark('d6 e6 f6','danger',90); s.mark('d5 f5 d4 e4 f4','dot',60); s.mark('e5','from'); await s.wait(3200);
-    s.clear(); await s.move('e5','d4'); await s.wait(600);
-    await s.setup('wKd4 bKd6'); s.mark('c5 d5 e5','danger',80); s.mark('d4','from'); s.note('两只王不能紧挨在一起'); await s.wait(3200);
-    s.say(2); await s.setup('wKe1 wBe3 bRe8 bKg8'); s.path('e8 e1','red'); await s.wait(800);
-    s.mark('e3','block'); s.note('白象移开就会暴露白王，不能走'); await s.wait(1400);
-    s.flag('e3','deny'); await s.wait(2800);
-    s.clear(); s.say(3); s.pulse(['e1']); await s.wait(4200);
-  }},
-{ title:'王车易位', latin:'Arx', motto:'一步棋，动两个子', long:true,
-  points:[
-    '易位时，王朝车的方向走两格，车越过王，落在王的另一侧。往王翼是短易位，往后翼是长易位。',
-    '条件：王和那只车都还没走过，两者之间没有任何棋子。',
-    '王正被将军、或王经过和到达的格子受攻击时不能易位；但仅车或车经过的格受攻击，仍可易位。'],
-  async run(s){
-    const home = 'wKe1 wRa1 wRh1 wPa2 wPb2 wPc2 wPf2 wPg2 wPh2 bKe8';
-    await s.setup(home); s.say(0); s.mark('e1 h1','from'); s.path('e1 g1'); await s.wait(2600);
-    s.clear(); s.note('短易位'); await s.both(['e1','g1'],['h1','f1']); await s.wait(2000);
-    await s.setup(home); s.mark('e1 a1','from'); s.path('e1 c1'); await s.wait(1500);
-    s.clear(); s.note('长易位'); await s.both(['e1','c1'],['a1','d1']); await s.wait(2000);
-    await s.setup(home); s.say(1); s.mark('f1 g1','dot',120); s.mark('b1 c1 d1','dot',120); s.pulse(['e1','a1','h1']); await s.wait(4400);
-    s.say(2); await s.setup('wKe1 wRa1 wRh1 wPa2 wPb2 wPc2 wPg2 wPh2 bKe8 bRf8');
-    s.path('f8 f1','red'); await s.wait(800); s.mark('f1','danger'); s.note('王要经过 f1，这一格被黑车攻击'); await s.wait(2000);
-    s.flag('e1','deny'); await s.wait(2200);
-    await s.setup('wKe1 wRa1 wPa2 wPc2 wPf2 wPg2 wPh2 bKe8 bRb8');
-    s.path('b8 b1','red'); s.mark('b1','danger'); s.note('仅车经过的 b1 受攻击，仍可长易位'); await s.wait(2000);
-    await s.both(['e1','c1'],['a1','d1']); await s.wait(2400);
-  }},
-{ title:'吃过路兵', latin:'In Transitu', motto:'只有一步的机会', long:true,
-  points:[
-    '对方的兵从起始位置一次走两格，正好停在你的兵旁边。',
-    '这时你可以把它当成只走了一格来吃：你的兵斜进到它身后的空格，那只兵被拿掉。',
-    '这个机会只在紧接着的下一步有效，错过就不能再吃。'],
-  async run(s){
-    await s.setup('wPe5 bPd7 wKg1 bKg8'); s.say(0); s.mark('d7','from'); s.mark('d6 d5','dot',160); await s.wait(2600);
-    s.clear(); await s.move('d7','d5'); s.mark('d5 e5','from'); await s.wait(2000);
-    s.clear(); s.say(1); s.mark('d6','tint'); s.mark('d5','cap'); s.path('e5 d6'); await s.wait(4400);
-    s.clear(); await s.move('e5','d6',{capture:'d5'}); await s.wait(1500);
-    s.say(2); s.note('只能在对方走完两格后的下一步吃'); await s.wait(4200);
-  }},
-{ title:'升变', latin:'Promotio', motto:'走到尽头的兵会变身',
-  points:[
-    '兵走到或吃子到达对方底线，必须立刻变成后、车、象或马（不能变王或留作兵），新棋子当步立即生效。',
-    '绝大多数时候选后，因为她最强。偶尔选马或别的子，是为了一步特别的好棋。',
-    '升变不看原来有几个子，棋盘上可以同时有两个甚至更多的后。'],
-  async run(s){
-    await s.setup('wPe7 wKg2 bKb3'); s.say(0); s.mark('e7','from'); s.mark('e8','dot'); await s.wait(2600);
-    s.clear(); await s.move('e7','e8'); await s.wait(300);
-    for (const [t, n] of [['N','马'],['B','象'],['R','车'],['Q','后']]) { s.morph('e8', t); s.note('升变为' + n); await s.wait(t === 'Q' ? 600 : 1100); }
-    s.say(1); s.sparkle('e8'); await s.wait(1200); s.reach('e8'); await s.wait(3600);
-    s.clear(); s.say(2); await s.add('wPa7 bRb8'); s.mark('a7','from'); s.mark('b8','cap'); await s.wait(1200);
-    s.clear(); await s.move('a7','b8'); s.morph('b8','Q'); s.sparkle('b8');
-    s.flag('b3','check'); s.path('b8 b3','red'); s.note('吃子到底线同样升变，并立即将军'); await s.wait(3800);
-    s.flag('b3','check',false);
-  }},
-{ title:'将军与将死', latin:'Scaccus Mattus', motto:'棋局在这里结束', long:true,
-  points:[
-    '王受到攻击，叫「将军」。被将军的一方必须马上化解，不能置之不理。',
-    '化解只有三种办法：把王走开，用别的子挡住攻击路线，或者吃掉进攻的子。',
-    '三种办法都行不通，就是「将死」，棋局结束。'],
-  async run(s){
-    await s.setup('wKg1 wRa1 wPf2 wPg2 wPh2 bKe8 bNg8 bBb4'); s.say(0); await s.wait(700);
-    await s.move('a1','e1'); s.flag('e8','check'); s.path('e1 e8','red'); s.note('将军'); await s.wait(3600);
-    s.clear(); s.say(1); s.note('一、把王走开'); s.mark('d8 d7 f8 f7','dot',90); await s.wait(2600);
-    s.clear(); s.note('二、挡住攻击路线'); s.path('g8 g7 e7'); s.mark('e7','tint'); await s.wait(2600);
-    s.clear(); s.note('三、吃掉进攻的子'); s.path('b4 e1'); s.mark('e1','cap'); await s.wait(2400);
-    s.clear(); await s.move('b4','e1'); s.flag('e8','check',false); await s.wait(1600);
-    s.say(2); await s.setup('bKg8 bPf7 bPg7 bPh7 wRd1 wKg1 wPf2 wPg2 wPh2'); await s.wait(500);
-    await s.move('d1','d8'); s.flag('g8','check'); s.path('d8 g8','red'); await s.wait(1100);
-    s.mark('f8 h8','danger',120); s.mark('f7 g7 h7','block',90); s.note('走不开，挡不住，也吃不掉'); await s.wait(3600);
-    s.flag('g8','check',false); s.flag('g8','fallen'); await s.wait(900);
-    s.stamp('将死','Scaccus Mattus'); await s.wait(3400);
-  }},
-{ title:'和棋', latin:'Pax', motto:'没有赢家的结局',
-  points:[
-    '逼和：轮到一方走棋，他的王没有被将军，却没有任何合乎规则的走法，这盘棋判和。',
-    '死局（子力不足）：任何合法走法都无法将死对方，如仅剩双王，或王对王加单象、单马，立即判和。',
-    '双方各走至少一步后可协议和棋；同一局面出现三次或连续五十回合无吃子无走兵可申请和棋，达五次或七十五回合自动判和（将死优先）。'],
-  async run(s){
-    await s.setup('bKa8 wQc2 wKe5'); s.say(0); await s.wait(1200);
-    await s.move('c2','c7'); s.note('轮到黑方走'); await s.wait(1300);
-    s.mark('a7 b7 b8','danger',140); await s.wait(1500); s.note('黑王没有被将军，却无路可走'); await s.wait(3400);
-    s.stamp('逼和','Pax'); await s.wait(3000);
-    s.say(1); await s.setup('wKe4 bKe6'); s.pulse(['e4','e6']); await s.wait(2200);
-    await s.add('wBc4'); s.note('王加单象也无法将死'); s.pulse(['c4','e4','e6']); await s.wait(2800);
-    s.clear(); s.say(2); s.stamp('和棋','Pax'); await s.wait(5200);
-  }},
-{ title:'一局棋', latin:'Ludus', motto:'把所有规则串起来',
-  points:[
-    '规则就这么多。看一盘只下了四个回合的棋。',
-    '白方的后与象同时瞄准 f7，那是黑王身旁最薄弱的一格。黑方没有看出威胁。',
-    '后吃 f7，将死。记住：保护好你的王，每走一步前，先看对手想做什么。'],
-  async run(s){
-    await s.setup(START, 26); s.say(0); await s.wait(1200);
-    await s.move('e2','e4'); await s.move('e7','e5');
-    await s.move('d1','h5'); await s.move('b8','c6');
-    s.say(1); await s.move('f1','c4'); s.path('h5 f7','red'); s.path('c4 f7','red'); s.mark('f7','danger'); await s.wait(3800);
-    s.clear(); await s.move('g8','f6'); await s.wait(900);
-    s.say(2); await s.move('h5','f7'); s.flag('e8','check'); s.path('c4 f7'); s.mark('d8 f8 d7','block',90); s.mark('e7','danger'); await s.wait(3000);
-    s.flag('e8','check',false); s.flag('e8','fallen'); await s.wait(800);
-    s.stamp('将死','Finis'); await s.wait(5000);
-  }},
-];
 
 /* ───────── 舞台 ───────── */
 const board = $('#board'), elPieces = $('#pieces'), elMarks = $('#marks'), elTop = $('#marksTop'), elPaths = $('#paths'), elNote = $('#note'), elStamp = $('#stamp');
@@ -463,6 +274,40 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOVE = 700, CANCEL = Symbol('cancel');
 const pieces = new Map();
 let gen = 0, idx = 0, playing = !reduced, ended = false, speed = 1;
+
+/* ───────── 配音：读完再走，故障静默 ───────── */
+const VOICE_KEY = 'chess-kids-rules-voice-v1';
+const elHint = $('#voice-hint');
+let voiceOn = true, currentPoint = 0, voiceBtnUnlock = false;
+try { voiceOn = JSON.parse(localStorage.getItem(VOICE_KEY))?.enabled !== false; } catch { /* 坏数据视为开启 */ }
+const voice = new AnimationVoice({ audioFactory: src => { const a = new Audio(src); a.preload = 'auto'; return a; }, enabled: voiceOn });
+voice.setPaused(!playing);
+fetch('./assets/audio/rules/manifest.json').then(r => r.ok ? r.json() : null).then(m => { if (m && Array.isArray(m.clips)) { voice.setClips(m.clips); voice.prepare(idx); } }).catch(() => {});
+// 自动播放策略：首次点击或按键后解锁；若当前这一条在解锁前已跳过，立即在本次手势内补读。
+const unlock = () => {
+  voice.unlock();
+  removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock);
+  renderVoice();
+  if (voiceOn && !ended) voice.say(idx, currentPoint);
+};
+addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+const VOICE_MARK = { on:'M10.5 5a4.2 4.2 0 0 1 0 6l-.9-.9a2.9 2.9 0 0 0 0-4.2z', off:'M10.2 6.2l1.4 1.4 1.4-1.4 1 1-1.4 1.4 1.4 1.4-1 1-1.4-1.4-1.4 1.4-1-1 1.4-1.4-1.4-1.4z' };
+function renderVoice(){
+  $('#voice').setAttribute('aria-pressed', String(voiceOn));
+  $('#voiceMark').setAttribute('d', VOICE_MARK[voiceOn ? 'on' : 'off']);
+  elHint.classList.toggle('show', voiceOn && !voice.unlocked && !ended);
+}
+$('#voice').addEventListener('pointerdown', () => { voiceBtnUnlock = !voice.unlocked; });
+$('#voice').onclick = () => {
+  // 首次点击扬声器只用于解锁并出声，不把它当成关闭。
+  if (voiceBtnUnlock) { voiceBtnUnlock = false; return; }
+  voiceOn = !voiceOn;
+  voice.setEnabled(voiceOn);
+  if (voiceOn) { voice.prepare(idx); if (!ended) voice.say(idx, currentPoint); }
+  try { localStorage.setItem(VOICE_KEY, JSON.stringify({ enabled: voiceOn })); } catch { /* 存储不可用不影响本页 */ }
+  renderVoice();
+};
+renderVoice();
 
 const pos = (el, sq) => { const [x, y] = xy(sq); el.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
 function sleep(ms){
@@ -507,7 +352,7 @@ function addMark(sq, kind, delay = 0){
 
 const s = {
   wait: sleep,
-  say(i){ [...$('#points').children].forEach((li, k) => { li.className = k === i ? 'on' : k < i ? 'done' : ''; }); setProgress(i / CH[idx].points.length); },
+  async say(i){ currentPoint = i; [...$('#points').children].forEach((li, k) => { li.className = k === i ? 'on' : k < i ? 'done' : ''; }); setProgress(i / CH[idx].points.length); await voice.say(idx, i); },
   clear(){ elMarks.replaceChildren(); elTop.replaceChildren(); elPaths.replaceChildren(); elNote.classList.remove('show'); elStamp.classList.remove('show'); },
   async setup(str, stagger = 40){
     s.clear();
@@ -575,7 +420,8 @@ function renderBtn(){
   $('#play').setAttribute('aria-label', { play:'播放', pause:'暂停', replay:'重播' }[k]);
 }
 async function run(i){
-  const g = ++gen; idx = i; ended = false;
+  const g = ++gen; idx = i; ended = false; currentPoint = 0; renderVoice();
+  voice.cancel(); voice.prepare(idx);
   const live = new Set([...pieces.values()].map(p => p.el));
   elPieces.querySelectorAll('.pc').forEach(el => { if (!live.has(el)) el.remove(); });
   s.clear(); renderPanel(); renderBtn();
@@ -584,17 +430,18 @@ async function run(i){
     setProgress(i === CH.length - 1 ? 0 : 1);
     await sleep(1500);
     if (g !== gen) return;
-    if (i < CH.length - 1) run(i + 1); else { ended = true; playing = false; renderBtn(); }
+    if (i < CH.length - 1) run(i + 1); else { ended = true; playing = false; voice.setPaused(true); renderBtn(); renderVoice(); }
   } catch (e) { if (e !== CANCEL) throw e; }
 }
-function go(i){ playing = true; run(Math.max(0, Math.min(CH.length - 1, i))); }
-function toggle(){ if (ended) return go(0); playing = !playing; renderBtn(); }
+function go(i){ playing = true; voice.setPaused(false); run(Math.max(0, Math.min(CH.length - 1, i))); }
+function toggle(){ if (ended) return go(0); playing = !playing; voice.setPaused(!playing); renderBtn(); }
 $('#play').onclick = toggle;
 $('#prev').onclick = () => go(idx - 1);
 $('#next').onclick = () => go(idx + 1);
 $('#speed').onclick = e => {
   speed = { 1: 1.5, 1.5: 0.75, 0.75: 1 }[speed];
   document.documentElement.style.setProperty('--spd', speed);
+  voice.setRate(speed);
   e.currentTarget.textContent = speed + '×';
 };
 document.addEventListener('keydown', e => {

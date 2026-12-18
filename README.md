@@ -17,6 +17,7 @@
 - [`docs/design/2026-12-10-stockfish-engine-design.md`](docs/design/2026-12-10-stockfish-engine-design.md)：引入 Stockfish 的方案（已实现）。
 - [`docs/design/2026-12-17-companion-map-design.md`](docs/design/2026-12-17-companion-map-design.md)：陪练角色「小兵豆豆」与闯关地图「微缩王国」的实现方案（已实现）。
 - [`docs/design/2026-12-17-learning-log-daily-tasks-design.md`](docs/design/2026-12-17-learning-log-daily-tasks-design.md)：本机学习记录、家长周报与每日小任务的实施方案，含儿童试玩脚本（设计稿，待确认）。
+- [`docs/design/2026-12-18-rules-animation-voice-design.md`](docs/design/2026-12-18-rules-animation-voice-design.md)：规则动画配音方案（女童声朗读、读完再走的同步、开关与静默降级，已实现）。
 
 ## 运行和测试
 
@@ -29,7 +30,7 @@ npm start
 
 也可以执行 `./start.sh` 一键启动：首次运行会自动安装依赖，`./start.sh relay` 则直接启动双人联机转发服务。
 
-打开 `http://localhost:8000`。规则介绍动画是独立页面，打开 `http://localhost:8000/rules-animation.html` 即可观看（不依赖 chess.js，也可直接双击打开文件）。Windows 若没有 `python3` 命令，可执行 `python -m http.server 8000`。运行 `npm test` 执行测试。
+打开 `http://localhost:8000`。规则介绍动画是独立页面，打开 `http://localhost:8000/rules-animation.html` 即可观看（不依赖 chess.js，但使用 ES 模块和配音音频，需经静态服务器访问，不能双击直接打开文件）。配音在首次点击或按键后生效，可用控制条的扬声器按钮开关。Windows 若没有 `python3` 命令，可执行 `python -m http.server 8000`。运行 `npm test` 执行测试。
 
 双人联机还需要在另一个终端启动转发服务：
 
@@ -44,8 +45,9 @@ npm run relay   # 默认监听 8080；PORT 和 HOST 可调整
 ```sh
 npm run lint          # ESLint
 npm run format:check  # Prettier 检查；npm run format 自动格式化
-npm run verify:ui     # 桌面/平板/手机、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议和双人联机流程（需要 Chrome）
+npm run verify:ui     # 桌面/平板/手机、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机和规则动画配音流程（需要 Chrome）
 npm run calibrate     # 三档难度、Stockfish 走法与复盘分析的固定局面标定，写入 docs/engine-calibration.md
+npm run voice:manifest # 规则动画配音清单：从讲义原文与 m4a 时长重建 assets/audio/rules/manifest.json（需 macOS afinfo）
 ```
 
 `verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；脚本自带进程内静态服务器，只依赖 Node.js 和 Chrome；截图写入 `ui-shots/`（不纳入版本库）。
@@ -63,7 +65,7 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 ## 模块
 
 - `src/courses.js`：课程内容、棋子文案和知识点。
-- `assets/`：AI 生成的原创角色表情与地图背景 WebP（见 `assets/README.md`），随 MIT 分发。
+- `assets/`：AI 生成的原创角色表情与地图背景 WebP、规则动画配音 m4a（见 `assets/README.md`），随 MIT 分发。
 - `src/text.js`：其余所有面向孩子的界面文字。
 - `src/diagram.js`：示意棋盘走法（考虑阻挡和吃子，不判断王的安全），不用于实战棋规。
 - `src/rules.js`：基于 chess.js 的合法局面、走法和对局历史适配。
@@ -82,14 +84,18 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 - `src/online.js`、`src/match.js`：联机 WebSocket 封装，以及单端对局状态、同步、重开、认输和和棋；不包含 DOM。
 - `server/relay.js`：双人联机转发服务，只管理房间、角色、步数并转发消息。
 - `src/app.js`、`src/navigation.js`：页面与棋盘交互（点击、拖拽、键盘、黑方翻转视角）、朗读、历史展示和页面导航。
-- `scripts/verify-ui.mjs`：浏览器布局、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议和双人联机流程检查。
+- `scripts/verify-ui.mjs`：浏览器布局、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机和规则动画配音流程检查。
 - `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
+- `scripts/build-voice-manifest.mjs`：规则动画配音清单生成（讲义文本哈希 + afinfo 时长）。
 - `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`：联机协议、状态和连接测试。
 - `tests/review-analysis.test.js`：候选筛选、评分换算、阈值与取消测试。
 - `tests/companion.test.js`、`tests/map.test.js`、`tests/feedback.test.js`、`tests/highlights.test.js`：角色台词、地图站点、音效开关和本局亮点测试。
+- `tests/animation-voice.test.js`：规则动画配音的同步、暂停/倍速、取消、静默降级与清单覆盖测试。
 - `tests/stockfish.test.js`：Stockfish UCI 解析、会话取消/超时/错误、EngineClient 退回，以及在 Node 中运行轻量版 Stockfish 的走法、分析、停止和非法局面集成测试。
 - `docs/online-match.md`：联机协议、运行方式和部署约束。
-- `rules-animation.html`：十三课自动播放的规则介绍动画，单文件自包含；课程文案集中在文件内的 `CH` 数组中。
+- `rules-animation.html`：十三课自动播放的规则介绍动画，舞台与控制自包含；课程文案与演示脚本在 `src/rules-animation-courses.js`。
+- `src/rules-animation-courses.js`：规则动画 13 课的文案与演示脚本（`CH`、`START`），只调用页面注入的舞台接口。
+- `src/animation-voice.js`：规则动画配音播放器（读完再走、暂停/倍速/取消、看门狗与静默降级）与文本哈希，纯逻辑不操作页面。
 
 ## 许可证
 
