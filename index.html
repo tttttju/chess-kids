@@ -93,6 +93,14 @@
             </div>
           </div>
         </div>
+        <section id="daily-tasks" class="daily-tasks folio-card" aria-labelledby="daily-tasks-title">
+          <div class="daily-tasks-head">
+            <h2 id="daily-tasks-title"></h2>
+            <p id="daily-tasks-intro"></p>
+          </div>
+          <ul id="daily-tasks-list" class="daily-task-list"></ul>
+          <p id="daily-tasks-celebrate" class="daily-tasks-celebrate" role="status" hidden></p>
+        </section>
         <h2 class="section-heading editorial-divider">
           <span data-copy="explore"></span>
         </h2>
@@ -153,6 +161,25 @@
         <p id="history-notice" class="storage" role="status" hidden></p>
         <h2 class="section-heading editorial-divider" data-copy="knowledge"></h2>
         <ul id="knowledge" class="knowledge seal-grid"></ul>
+        <details class="parent-report folio-card" id="parent-report">
+          <summary id="parent-report-summary"></summary>
+          <div class="parent-report-body">
+            <p id="parent-report-intro" class="storage"></p>
+            <p id="parent-report-empty" class="storage" hidden></p>
+            <div id="parent-report-content">
+              <div class="report-block">
+                <h3 id="report-days-title"></h3>
+                <ol id="report-days" class="report-days"></ol>
+              </div>
+              <dl id="report-stats" class="report-stats"></dl>
+              <div class="report-block">
+                <h3 id="report-again-title"></h3>
+                <ul id="report-again" class="report-again"></ul>
+                <p id="report-again-empty" class="storage" hidden></p>
+              </div>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section id="profiles-view" hidden>

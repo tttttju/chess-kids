@@ -1,7 +1,7 @@
 # 学习记录、家长周报与每日小任务
 
 日期：2026-12-17
-状态：设计稿，待确认。对应十倍升级方案的阶段 0（4.1 节）与阶段 2 第一批中尚未实现的「每日小任务」。儿童试玩脚本见第 9 节。
+状态：已实现（2026-12-20）。对应十倍升级方案的阶段 0（4.1 节）与阶段 2 第一批中的「每日小任务」。儿童试玩脚本见第 9 节，真实儿童试玩与基线回填仍待完成。
 
 关联文档：[`2026-12-10-ten-x-upgrade-design.md`](2026-12-10-ten-x-upgrade-design.md) 4.1、4.5 节；[`2026-12-17-companion-map-design.md`](2026-12-17-companion-map-design.md)（事件出口复用其台词转发点）；模块边界遵循 `AGENTS.md`。总体计划与进展见 [`docs/progress.md`](../progress.md)。
 
@@ -166,3 +166,12 @@
 5. 儿童试玩，基线与结论回填 `docs/progress.md`。
 
 每步单独提交；第 2、3 步完成后即可开始积累数据，界面可以后接。
+
+## 12. 实施记录（2026-12-20）
+
+- 事件流实现于 `src/storage.js`（`chess-kids-events-v1`、`loadEvents`、`appendEvent`、1000 条滚动、逐条校验与损坏重建），并登记为个人档案键：默认档沿用 `chess-kids-events-v1`，其他档写入 `chess-kids-profile-v1:<uuid>:<逻辑键>`，随档案隔离与删除清理。由于它是非权威数据，单档 JSON 备份仍只包含权威学习数据，不导出事件流。
+- 事件写入统一走 `app.js` 提供的 `ctx.recordEvent`，由现有 `src/ui/lesson-view.js`、`src/ui/practice-view.js` 的同伴台词出口在写入前记录，未修改 `session.js` / `practice.js` 的业务状态机。
+- `src/report.js` 的 `weeklyReport` 返回 `empty`、`daysActive`（索引 0 为 6 天前，索引 6 为今天）、`lessonsTouched`、`checksPassed`、`checksTried`、`hintsUsed`、`gamesFinished: { total, win, draw, lose, early }` 与 `practiceAgain`（最多 3 项，按次数降序、同次数按课程顺序）。对局执棋方优先由事件流中最近的 `practice-start` 配对，必要时用注入的对局历史按时间、结果与步数核对；`records` 参数保留在签名中但错误排行只来自 `lesson-error`。
+- `src/rewards.js` 的 `dailyTasks` 返回 `{ day, allMastered, allDone, tasks: [{ id, done, href, lessonId?, review? }] }`；全部掌握时第一个任务的 `review` 为 `true`，界面把引导链接改为「复习任意一关」；独立挑战链接在推荐关卡到期或上次未通过时带 `&retest=1`。
+- 界面沿用现有 `overview-view.js`：首页在扉页与学习路线之间渲染「今日小任务」卡片（`home.css`），成长页底部渲染默认收起的「给家长」`<details>` 周报（`views.css`、`responsive.css`）；样式继续按页面拆分在 `src/styles/*.css`，未恢复单体 `src/style.css`。
+- 新增 `tests/events.test.js`、`tests/report.test.js`、`tests/rewards.test.js`；`npm run verify:ui` 新增完成练习写事件、首页任务点亮、周报展开与 320px 横向溢出、练习开始/结束事件与刷新不重复、三任务全部点亮庆祝等检查。儿童试玩（第 9 节）与真实家庭回访基线尚未进行。

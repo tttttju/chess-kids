@@ -235,6 +235,20 @@ try {
     }
   }
 
+  // Fresh storage: the parent report shows its honest empty state.
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.click('#parent-report-summary');
+  const emptyReport = await page.evaluate(() => ({
+    emptyVisible: !document.querySelector('#parent-report-empty').hidden,
+    emptyText: document.querySelector('#parent-report-empty').textContent.trim(),
+    contentHidden: document.querySelector('#parent-report-content').hidden,
+  }));
+  check(
+    emptyReport.emptyVisible && emptyReport.emptyText === '这周还没有练习记录' && emptyReport.contentHidden,
+    `没有学习事件时周报应显示空态：${JSON.stringify(emptyReport)}`,
+  );
+
   // Font loading record: what actually loaded from Google Fonts in this run
   // (never treat the fallback stack as the online sample — design §6/§8.2).
   const fontState = await page.evaluate(async () => {
@@ -362,6 +376,125 @@ try {
   const dragged = await page.$eval('#board [data-square="a5"]', (element) => Boolean(element.querySelector('.piece')));
   check(dragged, '鼠标拖拽没有把白车从 a1 走到 a5');
   check((await lessonMarks()) === 'a1 a5', `关卡棋盘没有标出最后一步：${await lessonMarks()}`);
+
+  // Finishing a lesson writes a local factual event; the home task and the
+  // parents' weekly report read it back without blocking play.
+  const lessonEvents = await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('chess-kids-events-v1') || 'null');
+    const allowed = new Set([
+      'kind',
+      't',
+      'lessonId',
+      'phase',
+      'level',
+      'errors',
+      'hintLevel',
+      'side',
+      'assistance',
+      'winner',
+      'reason',
+      'plies',
+    ]);
+    const events = stored?.events || [];
+    return {
+      version: stored?.version,
+      events,
+      unknownFields: events.flatMap((event) => Object.keys(event).filter((key) => !allowed.has(key))),
+    };
+  });
+  check(
+    lessonEvents.version === 1 &&
+      lessonEvents.events.some(
+        (event) =>
+          event.kind === 'lesson-practice-pass' &&
+          event.lessonId === 'rook-vertical' &&
+          event.errors === 0 &&
+          event.hintLevel === 0,
+      ),
+    `完成练习后没有写入练习完成事件：${JSON.stringify(lessonEvents)}`,
+  );
+  check(!lessonEvents.unknownFields.length, `事件流包含事实字段以外的数据：${lessonEvents.unknownFields.join(',')}`);
+
+  await page.goto(base + '/', { waitUntil: 'networkidle0' });
+  const homeTasks = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#daily-tasks-list .daily-task')];
+    return {
+      title: document.querySelector('#daily-tasks-title')?.textContent.trim(),
+      rows: rows.map((row) => ({
+        id: row.dataset.task,
+        done: row.dataset.done,
+        text: row.textContent.trim(),
+        href: row.querySelector('a')?.getAttribute('href') || '',
+      })),
+      celebrate: !document.querySelector('#daily-tasks-celebrate').hidden,
+    };
+  });
+  check(
+    homeTasks.title === '今日小任务' && homeTasks.rows.length === 3,
+    `首页缺少今日小任务：${JSON.stringify(homeTasks)}`,
+  );
+  check(
+    homeTasks.rows.find((row) => row.id === 'practice')?.done === 'true' &&
+      homeTasks.rows.find((row) => row.id === 'check')?.done === 'false' &&
+      homeTasks.rows.find((row) => row.id === 'game')?.done === 'false',
+    `完成练习后首页只应点亮第一个任务：${JSON.stringify(homeTasks.rows)}`,
+  );
+  check(
+    homeTasks.rows.find((row) => row.id === 'practice')?.text.includes('今天已经完成一关练习'),
+    `已完成任务没有显示温和的完成文案：${JSON.stringify(homeTasks.rows)}`,
+  );
+  check(
+    homeTasks.rows.find((row) => row.id === 'check')?.href.startsWith('?lesson=') &&
+      homeTasks.rows.find((row) => row.id === 'game')?.href === './#practice',
+    `未完成任务缺少引导链接：${JSON.stringify(homeTasks.rows)}`,
+  );
+  check(!homeTasks.celebrate, '只完成一个任务时不应显示全部完成庆祝');
+  await page.screenshot({ path: join(shots, 'home-daily-tasks.png'), fullPage: true });
+
+  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  const reportStart = await page.evaluate(() => ({
+    open: document.querySelector('#parent-report').open,
+    summary: document.querySelector('#parent-report-summary').textContent.trim(),
+  }));
+  check(
+    reportStart.open === false && reportStart.summary === '给家长',
+    `成长页周报应默认收起并标为给家长：${JSON.stringify(reportStart)}`,
+  );
+  await page.click('#parent-report-summary');
+  await page.waitForSelector('#parent-report-content:not([hidden])');
+  const reportView = await page.evaluate(() => ({
+    emptyHidden: document.querySelector('#parent-report-empty').hidden,
+    days: document.querySelectorAll('#report-days .report-day').length,
+    activeDays: document.querySelectorAll('#report-days .report-day[data-active="true"]').length,
+    stats: document.querySelector('#report-stats').textContent.replace(/\s+/g, ' ').trim(),
+    againEmptyVisible: !document.querySelector('#report-again-empty').hidden,
+  }));
+  check(
+    reportView.emptyHidden && reportView.days === 7 && reportView.activeDays >= 1,
+    `学习后周报没有显示 7 天回访格子：${JSON.stringify(reportView)}`,
+  );
+  const reportedLessons = Number(reportView.stats.match(/练习过的关卡(\d+) 关/)?.[1] || 0);
+  check(
+    reportedLessons >= 1 &&
+      reportView.stats.includes('通过 0 次 · 尝试 0 次') &&
+      reportView.stats.includes('使用提示') &&
+      reportView.stats.includes('0 次') &&
+      reportView.stats.includes('和电脑下完的对局') &&
+      reportView.stats.includes('0 盘'),
+    `周报指标与事件不一致：${reportView.stats}`,
+  );
+  check(reportView.againEmptyVisible, '没有错误事件时「值得再练的关卡」应显示温和的空态');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(shots, 'growth-parent-report.png'), fullPage: true });
+  await page.setViewport({ width: 320, height: 720 });
+  const reportOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(reportOverflow <= 1, `展开的周报在 320px 横向溢出 ${reportOverflow}px`);
+  await page.screenshot({ path: join(shots, 'growth-parent-report-320.png'), fullPage: true });
+
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
   await page.click('#reset');
   await page.waitForFunction(() => document.querySelector('#board [data-square="a1"] .piece'));
   check((await lessonMarks()) === '', `重新开始后关卡棋盘仍标着最后一步：${await lessonMarks()}`);
@@ -561,6 +694,28 @@ try {
   await page.waitForSelector('#practice-review:not([hidden])');
   const reviewText = await page.$eval('#practice-review', (element) => element.textContent);
   check(reviewText.length > 0, '结束练习后没有回顾内容');
+  const practiceEvents = await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('chess-kids-events-v1') || 'null');
+    const events = stored?.events || [];
+    return {
+      starts: events.filter((event) => event.kind === 'practice-start'),
+      ends: events.filter((event) => event.kind === 'practice-end'),
+    };
+  });
+  check(
+    practiceEvents.starts.length >= 1 &&
+      practiceEvents.starts.at(-1).side === 'w' &&
+      practiceEvents.starts.at(-1).assistance === 'learn' &&
+      practiceEvents.starts.at(-1).level === 1,
+    `开始陪练没有记录执棋方与辅助档位：${JSON.stringify(practiceEvents.starts)}`,
+  );
+  check(
+    practiceEvents.ends.length === 1 &&
+      practiceEvents.ends[0].winner === null &&
+      practiceEvents.ends[0].reason === 'early' &&
+      Number.isInteger(practiceEvents.ends[0].plies),
+    `提前结束练习没有记录事实事件：${JSON.stringify(practiceEvents.ends)}`,
+  );
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(shots, 'practice-review.png'), fullPage: true });
 
@@ -573,12 +728,44 @@ try {
   }));
   check(lastReview.visible && lastReview.text.length > 0, '刷新后设置页没有上一局回顾');
   await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  const practiceEndsAfterReload = await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('chess-kids-events-v1') || 'null');
+    return (stored?.events || []).filter((event) => event.kind === 'practice-end').length;
+  });
+  check(practiceEndsAfterReload === 1, `刷新后不应重复记录练习结束事件（${practiceEndsAfterReload} 条）`);
   const recent = await page.evaluate(() => {
     const list = document.querySelector('#practice-history');
     return { visible: !list.hidden, count: list.querySelectorAll('li').length };
   });
   check(recent.visible && recent.count > 0, '成长页没有最近对局');
   await page.screenshot({ path: join(shots, 'growth-history.png'), fullPage: true });
+
+  // After practice and the due independent check, all three daily tasks are lit.
+  await page.goto(base + '/', { waitUntil: 'networkidle0' });
+  const completedTasks = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#daily-tasks-list .daily-task')];
+    return {
+      done: rows.map((row) => row.dataset.done),
+      links: rows.filter((row) => row.querySelector('a')).length,
+      celebrate: !document.querySelector('#daily-tasks-celebrate').hidden,
+      celebrateText: document.querySelector('#daily-tasks-celebrate').textContent.trim(),
+    };
+  });
+  check(
+    completedTasks.done.length === 3 &&
+      completedTasks.done.every((value) => value === 'true') &&
+      completedTasks.links === 0 &&
+      completedTasks.celebrate &&
+      completedTasks.celebrateText.length > 0,
+    `完成三个任务后卡片没有全部点亮并庆祝：${JSON.stringify(completedTasks)}`,
+  );
+  await page.screenshot({ path: join(shots, 'home-daily-tasks-complete.png'), fullPage: true });
+  await page.setViewport({ width: 320, height: 720 });
+  const completedHomeOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(completedHomeOverflow <= 1, `全部完成的任务卡片在 320px 横向溢出 ${completedHomeOverflow}px`);
+  await page.screenshot({ path: join(shots, 'home-daily-tasks-complete-320.png'), fullPage: true });
 
   // Touch drag at phone width must move once, then survive a refresh.
   await page.setViewport({ width: 390, height: 844 });

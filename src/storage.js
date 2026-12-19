@@ -11,6 +11,7 @@ const GAME_KEY = 'chess-kids-game-v1';
 const PREFERENCE_KEY = 'chess-kids-preferences-v1';
 const HISTORY_KEY = 'chess-kids-practice-history-v1';
 const FEEDBACK_KEY = 'chess-kids-feedback-v1';
+const EVENTS_KEY = 'chess-kids-events-v1';
 const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
 const VERSION = 3;
 const GAME_VERSION = 1;
@@ -37,6 +38,7 @@ export const STORAGE_KEYS = Object.freeze({
   preferences: PREFERENCE_KEY,
   history: HISTORY_KEY,
   feedback: FEEDBACK_KEY,
+  events: EVENTS_KEY,
   onlineServer: ONLINE_SERVER_KEY,
 });
 export const LESSON_IDS = Object.freeze(lessons.map((course) => course.id));
@@ -48,6 +50,7 @@ export const PERSONAL_KEYS = Object.freeze([
     PREFERENCE_KEY,
     HISTORY_KEY,
     FEEDBACK_KEY,
+    EVENTS_KEY,
   ]),
 ]);
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
@@ -386,6 +389,154 @@ const RESULT_REASONS = [
   'claim',
   'early',
 ];
+// Learning event stream: append-only factual events kept per profile. It is
+// non-authoritative (lessons, games and preferences stay the source of truth)
+// and every entry is validated before it is stored or read back.
+export const EVENT_LIMIT = 1000;
+export const EVENT_KINDS = Object.freeze([
+  'lesson-start',
+  'lesson-error',
+  'lesson-hint',
+  'lesson-practice-pass',
+  'lesson-check-pass',
+  'lesson-check-fail',
+  'lesson-skip',
+  'lesson-restart',
+  'practice-start',
+  'practice-end',
+]);
+const EVENT_VERSION = 1;
+const EVENT_PHASES = ['practice', 'check'];
+const EVENT_FIELDS = {
+  'lesson-start': ['lessonId', 'phase'],
+  'lesson-error': ['lessonId', 'phase'],
+  'lesson-hint': ['lessonId', 'level'],
+  'lesson-practice-pass': ['lessonId', 'errors', 'hintLevel'],
+  'lesson-check-pass': ['lessonId'],
+  'lesson-check-fail': ['lessonId', 'errors'],
+  'lesson-skip': ['lessonId'],
+  'lesson-restart': ['lessonId'],
+  'practice-start': ['side', 'assistance', 'level'],
+  'practice-end': ['winner', 'reason', 'plies'],
+};
+const isCount = (value, min = 0) => Number.isInteger(value) && value >= min;
+
+// Returns a canonical event containing only the documented fact fields, or
+// null when any field is missing, extra or out of range.
+function canonicalEvent(event) {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return null;
+  const fields = EVENT_FIELDS[event.kind];
+  if (!fields || !Number.isInteger(event.t) || event.t <= 0) return null;
+  if (Object.keys(event).length !== fields.length + 2) return null;
+  for (const field of fields) if (!Object.hasOwn(event, field)) return null;
+  const base = { kind: event.kind, t: event.t };
+  switch (event.kind) {
+    case 'lesson-start':
+    case 'lesson-error':
+      if (!isLessonId(event.lessonId) || !EVENT_PHASES.includes(event.phase)) return null;
+      return { ...base, lessonId: event.lessonId, phase: event.phase };
+    case 'lesson-hint':
+      if (!isLessonId(event.lessonId) || !isCount(event.level, 1) || event.level > 3) return null;
+      return { ...base, lessonId: event.lessonId, level: event.level };
+    case 'lesson-practice-pass':
+      if (!isLessonId(event.lessonId) || !isCount(event.errors) || !isCount(event.hintLevel) || event.hintLevel > 3) {
+        return null;
+      }
+      return {
+        ...base,
+        lessonId: event.lessonId,
+        errors: event.errors,
+        hintLevel: event.hintLevel,
+      };
+    case 'lesson-check-pass':
+    case 'lesson-skip':
+    case 'lesson-restart':
+      if (!isLessonId(event.lessonId)) return null;
+      return { ...base, lessonId: event.lessonId };
+    case 'lesson-check-fail':
+      if (!isLessonId(event.lessonId) || !isCount(event.errors, 1)) return null;
+      return { ...base, lessonId: event.lessonId, errors: event.errors };
+    case 'practice-start':
+      if (!SIDES.includes(event.side) || !ASSISTANCE.includes(event.assistance) || !LEVELS.includes(event.level)) {
+        return null;
+      }
+      return { ...base, side: event.side, assistance: event.assistance, level: event.level };
+    case 'practice-end':
+      if (
+        (event.winner !== null && !SIDES.includes(event.winner)) ||
+        !RESULT_REASONS.includes(event.reason) ||
+        !isCount(event.plies)
+      ) {
+        return null;
+      }
+      return { ...base, winner: event.winner, reason: event.reason, plies: event.plies };
+    default:
+      return null;
+  }
+}
+
+function readEventStream(storage) {
+  if (!storage) return { available: false, events: [], repair: false };
+  let raw;
+  try {
+    raw = storage.getItem(EVENTS_KEY);
+  } catch {
+    return { available: false, events: [], repair: false };
+  }
+  if (raw == null) return { available: true, events: [], repair: false };
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { available: true, events: [], repair: true };
+  }
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    data.version !== EVENT_VERSION ||
+    !Array.isArray(data.events)
+  ) {
+    return { available: true, events: [], repair: true };
+  }
+  const events = [];
+  for (const item of data.events) {
+    const canonical = canonicalEvent(item);
+    if (canonical) events.push(canonical);
+  }
+  const capped = events.slice(-EVENT_LIMIT);
+  const extraTopLevel = Object.keys(data).some((key) => key !== 'version' && key !== 'events');
+  return {
+    available: true,
+    events: capped,
+    repair: extraTopLevel || capped.length !== data.events.length,
+  };
+}
+
+function writeEventStream(storage, events) {
+  try {
+    storage.setItem(EVENTS_KEY, JSON.stringify({ version: EVENT_VERSION, events }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadEvents(storage) {
+  const stream = readEventStream(storage);
+  if (stream.available && stream.repair) writeEventStream(storage, stream.events);
+  return stream.events;
+}
+
+export function appendEvent(storage, event) {
+  const canonical = canonicalEvent(event);
+  if (!canonical) return false;
+  const stream = readEventStream(storage);
+  if (!stream.available) return false;
+  const events = [...stream.events, canonical].slice(-EVENT_LIMIT);
+  return writeEventStream(storage, events);
+}
+
 const FACT_KINDS = ['missed-mate', 'lost-piece', 'won-piece', 'responded-check'];
 const validFen = (fen) => typeof fen === 'string' && validateFen(fen).ok;
 

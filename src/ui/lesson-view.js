@@ -122,16 +122,29 @@ export function createLessonView(ctx) {
   // The companion only reacts after the session has already decided the outcome.
   function announceLessonTap(before) {
     const session = ctx.state.session;
+    const lessonId = session.course.id;
     if (session.solved && !before.solved) {
       if (session.phase === 'check') {
-        ctx.showCompanion('lesson', session.record.errors === 0 ? 'lesson-check-passed' : 'lesson-check-soft');
+        if (session.record.errors === 0) {
+          ctx.recordEvent('lesson-check-pass', { lessonId });
+          ctx.showCompanion('lesson', 'lesson-check-passed');
+        } else {
+          ctx.recordEvent('lesson-check-fail', { lessonId, errors: session.record.errors });
+          ctx.showCompanion('lesson', 'lesson-check-soft');
+        }
       } else {
+        ctx.recordEvent('lesson-practice-pass', {
+          lessonId,
+          errors: session.record.errors,
+          hintLevel: session.progress.hintLevel,
+        });
         ctx.showCompanion('lesson', 'lesson-solved');
       }
       ctx.state.feedback.play('solved');
       return;
     }
     if (session.record.errors > before.errors) {
+      ctx.recordEvent('lesson-error', { lessonId, phase: session.phase });
       ctx.showCompanion('lesson', 'lesson-blocked');
       ctx.state.feedback.play('gentle');
     } else if (session.board.key !== before.key) {
@@ -161,7 +174,12 @@ export function createLessonView(ctx) {
       else window.location.assign('./#courses');
     });
     $('#hint-button').addEventListener('click', () => {
-      ctx.state.session.hint();
+      const session = ctx.state.session;
+      const beforeLevel = session.progress.hintLevel;
+      session.hint();
+      if (session.progress.hintLevel > beforeLevel) {
+        ctx.recordEvent('lesson-hint', { lessonId: session.course.id, level: session.progress.hintLevel });
+      }
       render();
       ctx.showCompanion('lesson', 'lesson-hint');
     });
@@ -171,23 +189,40 @@ export function createLessonView(ctx) {
       if (ctx.state.session.phase === 'check') ctx.showCompanion('lesson', 'lesson-check-start');
     });
     $('#skip-button').addEventListener('click', () => {
-      ctx.state.session.skipCheck();
+      const session = ctx.state.session;
+      const skipping = session.phase === 'check' && !session.solved;
+      session.skipCheck();
+      if (skipping) ctx.recordEvent('lesson-skip', { lessonId: session.course.id });
       afterAction();
       ctx.showCompanion('lesson', 'lesson-skipped');
     });
     $('#claim-button').addEventListener('click', () => {
       const session = ctx.state.session;
+      const beforeSolved = session.solved;
       const errors = session.record.errors;
+      const lessonId = session.course.id;
       session.claim();
       afterAction();
-      ctx.showCompanion(
-        'lesson',
-        session.phase === 'check' ? (errors === 0 ? 'lesson-check-passed' : 'lesson-check-soft') : 'lesson-solved',
-      );
+      if (!session.solved || beforeSolved) return;
+      if (session.phase === 'check') {
+        if (errors === 0) {
+          ctx.recordEvent('lesson-check-pass', { lessonId });
+          ctx.showCompanion('lesson', 'lesson-check-passed');
+        } else {
+          ctx.recordEvent('lesson-check-fail', { lessonId, errors });
+          ctx.showCompanion('lesson', 'lesson-check-soft');
+        }
+      } else {
+        ctx.recordEvent('lesson-practice-pass', { lessonId, errors, hintLevel: session.progress.hintLevel });
+        ctx.showCompanion('lesson', 'lesson-solved');
+      }
       ctx.state.feedback.play('solved');
     });
     $('#reset').addEventListener('click', () => {
-      ctx.state.session.restart();
+      const session = ctx.state.session;
+      const lessonId = session.course.id;
+      session.restart();
+      ctx.recordEvent('lesson-restart', { lessonId });
       afterAction();
       ctx.showCompanion('lesson', 'lesson-restarted');
     });

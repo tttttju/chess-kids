@@ -9,7 +9,7 @@ import { LearningSession } from './session.js';
 import { EngineClient } from './engine.js';
 import { createStockfishWorker } from './stockfish.js';
 import { PracticeGame } from './practice.js';
-import { loadFeedbackPreferences, saveFeedbackPreferences } from './storage.js';
+import { appendEvent, loadFeedbackPreferences, saveFeedbackPreferences } from './storage.js';
 import { ProfileSession } from './profile-session.js';
 import { CompanionSpeaker } from './companion.js';
 import { Feedback } from './feedback.js';
@@ -46,6 +46,13 @@ const state = {
 };
 
 // Shows the companion's current face and line. Called only from factual events.
+// Appends one factual learning event to the local stream. Shared by the same
+// state exits that announce companion lines; it never throws or blocks play.
+function recordEvent(kind, fields = {}) {
+  if (!state.storage) return false;
+  return appendEvent(state.storage, { kind, t: Date.now(), ...fields });
+}
+
 function showCompanion(which, kind, facts) {
   const speaker = which === 'lesson' ? lessonCompanion : practiceCompanion;
   const reaction = speaker.react(kind, facts);
@@ -93,6 +100,7 @@ const ctx = {
   state,
   views,
   showCompanion,
+  recordEvent,
   companion: { lesson: lessonCompanion, practice: practiceCompanion },
   flushBusiness,
   invalidateTransient: pauseTransient,
@@ -263,6 +271,7 @@ function showPage() {
       lessonCompanion.reset();
       views.lesson.render();
       showCompanion('lesson', state.session.solved ? 'lesson-already-solved' : 'lesson-welcome');
+      recordEvent('lesson-start', { lessonId: state.session.course.id, phase: state.session.phase });
     } else {
       if (view === 'catalog') views.overview.resetMapScroll();
       views.overview.render();

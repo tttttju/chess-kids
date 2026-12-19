@@ -103,6 +103,22 @@
     text-align: left;
   }
 
+  .daily-task {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .daily-task-link,
+  .daily-task-copy {
+    flex-basis: calc(100% - 2.25rem);
+    margin-inline-start: 2.25rem;
+    text-align: left;
+  }
+
+  .report-stats {
+    grid-template-columns: 1fr;
+  }
+
   .online-join-row {
     flex-wrap: wrap;
   }

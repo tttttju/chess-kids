@@ -3,9 +3,18 @@
 import { lessons, knowledge } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { createPieceSvg, createIconSvg } from '../pieces-svg.js';
-import { lessonStatus, summarizeLessons, recommendLesson, isRetestDue, knowledgeStatus } from '../progress.js';
-import { loadPracticeHistory } from '../storage.js';
+import {
+  lessonStatus,
+  summarizeLessons,
+  recommendLesson,
+  isRetestDue,
+  knowledgeStatus,
+  localDay,
+} from '../progress.js';
+import { loadEvents, loadPracticeHistory } from '../storage.js';
 import { buildMap } from '../map.js';
+import { weeklyReport } from '../report.js';
+import { dailyTasks } from '../rewards.js';
 import { $, element, historyResult, historyDate, setButtonContent } from './dom.js';
 import { lessonHref, needsRetest } from './lesson-nav.js';
 
@@ -62,6 +71,12 @@ export function createOverviewView(ctx) {
     setButtonContent($('#catalog-list-btn'), 'list', text.map.listView);
     $('#catalog-view-toggle').setAttribute('aria-label', text.map.viewLabel);
     $('#feedback-settings-title').textContent = text.pages.feedbackTitle;
+    $('#daily-tasks-title').textContent = text.tasks.heading;
+    $('#daily-tasks-intro').textContent = text.tasks.intro;
+    $('#parent-report-summary').textContent = text.report.summary;
+    $('#parent-report-intro').textContent = text.report.intro;
+    $('#report-days-title').textContent = text.report.daysTitle;
+    $('#report-again-title').textContent = text.report.practiceAgainTitle;
     syncFeedbackControls();
   }
 
@@ -142,8 +157,7 @@ export function createOverviewView(ctx) {
     }
   }
 
-  function renderPracticeHistory() {
-    const history = loadPracticeHistory(ctx.state.storage);
+  function renderPracticeHistory(history = loadPracticeHistory(ctx.state.storage)) {
     const recent = history.games.slice(0, 5);
     const title = $('#practice-history-title');
     const list = $('#practice-history');
@@ -180,9 +194,125 @@ export function createOverviewView(ctx) {
     );
   }
 
+  function renderDailyTasks(records, events) {
+    const model = dailyTasks(events, records);
+    const card = $('#daily-tasks');
+    const list = $('#daily-tasks-list');
+    const celebrate = $('#daily-tasks-celebrate');
+    card.classList.toggle('is-complete', model.allDone);
+    celebrate.hidden = !model.allDone;
+    celebrate.textContent = model.allDone ? text.tasks.allDone : '';
+    list.replaceChildren(
+      ...model.tasks.map((task) => {
+        const copy = text.tasks.items[task.id];
+        const item = element('li', 'daily-task', '');
+        item.dataset.task = task.id;
+        item.dataset.done = String(task.done);
+        const mark = element('span', 'daily-task-mark', '');
+        if (task.done) {
+          mark.setAttribute('role', 'img');
+          mark.setAttribute('aria-label', text.tasks.doneLabel);
+          const check = createIconSvg('check');
+          if (check) mark.append(check);
+        } else mark.setAttribute('aria-hidden', 'true');
+        const label = element('span', 'daily-task-label', copy.label);
+        if (task.done) {
+          item.append(mark, label, element('span', 'daily-task-copy', copy.done));
+        } else {
+          const link = element('a', 'daily-task-link', '');
+          link.href = task.href;
+          if (task.id === 'practice' && task.review) link.textContent = copy.review;
+          else if (task.id === 'game') link.textContent = copy.guide;
+          else {
+            const course = lessons.find((lesson) => lesson.id === task.lessonId);
+            link.textContent = copy.guide(course ? course.title : '');
+          }
+          item.append(mark, label, link);
+        }
+        return item;
+      }),
+    );
+  }
+
+  function renderParentReport(records, events, history) {
+    const report = weeklyReport(events, records, history.games);
+    const empty = $('#parent-report-empty');
+    const content = $('#parent-report-content');
+    empty.textContent = text.report.empty;
+    empty.hidden = !report.empty;
+    content.hidden = report.empty;
+    if (report.empty) return;
+
+    const today = localDay();
+    const days = $('#report-days');
+    days.replaceChildren(
+      ...report.daysActive.map((active, index) => {
+        const dayNumber = today - 6 + index;
+        const date = new Date(dayNumber * 86400000);
+        const month = date.getUTCMonth() + 1;
+        const dateNumber = date.getUTCDate();
+        const weekday = text.report.weekdays[date.getUTCDay()];
+        const dateLabel = text.report.dateLabel(month, dateNumber);
+        const item = element('li', `report-day${active ? ' is-active' : ''}${index === 6 ? ' is-today' : ''}`, '');
+        item.dataset.active = String(active);
+        item.setAttribute('aria-label', text.report.dayLabel(dateLabel, active));
+        const cell = element('span', 'report-day-cell', '');
+        cell.setAttribute('aria-hidden', 'true');
+        if (active) {
+          const check = createIconSvg('check');
+          if (check) cell.append(check);
+        }
+        item.append(
+          cell,
+          element('span', 'report-day-name', `周${weekday}`),
+          element('span', 'report-day-date', `${month}/${dateNumber}`),
+        );
+        return item;
+      }),
+    );
+
+    const stats = $('#report-stats');
+    const gameStats = report.gamesFinished;
+    const makeStat = (label, value, detail = '') => {
+      const wrap = element('div', 'report-stat', '');
+      wrap.append(element('dt', '', label), element('dd', '', value));
+      if (detail) wrap.append(element('p', 'report-stat-detail', detail));
+      return wrap;
+    };
+    stats.replaceChildren(
+      makeStat(text.report.stats.lessons, text.report.stats.lessonsValue(report.lessonsTouched)),
+      makeStat(text.report.stats.checks, text.report.stats.checksValue(report.checksPassed, report.checksTried)),
+      makeStat(text.report.stats.hints, text.report.stats.hintsValue(report.hintsUsed)),
+      makeStat(
+        text.report.stats.games,
+        text.report.stats.gamesValue(gameStats.total),
+        gameStats.total
+          ? text.report.stats.distribution(gameStats.win, gameStats.draw, gameStats.lose, gameStats.early)
+          : '',
+      ),
+    );
+
+    const again = $('#report-again');
+    const againEmpty = $('#report-again-empty');
+    againEmpty.textContent = text.report.practiceAgainEmpty;
+    again.hidden = !report.practiceAgain.length;
+    againEmpty.hidden = Boolean(report.practiceAgain.length);
+    again.replaceChildren(
+      ...report.practiceAgain.map((item) => {
+        const row = element('li', 'report-again-item', '');
+        const link = element('a', 'report-again-link', item.title);
+        link.href = item.href;
+        row.append(link, element('small', 'report-again-note', text.report.practiceAgainNote(item.errors)));
+        return row;
+      }),
+    );
+  }
+
   function renderOverview() {
     const session = ctx.state.session;
     const records = lessons.map((course) => session.read(course));
+    const events = loadEvents(ctx.state.storage);
+    const history = loadPracticeHistory(ctx.state.storage);
     const counts = summarizeLessons(records);
     const completed = counts.mastered + counts.completed;
     $('#home-summary').textContent = text.pages.completed(completed, lessons.length);
@@ -312,7 +442,9 @@ export function createOverviewView(ctx) {
         return item;
       }),
     );
-    renderPracticeHistory();
+    renderDailyTasks(records, events);
+    renderPracticeHistory(history);
+    renderParentReport(records, events, history);
   }
 
   function bindEvents() {

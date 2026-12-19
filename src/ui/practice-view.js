@@ -108,6 +108,11 @@ export function createPracticeView(ctx) {
       ctx.showCompanion('practice', 'practice-turn');
     } else if (state.startsWith('ended:')) {
       const kind = practiceResultEvent();
+      ctx.recordEvent('practice-end', {
+        winner: practice.result?.winner ?? null,
+        reason: practice.result?.reason,
+        plies: practice.moves.length,
+      });
       ctx.showCompanion('practice', kind, { highlights: practice.highlights });
       ctx.state.feedback.play(kind === 'practice-win' || kind === 'practice-draw' ? 'solved' : 'gentle');
     } else if (previous !== 'thinking') {
@@ -395,6 +400,11 @@ export function createPracticeView(ctx) {
       const assistance = document.querySelector('input[name="practice-combo"]:checked')?.value || 'learn';
       resetCompanion();
       practice.start({ side, assistance, level: text.practice.combos[assistance].level });
+      ctx.recordEvent('practice-start', {
+        side: practice.settings.side,
+        assistance: practice.settings.assistance,
+        level: practice.settings.level,
+      });
       resetPracticeFocus();
       renderPractice();
     });
@@ -441,6 +451,12 @@ export function createPracticeView(ctx) {
       stopSpeaking();
       resetCompanion();
       ctx.state.practice.start(ctx.state.practice.settings);
+      const settings = ctx.state.practice.settings;
+      ctx.recordEvent('practice-start', {
+        side: settings.side,
+        assistance: settings.assistance,
+        level: settings.level,
+      });
       resetPracticeFocus();
       renderPractice();
     });

@@ -537,6 +537,55 @@ export const text = {
     practiceUndo: ['退回一步，重新想想。'],
   },
 
+  tasks: {
+    heading: '今日小任务',
+    intro: '每天三件小事，做到哪件就点亮哪件。',
+    doneLabel: '已完成',
+    allDone: '今天的三个小任务都点亮了，真棒！',
+    items: {
+      practice: {
+        label: '完成一关练习',
+        guide: (title) => `去练「${title}」`,
+        review: '复习任意一关',
+        done: '今天已经完成一关练习。',
+      },
+      check: {
+        label: '通过一次独立挑战',
+        guide: (title) => `去挑战「${title}」`,
+        done: '今天通过了独立挑战。',
+      },
+      game: {
+        label: '和电脑下一盘棋',
+        guide: '去和电脑下一盘',
+        done: '今天和电脑下了一盘棋。',
+      },
+    },
+  },
+
+  report: {
+    summary: '给家长',
+    intro: '最近 7 天的练习记录，只保存在这台设备上。',
+    empty: '这周还没有练习记录',
+    daysTitle: '最近 7 天',
+    weekdays: ['日', '一', '二', '三', '四', '五', '六'],
+    dateLabel: (month, day) => `${month}月${day}日`,
+    dayLabel: (date, active) => `${date}，${active ? '有练习' : '休息'}`,
+    stats: {
+      lessons: '练习过的关卡',
+      lessonsValue: (n) => `${n} 关`,
+      checks: '独立挑战',
+      checksValue: (passed, tried) => `通过 ${passed} 次 · 尝试 ${tried} 次`,
+      hints: '使用提示',
+      hintsValue: (n) => `${n} 次`,
+      games: '和电脑下完的对局',
+      gamesValue: (n) => `${n} 盘`,
+      distribution: (win, draw, lose, early) => `赢 ${win} 盘 · 和棋 ${draw} 盘 · 输 ${lose} 盘 · 提前结束 ${early} 盘`,
+    },
+    practiceAgainTitle: '值得再练的关卡',
+    practiceAgainNote: (n) => `这周在这里多想了 ${n} 次`,
+    practiceAgainEmpty: '这周没有特别需要再练的关卡。',
+  },
+
   clue: '，提示可走',
   target: '，目标',
   lastMove: '，刚走过这一步',
