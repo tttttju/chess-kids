@@ -371,7 +371,8 @@ export const text = {
     title: '关于与许可',
     stockfish:
       '中等难度、最高难度和对局复盘使用 Stockfish 19.0.0 轻量单线程版（WebAssembly，GPL-3 许可证），它在独立的浏览器工作线程中运行。',
-    project: '本项目代码与原创素材采用 MIT 许可证。',
+    project:
+      '本项目代码与原创素材采用 MIT 许可证。标题字体「站酷小薇体」极简子集以 SIL OFL 1.1 许可分发（assets/fonts/OFL.txt）。',
     stockfishSource: 'Stockfish 官方源代码（GitHub）',
     stockfishJsSource: 'Stockfish.js 网页移植版源代码（GitHub）',
     copying: 'Stockfish 许可证全文（Copying.txt）',

@@ -9,6 +9,7 @@
     "test": "node --test",
     "calibrate": "node scripts/calibrate-engine.mjs",
     "voice:manifest": "node scripts/build-voice-manifest.mjs",
+    "fonts": "node scripts/build-font-subset.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -12,7 +12,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap"
     />
-    <link rel="stylesheet" href="src/style.css?v=editorial-v1" />
+    <link rel="preload" href="assets/fonts/zcool-xiaowei-title.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="src/style.css?v=editorial-v2" />
   </head>
   <body>
     <div class="paper-grain" aria-hidden="true"></div>
@@ -188,11 +189,15 @@
               <button id="practice-hint" class="secondary" hidden></button>
             </div>
             <div class="practice-tools">
-              <button id="practice-undo" class="secondary tool-btn"></button>
-              <button id="practice-speak" class="secondary tool-btn" hidden></button>
-              <button id="practice-restart" class="secondary tool-btn"></button>
-              <button id="practice-end" class="secondary tool-btn"></button>
-              <button id="practice-change-setup" class="secondary tool-btn"></button>
+              <div class="tool-group">
+                <button id="practice-undo" class="secondary tool-btn"></button>
+                <button id="practice-speak" class="secondary tool-btn" hidden></button>
+              </div>
+              <div class="tool-group tool-group-lower">
+                <button id="practice-restart" class="secondary tool-btn"></button>
+                <button id="practice-end" class="secondary tool-btn"></button>
+              </div>
+              <button id="practice-change-setup" class="secondary tool-btn tool-nav"></button>
             </div>
             <div id="practice-review" class="practice-review" hidden>
               <h2 id="practice-review-title"></h2>
@@ -289,9 +294,11 @@
               <button id="online-claim" class="secondary" hidden></button>
             </div>
             <div class="practice-tools">
-              <button id="online-restart" class="secondary tool-btn"></button>
-              <button id="online-resign" class="secondary tool-btn"></button>
-              <button id="online-leave" class="secondary tool-btn"></button>
+              <div class="tool-group tool-group-lower">
+                <button id="online-restart" class="secondary tool-btn"></button>
+                <button id="online-resign" class="secondary tool-btn"></button>
+              </div>
+              <button id="online-leave" class="secondary tool-btn tool-nav"></button>
             </div>
             <div id="online-restart-request" class="online-restart" hidden>
               <p id="online-restart-text"></p>
@@ -400,6 +407,6 @@
     <script type="importmap">
       { "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }
     </script>
-    <script type="module" src="src/app.js?v=editorial-v1"></script>
+    <script type="module" src="src/app.js?v=editorial-v2"></script>
   </body>
 </html>

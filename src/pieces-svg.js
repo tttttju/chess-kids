@@ -23,19 +23,25 @@ export const ICON_NAMES = [
 
 const PIECE_GRADIENTS = [
   {
+    // Four-stop warm ivory: lit top-left, bright face, body, shaded base —
+    // reads as turned bone/porcelain instead of a flat sticker.
     id: 'g-day-ivory',
     stops: [
-      ['0', '#fffdf7'],
-      ['.55', '#ede0bf'],
-      ['1', '#c3ab79'],
+      ['0', '#fffdf9'],
+      ['.42', '#f6edd6'],
+      ['.74', '#e3d2ac'],
+      ['1', '#bda370'],
     ],
   },
   {
+    // Four-stop ebony with a top-left sky reflection so dark pieces keep their
+    // sculpted edges even on the deep green squares.
     id: 'g-day-onyx',
     stops: [
-      ['0', '#4b6159'],
-      ['.45', '#1c2a26'],
-      ['1', '#0b1210'],
+      ['0', '#526a61'],
+      ['.5', '#24342f'],
+      ['.82', '#111b18'],
+      ['1', '#0a110f'],
     ],
   },
   {

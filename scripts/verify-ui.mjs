@@ -78,6 +78,7 @@ let contextC;
 let contextS;
 let contextD;
 let contextV;
+let contextF;
 try {
   await relay.ready;
   browser = await puppeteer.launch({
@@ -172,6 +173,31 @@ try {
       return { marked, from: engineMove?.from, to: engineMove?.to };
     });
 
+  // Every interactive target must keep a 44×44 CSS-pixel clickable area.
+  const targetAudit = (pageTarget) =>
+    pageTarget.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          'main button:not([hidden]), main a:not([hidden]), main input:not([hidden]), main summary, .main-nav a, footer a, footer summary',
+        ),
+      ]
+        // Chess squares are interactive buttons but the 8×8 grid follows its
+        // own narrow-screen rule (design §8.2), so they are audited separately.
+        .filter((element) => element.offsetParent !== null && !element.closest('.board'))
+        .map((element) => {
+          // A visually hidden checkbox inside a label is clickable across the
+          // whole label, so measure the label as the effective target.
+          const target = element.tagName === 'INPUT' && element.closest('label') ? element.closest('label') : element;
+          const rect = target.getBoundingClientRect();
+          return {
+            label: (element.textContent || element.id || '').trim().slice(0, 14),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+          };
+        })
+        .filter((item) => item.width < 44 || item.height < 44),
+    );
+
   const viewports = [
     ['desktop', 1280, 800],
     ['tablet-landscape', 1024, 768],
@@ -196,6 +222,26 @@ try {
       await page.screenshot({ path: join(shots, `${name}-${label}.png`), fullPage: true });
     }
   }
+
+  // Font loading record: what actually loaded from Google Fonts in this run
+  // (never treat the fallback stack as the online sample — design §6/§8.2).
+  const fontState = await page.evaluate(async () => {
+    await document.fonts.ready;
+    // CJK subsets rarely contain the Latin sample string, so probe with an
+    // actual hanzi; Cinzel only has Latin, so it keeps the Latin sample.
+    const probe = (family, text) => document.fonts.check(`16px "${family}"`, text);
+    const loaded = {
+      ZCOOLXiaoWei: probe('ZCOOL XiaoWei', '棋'),
+      NotoSerifSC: probe('Noto Serif SC', '棋'),
+      NotoSansSC: probe('Noto Sans SC', '棋'),
+      Cinzel: probe('Cinzel', 'I'),
+    };
+    return {
+      loaded,
+      fontRequests: performance.getEntriesByType('resource').filter((entry) => entry.name.includes('fonts.g')).length,
+    };
+  });
+  console.log(`字体加载记录（在线）：${JSON.stringify(fontState)}`);
 
   // Catalog map: six regions, 34 stations, one highlighted next station;
   // list toggle, keyboard Enter opens the station, and the lesson companion speaks.
@@ -222,6 +268,42 @@ try {
   );
   await page.screenshot({ path: join(shots, 'catalog-map.png') });
 
+  // Typography: no station title may end with a lone CJK character on its
+  // last line (checked per character so wraps are measured, not guessed).
+  const orphanCheck = async (pageTarget, width) => {
+    const orphans = await pageTarget.evaluate(() => {
+      const report = [];
+      for (const el of document.querySelectorAll('.station-name')) {
+        const node = el.firstChild;
+        if (!node) continue;
+        const lines = new Map();
+        for (let i = 0; i < node.length; i++) {
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const rect = range.getBoundingClientRect();
+          if (rect.width) {
+            const top = Math.round(rect.top);
+            lines.set(top, (lines.get(top) || 0) + 1);
+          }
+        }
+        const counts = [...lines.values()];
+        if (counts.length > 1 && counts[counts.length - 1] === 1) report.push(el.textContent.trim());
+      }
+      return report;
+    });
+    check(!orphans.length, `${width}px 站点标题末行出现单字孤行：${JSON.stringify(orphans)}`);
+  };
+  await orphanCheck(page, 1024);
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(base + '/#courses', { waitUntil: 'networkidle0' });
+  await orphanCheck(page, 390);
+  // The fresh load re-runs the smooth scroll to the next station; let it settle
+  // so the following toggle click cannot race the moving page.
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  await page.setViewport({ width: 1024, height: 768 });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
   await page.click('#catalog-list-btn');
   const listState = await page.evaluate(() => ({
     mapHidden: document.querySelector('#map').hidden,
@@ -237,6 +319,8 @@ try {
   check(listState.mapPressed === 'false' && listState.listPressed === 'true', '视图切换按钮的选中状态没有更新');
   await page.click('#catalog-map-btn');
   check(!(await page.$eval('#map', (element) => element.hidden)), '切回地图没有显示闯关地图');
+  const smallCatalog = await targetAudit(page);
+  check(!smallCatalog.length, `地图站点小于 44×44px：${JSON.stringify(smallCatalog)}`);
 
   await page.evaluate(() => document.querySelector('#map .station-next').focus());
   await page.keyboard.press('Enter');
@@ -306,6 +390,36 @@ try {
   );
   await page.screenshot({ path: join(shots, 'lesson-keyboard.png'), fullPage: true });
 
+  // At 320px the whole board must stay usable: every corner square is tappable
+  // and rook moves between corners work by tapping origin then destination.
+  await page.setViewport({ width: 320, height: 720 });
+  await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  const overflow320 = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflow320 <= 1, `320px 视口关卡页横向溢出 ${overflow320}px`);
+  console.log(
+    `320px 棋格实测宽度：${await page.$eval('#board .square', (el) => Math.round(el.getBoundingClientRect().width))}px（窄屏棋格例外，见设计 8.2）`,
+  );
+  await page.click('#board [data-square="a1"]');
+  check(
+    await page.$eval('#board [data-square="a1"]', (el) => el.classList.contains('selected')),
+    '320px 下左下角格子无法点选',
+  );
+  await page.click('#board [data-square="h1"]');
+  await page.waitForFunction(() => document.querySelector('#board [data-square="h1"] .piece'), { timeout: 5000 });
+  await page.click('#board [data-square="h1"]');
+  await page.click('#board [data-square="h8"]');
+  await page.waitForFunction(() => document.querySelector('#board [data-square="h8"] .piece'), { timeout: 5000 });
+  await page.click('#board [data-square="h8"]');
+  await page.click('#board [data-square="a8"]');
+  await page.waitForFunction(() => document.querySelector('#board [data-square="a8"] .piece'), { timeout: 5000 });
+  check(
+    await page.$eval('#board [data-square="a8"]', (el) => Boolean(el.querySelector('.piece'))),
+    '320px 下右上角到左上角的走棋没有生效',
+  );
+  await page.screenshot({ path: join(shots, 'lesson-320-corners.png'), fullPage: true });
+
   // Seed a due rook lesson and finish its independent check from the recommendation.
   await page.evaluate(() => {
     const key = 'chess-kids-lesson-v1';
@@ -357,9 +471,13 @@ try {
   check(!restoredFeedback.sound && !restoredFeedback.motion, '刷新后声音和动画开关没有恢复');
   await page.click('#sound-toggle');
   await page.click('#motion-toggle');
+  const smallGrowth = await targetAudit(page);
+  check(!smallGrowth.length, `成长页控件小于 44×44px：${JSON.stringify(smallGrowth)}`);
 
   // Practice: start, drag a move, wait for the engine, then read the status aloud.
   await page.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  const smallSetup = await targetAudit(page);
+  check(!smallSetup.length, `陪练设置控件小于 44×44px：${JSON.stringify(smallSetup)}`);
   await page.click('#practice-start');
   await page.waitForSelector('#practice-game:not([hidden])');
   await mouseDrag('#practice-board [data-square="e2"]', '#practice-board [data-square="e4"]');
@@ -404,6 +522,8 @@ try {
   );
   const speakVisible = await page.$eval('#practice-speak', (element) => !element.hidden);
   check(speakVisible, '陪练页没有显示朗读按钮');
+  const smallGamePanel = await targetAudit(page);
+  check(!smallGamePanel.length, `对局面板控件小于 44×44px：${JSON.stringify(smallGamePanel)}`);
   await page.click('#practice-speak');
   const spoken = await page.evaluate(() => window.__spoken.join(' '));
   check(spoken.includes('轮到你'), `陪练朗读没有读出回合状态：${spoken}`);
@@ -809,18 +929,10 @@ try {
     '分析失败时不应显示电脑建议',
   );
 
-  // Interactive targets must stay at least 44 CSS pixels tall.
+  // Interactive targets must keep a 44×44 clickable area on every audited page.
   await page.goto(base + '/?lesson=castle-intro', { waitUntil: 'networkidle0' });
-  const small = await page.evaluate(() =>
-    [...document.querySelectorAll('main button:not([hidden]), .main-nav a')]
-      .filter((element) => element.offsetParent !== null)
-      .map((element) => ({
-        text: element.textContent.trim().slice(0, 16),
-        height: element.getBoundingClientRect().height,
-      }))
-      .filter((item) => item.height < 44),
-  );
-  check(!small.length, `可点击控件小于 44px：${JSON.stringify(small)}`);
+  const small = await targetAudit(page);
+  check(!small.length, `可点击控件小于 44×44px：${JSON.stringify(small)}`);
 
   // Online: two isolated browser contexts create and join, move, restart, leave.
   contextB = await browser.createBrowserContext();
@@ -848,6 +960,8 @@ try {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   check(overflowSetup <= 1, `联机设置页在手机视口横向溢出 ${overflowSetup}px`);
+  const smallOnlinePhone = await targetAudit(page);
+  check(!smallOnlinePhone.length, `联机页手机控件小于 44×44px：${JSON.stringify(smallOnlinePhone)}`);
   await page.setViewport({ width: 1024, height: 768 });
   await page.click('#online-create');
   await page.waitForSelector('#online-waiting:not([hidden])', { timeout: 10000 });
@@ -1043,8 +1157,35 @@ try {
   );
   check(overflowRules <= 1, `规则动画页在手机视口横向溢出 ${overflowRules}px`);
 
+  // Blocked Google Fonts: the CJK fallback stack must still render the page
+  // without overflow; keep the screenshot for the offline typography record.
+  contextF = await browser.createBrowserContext();
+  const pageF = await contextF.newPage();
+  await pageF.setRequestInterception(true);
+  const blockedFontRequests = [];
+  pageF.on('request', (request) => {
+    if (request.url().includes('fonts.g')) {
+      blockedFontRequests.push(request.url());
+      request.abort();
+    } else request.continue();
+  });
+  await pageF.setViewport({ width: 1024, height: 768 });
+  await pageF.goto(base + '/', { waitUntil: 'networkidle0' });
+  await pageF.evaluate(() => document.fonts.ready);
+  // fonts.check() reports the fallback resolution as "true" for unknown
+  // families, so the blocked-network record is the aborted request list; the
+  // actual fallback rendering is judged from home-fonts-blocked.png.
+  check(blockedFontRequests.length > 0, '屏蔽场景没有捕获到 Google Fonts 请求，字体回退记录无效');
+  console.log(`字体加载记录（屏蔽后）：拦截 ${blockedFontRequests.length} 个字体请求，以截图为准`);
+  const blockedOverflow = await pageF.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(blockedOverflow <= 1, `屏蔽 Google Fonts 后首页横向溢出 ${blockedOverflow}px`);
+  await pageF.screenshot({ path: join(shots, 'home-fonts-blocked.png'), fullPage: true });
+
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
+  await contextF?.close();
   await contextV?.close();
   await contextD?.close();
   await contextS?.close();

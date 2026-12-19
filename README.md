@@ -18,6 +18,8 @@
 - [`docs/design/2026-12-17-companion-map-design.md`](docs/design/2026-12-17-companion-map-design.md)：陪练角色「小兵豆豆」与闯关地图「微缩王国」的实现方案（已实现）。
 - [`docs/design/2026-12-17-learning-log-daily-tasks-design.md`](docs/design/2026-12-17-learning-log-daily-tasks-design.md)：本机学习记录、家长周报与每日小任务的实施方案，含儿童试玩脚本（设计稿，待确认）。
 - [`docs/design/2026-12-18-rules-animation-voice-design.md`](docs/design/2026-12-18-rules-animation-voice-design.md)：规则动画配音方案（女童声朗读、读完再走的同步、开关与静默降级，已实现）。
+- [`docs/design/2026-12-18-editorial-aesthetic-design.md`](docs/design/2026-12-18-editorial-aesthetic-design.md)：主站美学重塑方案（古典博物棋书一期、昼夜双生系统与共享 SVG 棋子，已实现）。
+- [`docs/design/2026-12-19-ui-craft-refinement-design.md`](docs/design/2026-12-19-ui-craft-refinement-design.md)：主站质感精修方案（古典博物棋书二期：去塑料感、去盒子化、棋盘棋子材质与微排版精修，已实现）。
 
 ## 运行和测试
 
@@ -48,6 +50,8 @@ npm run format:check  # Prettier 检查；npm run format 自动格式化
 npm run verify:ui     # 桌面/平板/手机、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机和规则动画配音流程（需要 Chrome）
 npm run calibrate     # 三档难度、Stockfish 走法与复盘分析的固定局面标定，写入 docs/engine-calibration.md
 npm run voice:manifest # 规则动画配音清单：从讲义原文与 m4a 时长重建 assets/audio/rules/manifest.json（需 macOS afinfo）
+npm run fonts          # 标题字体子集：从 text.js/courses.js 的展示标题字符集重建 assets/fonts/zcool-xiaowei-title.woff2（需 Python fontTools；FONT_SOURCE 指向 ZCOOL XiaoWei 的 OFL 原始字体）
+
 ```
 
 `verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；脚本自带进程内静态服务器，只依赖 Node.js 和 Chrome；截图写入 `ui-shots/`（不纳入版本库）。
@@ -58,7 +62,7 @@ npm run voice:manifest # 规则动画配音清单：从讲义原文与 m4a 时�
 
 ## 发布到 GitHub Pages
 
-在仓库的 Settings → Pages → Build and deployment 中选择 GitHub Actions。推送到默认分支后，发布工作流安装依赖并运行测试，随后发布练习页面、规则动画和所需的 chess.js 文件及许可证，同时复制 Stockfish 轻量单线程版的 `.js`、`.wasm` 与 `Copying.txt`。也可以在 Actions 中选择 Publish chess lessons，从默认分支手动运行。部署成功后的页面地址显示在该次运行的 github-pages 环境中。
+在仓库的 Settings → Pages → Build and deployment 中选择 GitHub Actions。推送到默认分支后，发布工作流安装依赖并运行测试，随后发布练习页面、规则动画和所需的 chess.js 文件及许可证，同时复制 Stockfish 轻量单线程版的 `.js`、`.wasm` 与 `Copying.txt`，以及 `assets/fonts/` 下的标题字体子集与 OFL.txt。也可以在 Actions 中选择 Publish chess lessons，从默认分支手动运行。部署成功后的页面地址显示在该次运行的 github-pages 环境中。
 
 GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署到支持 Node.js 长连接的主机，并以 `wss://` 提供给 HTTPS 页面，详见 [`docs/online-match.md`](docs/online-match.md)。
 
