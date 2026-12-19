@@ -80,6 +80,9 @@ export class PracticeGame {
     this.highlights = [];
     this.lastEvent = null;
     this.engineTurn = Promise.resolve();
+    this.suspended = false;
+    this.analysisVersion = 0;
+    this.dirty = { game: false, settings: false, result: null, analysis: null };
     this.#boot();
   }
 
@@ -152,26 +155,84 @@ export class PracticeGame {
   }
 
   #markSaved() {
-    this.storageNotice = savePreferences(this.storage, this.settings) ? text.practice.saved : text.storage.unavailable;
+    this.dirty.settings = !savePreferences(this.storage, this.settings);
+    this.storageNotice = this.dirty.settings ? text.storage.unavailable : text.practice.saved;
   }
 
   #save() {
     // An untouched board is not a game yet; do not resume it after a refresh.
     if (this.ended || !this.moves.length) {
-      if (!clearGame(this.storage)) this.storageNotice = text.storage.unavailable;
+      this.dirty.game = !clearGame(this.storage);
+      if (this.dirty.game) this.storageNotice = text.storage.unavailable;
       return;
     }
-    if (
-      !saveGame(
-        this.storage,
-        this.settings,
-        this.moves,
-        Number.isFinite(this.undoRemaining) ? this.undoRemaining : null,
-        this.gameId,
-      )
-    ) {
-      this.storageNotice = text.storage.unavailable;
+    const saved = saveGame(
+      this.storage,
+      this.settings,
+      this.moves,
+      Number.isFinite(this.undoRemaining) ? this.undoRemaining : null,
+      this.gameId,
+    );
+    this.dirty.game = !saved;
+    if (!saved) this.storageNotice = text.storage.unavailable;
+  }
+
+  // Retry any failed saves before leaving or switching profiles.
+  hasUnsavedChanges() {
+    return Boolean(this.dirty.game || this.dirty.settings || this.dirty.result || this.dirty.analysis);
+  }
+
+  flush() {
+    let ok = true;
+    if (this.dirty.settings) {
+      if (savePreferences(this.storage, this.settings)) this.dirty.settings = false;
+      else ok = false;
     }
+    if (this.dirty.game) {
+      if (this.ended || !this.moves.length) {
+        if (clearGame(this.storage)) this.dirty.game = false;
+        else ok = false;
+      } else if (
+        saveGame(
+          this.storage,
+          this.settings,
+          this.moves,
+          Number.isFinite(this.undoRemaining) ? this.undoRemaining : null,
+          this.gameId,
+        )
+      ) {
+        this.dirty.game = false;
+      } else {
+        ok = false;
+      }
+    }
+    if (this.dirty.result) {
+      if (savePracticeResult(this.storage, this.dirty.result)) this.dirty.result = null;
+      else ok = false;
+    }
+    if (this.dirty.analysis) {
+      const { id, analysis } = this.dirty.analysis;
+      if (updatePracticeAnalysis(this.storage, id, analysis)) this.dirty.analysis = null;
+      else ok = false;
+    }
+    if (!ok) this.storageNotice = this.dirty.result ? text.storage.resultUnavailable : text.storage.unavailable;
+    else if (this.started) this.storageNotice = text.practice.saved;
+    return ok;
+  }
+
+  // Pause interaction and invalidate in-flight engine requests on profile switch.
+  suspend() {
+    if (this.suspended) return;
+    this.suspended = true;
+    this.cancelAnalysis();
+    this.#invalidate();
+  }
+
+  resume() {
+    if (!this.suspended) return;
+    this.suspended = false;
+    if (this.started && !this.ended && this.game.turn !== this.settings.side && !this.thinking) this.#think();
+    this.onChange();
   }
 
   get board() {
@@ -241,6 +302,7 @@ export class PracticeGame {
 
   tap(square, promotion) {
     if (!this.started) return { status: 'inactive' };
+    if (this.suspended) return { status: 'wait' };
     if (this.ended) {
       this.feedback = text.practice.endedTap;
       return { status: 'ended' };
@@ -323,7 +385,7 @@ export class PracticeGame {
   }
 
   #think() {
-    if (!this.started || this.ended || this.thinking) return;
+    if (!this.started || this.ended || this.thinking || this.suspended) return;
     if (this.game.turn === this.settings.side) return;
     const status = this.game.status;
     if (this.settings.level === 3 && (status.canClaimThreefold || status.canClaimFiftyMoves)) {
@@ -379,13 +441,14 @@ export class PracticeGame {
   }
 
   retryEngine() {
-    if (!this.started || this.ended || this.thinking || this.game.turn === this.settings.side) return;
+    if (this.suspended || !this.started || this.ended || this.thinking || this.game.turn === this.settings.side) return;
     this.feedback = '';
     this.#think();
     this.onChange();
   }
 
   undo() {
+    if (this.suspended) return { status: 'wait' };
     if (!this.canUndo) {
       this.feedback = text.practice.noUndo;
       return { status: 'no-undo' };
@@ -413,7 +476,8 @@ export class PracticeGame {
   }
 
   hint() {
-    if (!this.started || this.ended || !this.playerTurn || this.settings.assistance === 'solo') return '';
+    if (this.suspended || !this.started || this.ended || !this.playerTurn || this.settings.assistance === 'solo')
+      return '';
     if (this.settings.assistance === 'try' && this.selected) {
       this.hintSquares = [...new Set(this.game.legalMoves(this.selected).map((move) => move.to))];
       this.hintText = text.practice.hintMoves;
@@ -425,14 +489,14 @@ export class PracticeGame {
   }
 
   claimDraw() {
-    if (!this.claimable) return false;
+    if (this.suspended || !this.claimable) return false;
     this.#finish('claim', text.practice.claimed);
     return true;
   }
 
   // Leave the board and show the setup screen again; the next game may use other settings.
   openSetup() {
-    if (!this.started) return;
+    if (this.suspended || !this.started) return;
     this.#resetState(this.settings);
     this.started = false;
     clearGame(this.storage);
@@ -450,11 +514,12 @@ export class PracticeGame {
   }
 
   endPractice() {
-    if (!this.started || this.ended) return;
+    if (this.suspended || !this.started || this.ended) return;
     this.#finish('early', text.practice.endedEarly);
   }
 
   cancelAnalysis() {
+    this.analysisVersion++;
     if (this.analysisStatus !== 'running') return;
     this.analysisStatus = 'idle';
     this.analysis = [];
@@ -485,19 +550,25 @@ export class PracticeGame {
     // An abandoned empty board is not a game; only finished games with moves are kept.
     if (this.moves.length) {
       this.analysisStatus = typeof this.engine.analyze === 'function' ? 'running' : 'unavailable';
-      const saved = savePracticeResult(this.storage, {
+      const record = {
         id,
         endedAt: new Date().toISOString(),
         settings: { ...this.settings },
-        result: this.result,
+        result: { ...this.result },
         moves: this.moves.map((move) => ({ ...move })),
         review: this.review.map((fact) => ({ ...fact })),
         highlights: this.highlights.map((item) => ({ ...item })),
         analysis: [],
-      });
-      if (!saved) this.storageNotice = text.storage.resultUnavailable;
+      };
+      const saved = savePracticeResult(this.storage, record);
+      if (!saved) {
+        this.storageNotice = text.storage.resultUnavailable;
+        this.dirty.result = record;
+      } else {
+        this.dirty.result = null;
+      }
     }
-    clearGame(this.storage);
+    this.dirty.game = !clearGame(this.storage);
     this.onChange();
     if (this.analysisStatus === 'running') this.#analyzeReview(id);
   }
@@ -506,7 +577,9 @@ export class PracticeGame {
     const game = this.game;
     const playerColor = this.settings.side;
     const facts = this.review;
-    const isCurrent = () => this.ended && this.gameId === id && this.analysisStatus === 'running';
+    const token = ++this.analysisVersion;
+    const isCurrent = () =>
+      this.ended && this.gameId === id && this.analysisStatus === 'running' && this.analysisVersion === token;
     analyzeReview({
       game,
       playerColor,
@@ -518,7 +591,14 @@ export class PracticeGame {
         if (cancelled || !isCurrent()) return;
         this.analysis = analysis;
         this.analysisStatus = analysis.length ? 'ready' : failed ? 'unavailable' : 'ready';
-        if (analysis.length) updatePracticeAnalysis(this.storage, id, analysis);
+        if (analysis.length) {
+          if (updatePracticeAnalysis(this.storage, id, analysis)) {
+            this.dirty.analysis = null;
+          } else {
+            this.dirty.analysis = { id, analysis };
+            this.storageNotice = text.storage.unavailable;
+          }
+        }
         this.onChange();
       })
       .catch(() => {

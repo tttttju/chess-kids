@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import { RulesGame } from '../src/rules.js';
 import { PracticeGame, losesMaterial, reviewFacts } from '../src/practice.js';
 import { loadPracticeHistory } from '../src/storage.js';
+import { LearningSession } from '../src/session.js';
 
 const GAME_KEY = 'chess-kids-game-v1';
 const PREFERENCE_KEY = 'chess-kids-preferences-v1';
@@ -577,4 +578,114 @@ test('刷新恢复后仍能显示电脑最后一步；重新开始后清空', as
   ]);
   const restoredBlack = new PracticeGame(black, new FakeEngine());
   assert.deepEqual(restoredBlack.lastEngineMove, { from: 'e2', to: 'e4' });
+});
+
+test('切换挂起：迟到的引擎走法与后台复盘被丢弃，恢复后只重新请求一次', async () => {
+  const storage = memory();
+  const engine = new AnalysisEngine([analysisResult(100, { from: 'h5', to: 'f3' }), analysisResult(300)]);
+  const app = new PracticeGame(storage, engine);
+  app.start({ side: 'w', assistance: 'learn', level: 1 });
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(engine.requests.length, 1);
+  app.suspend();
+  assert.equal(app.tap('d2').status, 'wait');
+  engine.requests[0].resolve({ from: 'e7', to: 'e5' });
+  await app.engineTurn;
+  assert.equal(app.moves.length, 1);
+  assert.equal(app.thinking, false);
+  app.resume();
+  assert.equal(engine.requests.length, 2);
+  engine.requests[1].resolve({ from: 'e7', to: 'e5' });
+  await app.engineTurn;
+  assert.equal(app.moves.length, 2);
+  assert.deepEqual(app.moves[1], { from: 'e7', to: 'e5' });
+
+  const storage2 = memory();
+  seed(storage2, { side: 'w', assistance: 'learn', level: 1 }, HANGING_QUEEN);
+  const engine2 = new AnalysisEngine([analysisResult(100, { from: 'h5', to: 'f3' }), analysisResult(300)]);
+  const app2 = new PracticeGame(storage2, engine2);
+  app2.endPractice();
+  assert.equal(app2.analysisStatus, 'running');
+  app2.suspend();
+  assert.equal(app2.analysisStatus, 'idle');
+  engine2.resolveNext();
+  await flush();
+  assert.equal(app2.analysisStatus, 'idle');
+  assert.deepEqual(app2.analysis, []);
+  const saved = loadPracticeHistory(storage2).games[0];
+  assert.deepEqual(saved.analysis, []);
+  assert.deepEqual(saved.review, app2.review);
+});
+
+test('保存失败时标记未保存，切换前 flush 重试设置、当前对局、结果与分析', async () => {
+  const map = new Map();
+  let fail = true;
+  const storage = {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      if (fail) throw new Error('quota');
+      map.set(key, value);
+    },
+    removeItem: (key) => map.delete(key),
+  };
+  const app = new PracticeGame(storage, new FakeEngine());
+  app.start({ side: 'w', assistance: 'learn', level: 1 });
+  assert.equal(app.hasUnsavedChanges(), true);
+  app.tap('e2');
+  app.tap('e4');
+  assert.equal(app.hasUnsavedChanges(), true);
+  assert.equal(app.flush(), false);
+  fail = false;
+  assert.equal(app.flush(), true);
+  assert.equal(app.hasUnsavedChanges(), false);
+  assert.equal(JSON.parse(map.get(GAME_KEY)).moves.length, 1);
+  assert.deepEqual(JSON.parse(map.get(PREFERENCE_KEY)), { side: 'w', assistance: 'learn', level: 1 });
+
+  // Finished game result retry: history write fails once, then flush stores it.
+  const storage2 = memory();
+  const originalSet = storage2.setItem;
+  let blockHistory = true;
+  const wrapped = {
+    getItem: storage2.getItem,
+    setItem: (key, value) => {
+      if (blockHistory && key === 'chess-kids-practice-history-v1') throw new Error('quota');
+      originalSet(key, value);
+    },
+    removeItem: () => {},
+  };
+  const finished = new PracticeGame(wrapped, new FakeEngine());
+  finished.start({ side: 'w', assistance: 'learn', level: 1 });
+  finished.tap('e2');
+  finished.tap('e4');
+  finished.endPractice();
+  assert.equal(finished.hasUnsavedChanges(), true);
+  assert.equal(finished.flush(), false);
+  blockHistory = false;
+  assert.equal(finished.flush(), true);
+  assert.equal(finished.hasUnsavedChanges(), false);
+  assert.equal(loadPracticeHistory(wrapped).games.length, 1);
+});
+
+test('学习会话保存失败时 flush 重试，仍失败则保留未保存标记', () => {
+  const map = new Map();
+  let fail = false;
+  const storage = {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      if (fail) throw new Error('quota');
+      map.set(key, value);
+    },
+    removeItem: (key) => map.delete(key),
+  };
+  const app = new LearningSession(storage);
+  app.select('rook-vertical');
+  fail = true;
+  app.click('a5');
+  assert.equal(app.hasUnsavedChanges(), true);
+  assert.equal(app.flush(), false);
+  fail = false;
+  assert.equal(app.flush(), true);
+  assert.equal(app.hasUnsavedChanges(), false);
+  assert.equal(JSON.parse(map.get('chess-kids-lesson-v1')).moves.length, 1);
 });

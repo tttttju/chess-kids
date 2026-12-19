@@ -1,7 +1,8 @@
 // Browser smoke check for layout, map, companion, keyboard play, practice and the online match.
 // Usage: npm run verify:ui   (needs Chrome/Chromium)
-import { mkdirSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { dirname, extname, join } from 'node:path';
@@ -79,6 +80,9 @@ let contextS;
 let contextD;
 let contextV;
 let contextF;
+let contextP;
+let contextT;
+let downloadDir;
 try {
   await relay.ready;
   browser = await puppeteer.launch({
@@ -1157,6 +1161,788 @@ try {
   );
   check(overflowRules <= 1, `规则动画页在手机视口横向溢出 ${overflowRules}px`);
 
+  // Profiles: local little-player profiles, switching, management, backup/import
+  // and delete, plus occupied-page gate and temporary-practice fallback.
+  contextP = await browser.createBrowserContext();
+  const pageP = await contextP.newPage();
+  pageP.on('pageerror', (error) => errors.push(`profile pageerror: ${error.message}`));
+  pageP.on('console', (message) => {
+    if (message.type() === 'error')
+      errors.push(`profile console: ${message.text()} @ ${message.location()?.url || '?'}`);
+  });
+  await pageP.setViewport({ width: 1024, height: 768 });
+  await pageP.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  const profileBoot = await pageP.evaluate(() => ({
+    chip: document.querySelector('#profile-chip-name')?.textContent.trim(),
+    chipLabel: document.querySelector('#profile-chip')?.getAttribute('aria-label'),
+    chipHeight: Math.round(document.querySelector('#profile-chip')?.getBoundingClientRect().height || 0),
+    mastHeight: Math.round(document.querySelector('.masthead')?.getBoundingClientRect().height || 0),
+    catalog: JSON.parse(localStorage.getItem('chess-kids-profiles-v1') || 'null'),
+  }));
+  check(profileBoot.chip === '小棋手', `首次进入应自动建立默认棋手小棋手：${profileBoot.chip}`);
+  check(profileBoot.chipLabel?.includes('小棋手'), '顶栏棋手按钮缺少完整可访问名称');
+  check(profileBoot.chipHeight >= 44, `顶栏棋手按钮热区不足 44px：${profileBoot.chipHeight}`);
+  check(profileBoot.mastHeight <= 57, `1024px 顶栏高度被棋手入口撑高：${profileBoot.mastHeight}`);
+  check(
+    profileBoot.catalog?.profiles?.length === 1 && profileBoot.catalog.profiles[0].id === 'legacy',
+    `首次启动应只有一份 legacy 默认档：${JSON.stringify(profileBoot.catalog)}`,
+  );
+  await pageP.click('#board [data-square="a1"]');
+  await pageP.click('#board [data-square="a5"]');
+  await pageP.waitForFunction(
+    () => JSON.parse(localStorage.getItem('chess-kids-lesson-v1') || 'null')?.moves?.length === 1,
+  );
+  await pageP.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageP.click('#sound-toggle');
+  check(
+    await pageP.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null')?.sound === false),
+    '默认档的声音设置没有按原键保存',
+  );
+
+  await pageP.goto(base + '/', { waitUntil: 'networkidle0' });
+  await pageP.click('#profile-chip');
+  const switchStart = await pageP.evaluate(() => {
+    const dialog = document.querySelector('#profile-dialog');
+    const item = document.querySelector('#profile-switch-list .profile-switch-item');
+    return {
+      open: dialog.open,
+      role: document.querySelector('#profile-switch-list')?.getAttribute('role'),
+      itemRole: item?.getAttribute('role'),
+      checked: item?.getAttribute('aria-checked'),
+      text: item?.textContent || '',
+      focused: document.activeElement === item,
+    };
+  });
+  check(
+    switchStart.open && switchStart.role === 'radiogroup' && switchStart.itemRole === 'radio',
+    '切换棋手弹窗应为单选组',
+  );
+  check(switchStart.checked === 'true' && switchStart.text.includes('当前'), '当前棋手应同时用文字与勾选标示');
+  check(switchStart.focused, '打开切换弹窗后焦点应落在当前棋手');
+  await pageP.keyboard.press('Escape');
+  await pageP.waitForFunction(() => document.activeElement?.id === 'profile-chip');
+  check(await pageP.$eval('#profile-dialog', (dialog) => !dialog.open), 'Esc 应关闭切换棋手弹窗');
+  await pageP.keyboard.press('Enter');
+  await pageP.waitForFunction(() => document.querySelector('#profile-dialog')?.open);
+  await pageP.click('#profile-dialog-add');
+  await pageP.waitForFunction(() => document.querySelector('#profile-editor-dialog')?.open);
+  const editorStart = await pageP.$eval('#profile-editor-dialog', () => ({
+    title: document.querySelector('#profile-editor-title').textContent,
+    note: document.querySelector('#profile-editor-note').textContent,
+    focus: document.activeElement?.id,
+  }));
+  check(editorStart.title === '添加棋手' && editorStart.note.includes('从第一关开始'), '添加棋手弹窗缺少说明');
+  check(editorStart.focus === 'profile-name-input', '添加棋手弹窗没有聚焦昵称输入');
+  await pageP.click('#profile-editor-save');
+  check(
+    (await pageP.$eval('#profile-editor-error', (node) => node.textContent.trim())).length > 0,
+    '空昵称提交没有错误提示',
+  );
+  await pageP.type('#profile-name-input', '小林');
+  await pageP.click('#profile-avatar-options input[value="knight"]');
+  await pageP.click('#profile-editor-save');
+  await pageP.waitForFunction(() => document.querySelector('#profile-chip-name')?.textContent === '小林', {
+    timeout: 8000,
+  });
+  const afterAdd = await pageP.evaluate(() => {
+    const catalog = JSON.parse(localStorage.getItem('chess-kids-profiles-v1'));
+    const created = catalog.profiles.find((profile) => profile.name === '小林');
+    return {
+      catalog,
+      created,
+      legacyLesson: localStorage.getItem('chess-kids-lesson-v1'),
+      legacyFeedback: localStorage.getItem('chess-kids-feedback-v1'),
+      prefixed: Object.keys(localStorage).filter((key) => key.startsWith('chess-kids-profile-v1:')),
+      summary: document.querySelector('#home-summary')?.textContent || '',
+    };
+  });
+  check(afterAdd.catalog.profiles.length === 2 && afterAdd.created?.avatar === 'knight', '添加棋手没有写入头像与新档');
+  check(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(afterAdd.created?.id || ''),
+    `新棋手应使用随机 UUID：${afterAdd.created?.id}`,
+  );
+  check(afterAdd.legacyLesson?.includes('"moves":[{"from":"a1","to":"a5"}]'), '新档不应改写默认档原键');
+  check(afterAdd.legacyFeedback?.includes('"sound":false'), '新档不应改写默认档声音设置');
+  check(afterAdd.prefixed.length === 0, `新档首次进入不应创建空记录：${afterAdd.prefixed.join(',')}`);
+  check(afterAdd.summary.includes('已完成 0'), `新档首页不应带入默认档进度：${afterAdd.summary}`);
+  const newId = afterAdd.created.id;
+  const legacyId = 'legacy';
+
+  // Profile B learns a different lesson, starts a practice game and changes prefs.
+  await pageP.goto(base + '/?lesson=bishop-diagonal', { waitUntil: 'networkidle0' });
+  await pageP.click('#board [data-square="c1"]');
+  await pageP.click('#board [data-square="f4"]');
+  await pageP.waitForFunction(
+    (id) =>
+      JSON.parse(localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-lesson-v1:bishop-diagonal`) || 'null')
+        ?.moves?.length === 1,
+    {},
+    newId,
+  );
+  await pageP.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await pageP.click('#practice-start');
+  await pageP.waitForSelector('#practice-game:not([hidden])');
+  await pageP.click('#practice-board [data-square="e2"]');
+  await pageP.click('#practice-board [data-square="e4"]');
+  await pageP.waitForFunction(
+    (id) => {
+      const saved = JSON.parse(localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-game-v1`) || 'null');
+      return saved?.moves?.length >= 2;
+    },
+    { timeout: 20000 },
+    newId,
+  );
+
+  // Keyboard switch back to the first child while the game is paused.
+  await pageP.click('#profile-chip');
+  await pageP.waitForFunction(() => document.querySelector('#profile-dialog')?.open);
+  await pageP.keyboard.press('ArrowDown');
+  const focusedSwitch = await pageP.evaluate(() => document.activeElement?.dataset?.profile);
+  check(focusedSwitch === legacyId, `方向键没有在切换列表中移动焦点：${focusedSwitch}`);
+  await pageP.keyboard.press('Enter');
+  await pageP.waitForFunction(() => document.querySelector('#profile-chip-name')?.textContent === '小棋手', {
+    timeout: 8000,
+  });
+  const backA = await pageP.evaluate(() => ({
+    legacyLesson: JSON.parse(localStorage.getItem('chess-kids-lesson-v1') || 'null'),
+    legacyFeedback: JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null'),
+  }));
+  check(
+    backA.legacyLesson?.moves?.length === 1 && backA.legacyLesson.progress?.checks?.[0] === true,
+    '切回 A 后课程记录丢失',
+  );
+  check(backA.legacyFeedback?.sound === false, '切回 A 后声音设置丢失');
+  // Clicking the current item just closes the dialog.
+  await pageP.click('#profile-chip');
+  await pageP.waitForFunction(() => document.querySelector('#profile-dialog')?.open);
+  const urlBeforeCurrent = pageP.url();
+  await pageP.click('#profile-switch-list .profile-switch-item[aria-checked="true"]');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-dialog')?.open);
+  check(pageP.url() === urlBeforeCurrent, '点击当前棋手项不应重新导航');
+
+  // Switch back to B and check its paused game and lesson survive.
+  await pageP.click('#profile-chip');
+  await pageP.click(`#profile-switch-list [data-profile="${newId}"]`);
+  await pageP.waitForFunction(() => document.querySelector('#profile-chip-name')?.textContent === '小林', {
+    timeout: 8000,
+  });
+  await pageP.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+  await pageP.waitForSelector('#practice-game:not([hidden])');
+  const bGameRestored = await pageP.evaluate(
+    (id) => JSON.parse(localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-game-v1`) || 'null'),
+    newId,
+  );
+  check(bGameRestored?.moves?.length >= 2, '切回 B 后未完成对局没有保留');
+  const bLesson = await pageP.evaluate(
+    (id) =>
+      JSON.parse(localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-lesson-v1:bishop-diagonal`) || 'null'),
+    newId,
+  );
+  check(bLesson?.moves?.length === 1, '切回 B 后课程进度丢失');
+
+  // Management page (via the growth page entry), edit, export, import copy and delete.
+  await pageP.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageP.click('#open-profiles');
+  await pageP.waitForFunction(() => location.hash === '#profiles' && !document.querySelector('#profiles-view')?.hidden);
+  const profileManager = await pageP.evaluate(() => ({
+    heading: document.querySelector('#profiles-view h1')?.textContent,
+    lead: document.querySelector('#profiles-lead')?.textContent,
+    scope: document.querySelector('#profiles-scope')?.textContent,
+    rows: [...document.querySelectorAll('#profiles-list .profile-manage-item')].map((row) => ({
+      name: row.querySelector('strong')?.textContent,
+      text: row.textContent,
+      deleteDisabled: [...row.querySelectorAll('button')].find((button) => button.textContent === '删除')?.disabled,
+    })),
+    small: [],
+  }));
+  check(profileManager.heading === '管理棋手', `管理页标题不正确：${profileManager.heading}`);
+  check(profileManager.lead?.includes('都能切换、查看、导出和删除档案'), '管理页缺少共用设备说明');
+  check(profileManager.scope?.includes('清除站点数据'), '管理页缺少本机存储范围说明');
+  check(profileManager.rows.length === 2, '管理页应列出两个棋手');
+  const currentRow = profileManager.rows.find((row) => row.name === '小林');
+  check(currentRow?.deleteDisabled === true, '当前棋手不应允许删除');
+  check(currentRow?.text.includes('当前棋手不能删除'), '当前棋手缺少不可删除原因');
+  const smallManager = await targetAudit(pageP);
+  check(!smallManager.length, `管理页控件小于 44×44px：${JSON.stringify(smallManager)}`);
+
+  const clickProfileAction = (name, actionText) =>
+    pageP.evaluate(
+      (name, actionText) => {
+        const row = [...document.querySelectorAll('#profiles-list .profile-manage-item')].find(
+          (item) => item.querySelector('.profile-manage-text strong')?.textContent === name,
+        );
+        const button = [...row.querySelectorAll('button')].find((item) => item.textContent === actionText);
+        button.click();
+      },
+      name,
+      actionText,
+    );
+
+  // Edit only nickname and avatar.
+  await clickProfileAction('小林', '编辑');
+  await pageP.waitForFunction(() => document.querySelector('#profile-editor-dialog')?.open);
+  await pageP.click('#profile-name-input');
+  await pageP.keyboard.down('Control');
+  await pageP.keyboard.press('A');
+  await pageP.keyboard.up('Control');
+  await pageP.keyboard.type('小雨');
+  await pageP.click('#profile-avatar-options input[value="queen"]');
+  await pageP.click('#profile-editor-save');
+  await pageP.waitForFunction(() =>
+    [...document.querySelectorAll('#profiles-list strong')].some((node) => node.textContent === '小雨'),
+  );
+  const afterEdit = await pageP.evaluate((id) => {
+    const catalog = JSON.parse(localStorage.getItem('chess-kids-profiles-v1'));
+    return {
+      catalog,
+      row: [...document.querySelectorAll('#profiles-list .profile-manage-item')].find(
+        (item) => item.querySelector('strong')?.textContent === '小雨',
+      )?.textContent,
+      chip: document.querySelector('#profile-chip-name')?.textContent,
+      lesson: localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-lesson-v1:bishop-diagonal`),
+    };
+  }, newId);
+  check(afterEdit.catalog.profiles.find((profile) => profile.id === newId)?.name === '小雨', '编辑后目录昵称未更新');
+  check(afterEdit.catalog.profiles.find((profile) => profile.id === newId)?.avatar === 'queen', '编辑后头像未更新');
+  check(afterEdit.chip === '小雨', '编辑当前棋手后顶栏未立即更新');
+  check(afterEdit.lesson?.includes('c1'), '编辑昵称不应改变记录或 ID');
+
+  // Import a custom image avatar, reject unsafe/invalid files, and keep it on save.
+  downloadDir = mkdtempSync(join(tmpdir(), 'chess-kids-profile-'));
+  await clickProfileAction('小雨', '编辑');
+  await pageP.waitForFunction(() => document.querySelector('#profile-editor-dialog')?.open);
+  const avatarStart = await pageP.evaluate(() => ({
+    uploadText: document.querySelector('#profile-avatar-upload')?.textContent,
+    hint: document.querySelector('#profile-avatar-hint')?.textContent,
+    uploadSmall: (() => {
+      const rect = document.querySelector('#profile-avatar-upload').getBoundingClientRect();
+      return { width: Math.round(rect.width), height: Math.round(rect.height) };
+    })(),
+  }));
+  check(avatarStart.uploadText.includes('导入自定义头像'), `添加头像按钮文案不正确：${avatarStart.uploadText}`);
+  check(avatarStart.hint.includes('不会上传到网络'), '自定义头像缺少本机保存说明');
+  check(avatarStart.uploadSmall.height >= 44 && avatarStart.uploadSmall.width >= 44, '导入自定义头像按钮小于 44px');
+  const badAvatarFile = join(downloadDir, 'avatar.svg');
+  await writeFile(badAvatarFile, '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"></svg>', 'utf8');
+  await (await pageP.$('#profile-avatar-file')).uploadFile(badAvatarFile);
+  await pageP.waitForFunction(() => document.querySelector('#profile-editor-error')?.textContent.includes('请选择'));
+  check(
+    (await pageP.evaluate(() => Boolean(document.querySelector('input[name="profile-avatar"][value="custom"]')))) ===
+      false,
+    '非法 SVG 不应生成自定义头像选项',
+  );
+  const customPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const avatarFile = join(downloadDir, 'avatar.png');
+  await writeFile(avatarFile, customPng);
+  // Hold a real decoded image until a different player's editor has opened.
+  await pageP.evaluate(() => {
+    const Original = window.Image;
+    window.Image = class extends Original {
+      set src(value) {
+        window.Image = Original;
+        const done = this.onload;
+        this.onload = () => {
+          window.releaseAvatar = done;
+        };
+        super.src = value;
+      }
+    };
+  });
+  await (await pageP.$('#profile-avatar-file')).uploadFile(avatarFile);
+  await pageP.waitForFunction(() => Boolean(window.releaseAvatar));
+  await pageP.click('#profile-editor-cancel');
+  await clickProfileAction('小棋手', '编辑');
+  const untouched = await pageP.evaluate(async () => {
+    const chosen = () => document.querySelector('input[name="profile-avatar"]:checked')?.value;
+    const before = chosen();
+    window.releaseAvatar();
+    delete window.releaseAvatar;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return (
+      before &&
+      chosen() === before &&
+      !document.querySelector('.avatar-choice-custom') &&
+      !document.querySelector('#profile-editor-error').textContent
+    );
+  });
+  check(untouched, '上一位棋手的头像回调不应修改当前编辑器');
+  await pageP.click('#profile-editor-cancel');
+  await clickProfileAction('小雨', '编辑');
+  await (await pageP.$('#profile-avatar-file')).uploadFile(avatarFile);
+  await pageP.waitForFunction(
+    () =>
+      document.querySelector('input[name="profile-avatar"][value="custom"]')?.checked &&
+      document.querySelector('#profile-avatar-options .avatar-choice-custom img')?.src.startsWith('data:image/'),
+    { timeout: 8000 },
+  );
+  const avatarUploaded = await pageP.evaluate(() => ({
+    src: document.querySelector('#profile-avatar-options .avatar-choice-custom img')?.src,
+    error: document.querySelector('#profile-editor-error')?.textContent,
+    button: document.querySelector('#profile-avatar-upload')?.textContent,
+    focused: document.activeElement?.value,
+  }));
+  check(avatarUploaded.src.startsWith('data:image/'), '自定义头像应为本机图片数据');
+  check(avatarUploaded.src.length <= 40000, `自定义头像数据过大：${avatarUploaded.src.length}`);
+  check(avatarUploaded.error === '', `上传有效图片后仍有错误：${avatarUploaded.error}`);
+  check(avatarUploaded.button.includes('更换自定义头像'), '已有自定义头像时应提示更换');
+  check(avatarUploaded.focused === 'custom', '导入自定义头像后焦点应落到自定义选项');
+  await pageP.click('#profile-editor-save');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-editor-dialog')?.open);
+  const afterCustom = await pageP.evaluate((id) => {
+    const catalog = JSON.parse(localStorage.getItem('chess-kids-profiles-v1'));
+    const profile = catalog.profiles.find((item) => item.id === id);
+    const row = [...document.querySelectorAll('#profiles-list .profile-manage-item')].find(
+      (item) => item.querySelector('strong')?.textContent === '小雨',
+    );
+    return {
+      avatar: profile?.avatar,
+      chipImage: document.querySelector('#profile-chip-avatar img.profile-avatar-image')?.src,
+      rowImage: row?.querySelector('img.profile-avatar-image')?.src,
+      lesson: localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-lesson-v1:bishop-diagonal`),
+    };
+  }, newId);
+  check(afterCustom.avatar?.startsWith('data:image/'), '保存后目录未保留自定义头像');
+  check(afterCustom.chipImage === afterCustom.avatar, '顶栏没有显示自定义头像');
+  check(afterCustom.rowImage === afterCustom.avatar, '管理列表没有显示自定义头像');
+  check(afterCustom.lesson?.includes('c1'), '更换自定义头像不应改变记录');
+
+  // Capture export downloads without a real file dialog.
+  await pageP.evaluate(() => {
+    window.__downloads = [];
+    const originalCreate = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => {
+      window.__lastBlob = blob;
+      return originalCreate(blob);
+    };
+    const originalClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) {
+        window.__downloads.push({ name: this.download });
+        return;
+      }
+      return originalClick.call(this);
+    };
+  });
+  await clickProfileAction('小雨', '导出');
+  await pageP.waitForFunction(() => (window.__downloads?.length || 0) === 1);
+  const exported = await pageP.evaluate(async () => {
+    const entry = window.__downloads.at(-1);
+    return { name: entry.name, text: await window.__lastBlob.text() };
+  });
+  check(/^chess-kids-\d{4}-\d{2}-\d{2}\.json$/.test(exported.name), `导出文件名不正确：${exported.name}`);
+  const snapshot = JSON.parse(exported.text);
+  check(
+    snapshot.format === 'chess-kids-profile' &&
+      snapshot.version === 1 &&
+      snapshot.profile.name === '小雨' &&
+      snapshot.profile.avatar === afterCustom.avatar,
+    `导出内容不正确：${exported.text.slice(0, 160)}`,
+  );
+  check(snapshot.data.lessons['bishop-diagonal']?.moves?.length === 1, '导出缺少课程记录');
+  check(snapshot.data.activeLesson === 'bishop-diagonal', '导出缺少当前课程');
+  check(snapshot.data.game?.moves?.length >= 2, '导出缺少未完成对局');
+  check(
+    !exported.text.includes('chess-kids-profiles-v1') &&
+      !exported.text.includes(newId) &&
+      !exported.text.includes('online-server'),
+    '导出不应包含目录、档案 ID 或设备键',
+  );
+  check(snapshot.data.preferences?.side === 'w' && snapshot.data.preferences.level === 1, '导出缺少陪练设置');
+
+  // Import preview: same name requires rename; confirm creates a copy without switching.
+  const importFile = join(downloadDir, 'backup.json');
+  await writeFile(importFile, exported.text, 'utf8');
+  const importInput = await pageP.$('#profiles-import-file');
+  check(
+    await pageP.$eval('#profiles-status', (node) => node.textContent.includes('昵称、头像')),
+    '导出提示应说明头像也在备份中',
+  );
+  const invalidAvatarFile = join(downloadDir, 'invalid-avatar.json');
+  const invalidAvatar = 'data:image/png;base64,' + customPng.subarray(0, 24).toString('base64');
+  const beforeAvatarImport = await pageP.evaluate(() => localStorage.getItem('chess-kids-profiles-v1'));
+  await writeFile(
+    invalidAvatarFile,
+    JSON.stringify({ ...snapshot, profile: { ...snapshot.profile, avatar: invalidAvatar } }),
+    'utf8',
+  );
+  await importInput.uploadFile(invalidAvatarFile);
+  await pageP.waitForFunction(() => document.querySelector('#profiles-status').textContent.includes('头像不是可用'));
+  check(
+    await pageP.evaluate(
+      (before) =>
+        !document.querySelector('#profile-import-dialog').open &&
+        localStorage.getItem('chess-kids-profiles-v1') === before,
+      beforeAvatarImport,
+    ),
+    '损坏图片不得进入预览或改写目录',
+  );
+  await importInput.uploadFile(importFile);
+  await pageP.waitForFunction(() => document.querySelector('#profile-import-dialog')?.open);
+  const importStart = await pageP.evaluate(() => ({
+    preview: document.querySelector('#profile-import-preview')?.textContent,
+    avatarImage: document.querySelector('#profile-import-preview img.profile-avatar-image')?.src,
+    name: document.querySelector('#profile-import-name')?.value,
+    error: document.querySelector('#profile-import-error')?.textContent,
+    disabled: document.querySelector('#profile-import-confirm')?.disabled,
+    small: [...document.querySelectorAll('#profile-import-dialog button')].map((button) => {
+      const rect = button.getBoundingClientRect();
+      return { text: button.textContent, height: Math.round(rect.height), width: Math.round(rect.width) };
+    }),
+  }));
+  check(
+    importStart.preview.includes('小雨') && importStart.preview.includes('已掌握 1 关'),
+    '导入预览缺少昵称或掌握数',
+  );
+  check(importStart.preview.includes('包含一局还没下完的棋'), '导入预览没有标出续局');
+  check(importStart.avatarImage === afterCustom.avatar, '导入预览没有显示自定义头像');
+  check(importStart.name === '小雨', '导入预览默认昵称不正确');
+  check(importStart.error.includes('同名') && importStart.disabled === true, '同名导入应要求改名并禁用确认');
+  check(
+    importStart.small.every((button) => button.height >= 44 && button.width >= 44),
+    '导入弹窗控件小于 44px',
+  );
+  await pageP.click('#profile-import-name');
+  await pageP.keyboard.down('Control');
+  await pageP.keyboard.press('A');
+  await pageP.keyboard.up('Control');
+  await pageP.keyboard.type('小雨副本');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-import-confirm')?.disabled);
+  await pageP.click('#profile-import-confirm');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-import-dialog')?.open, { timeout: 8000 });
+  await pageP.waitForFunction(() => document.querySelectorAll('#profiles-list .profile-manage-item').length === 3);
+  const afterImport = await pageP.evaluate((sourceId) => {
+    const catalog = JSON.parse(localStorage.getItem('chess-kids-profiles-v1'));
+    const copy = catalog.profiles.find((profile) => profile.name === '小雨副本');
+    const key = (id, suffix) => `chess-kids-profile-v1:${id}:${suffix}`;
+    const stable = (text) => {
+      if (text == null) return null;
+      let value;
+      try {
+        value = JSON.parse(text);
+      } catch {
+        return `raw:${text}`;
+      }
+      const sort = (input) =>
+        Array.isArray(input)
+          ? input.map(sort)
+          : input && typeof input === 'object'
+            ? Object.fromEntries(
+                Object.keys(input)
+                  .sort()
+                  .map((name) => [name, sort(input[name])]),
+              )
+            : input;
+      return JSON.stringify(sort(value));
+    };
+    const same = (suffix) =>
+      stable(localStorage.getItem(key(copy.id, suffix))) === stable(localStorage.getItem(key(sourceId, suffix)));
+    return {
+      catalog,
+      copy,
+      status: document.querySelector('#profiles-status')?.textContent,
+      lessonEqual: same('chess-kids-lesson-v1:bishop-diagonal'),
+      gameEqual: same('chess-kids-game-v1'),
+      activeEqual: same('chess-kids-active-lesson'),
+      preferredEqual: same('chess-kids-preferences-v1'),
+    };
+  }, newId);
+  check(afterImport.copy && afterImport.copy.id !== newId, '导入应生成新的档案 ID');
+  check(afterImport.copy?.avatar === afterCustom.avatar, '导入副本应保留自定义头像');
+  check(afterImport.catalog.lastActiveId === newId, '导入不应切换当前棋手');
+  check(afterImport.status.includes('小雨副本') && afterImport.status.includes('没有自动切换'), '导入成功提示不正确');
+  check(
+    afterImport.lessonEqual && afterImport.gameEqual && afterImport.activeEqual && afterImport.preferredEqual,
+    `导入副本业务记录不等价：${JSON.stringify(afterImport)}`,
+  );
+  check(
+    afterImport.catalog.pendingCleanup.length === 0 && afterImport.catalog.profiles.length === 3,
+    '导入后目录状态不正确',
+  );
+  const copyId = afterImport.copy.id;
+
+  // Malformed version is rejected with a specific reason and no writes.
+  const badFile = join(downloadDir, 'bad.json');
+  await writeFile(badFile, JSON.stringify({ format: 'chess-kids-profile', version: 99 }), 'utf8');
+  await (await pageP.$('#profiles-import-file')).uploadFile(badFile);
+  await pageP.waitForFunction(() => document.querySelector('#profiles-status')?.textContent.includes('版本不受支持'));
+  check(
+    (await pageP.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-profiles-v1')).profiles.length)) === 3,
+    '非法备份不应改变棋手列表',
+  );
+
+  // Delete confirmation defaults to cancel and removes only the copy's records.
+  await clickProfileAction('小雨副本', '删除');
+  await pageP.waitForFunction(() => document.querySelector('#profile-delete-dialog')?.open);
+  const deleteStart = await pageP.evaluate(() => ({
+    title: document.querySelector('#profile-delete-title')?.textContent,
+    summary: document.querySelector('#profile-delete-summary')?.textContent,
+    warning: document.querySelector('#profile-delete-warning')?.textContent,
+    exportLabel: document.querySelector('#profile-delete-export')?.textContent,
+    focus: document.activeElement?.id,
+  }));
+  check(
+    deleteStart.title.includes('小雨副本') && deleteStart.summary.includes('已掌握 1 关'),
+    '删除确认缺少目标昵称或掌握数',
+  );
+  check(
+    deleteStart.warning.includes('不能撤销') && deleteStart.focus === 'profile-delete-cancel',
+    '删除确认默认焦点或警告不正确',
+  );
+  check(deleteStart.exportLabel?.includes('导出'), '删除确认缺少导出备份入口');
+  await pageP.click('#profile-delete-cancel');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-delete-dialog')?.open);
+  check(
+    (await pageP.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-profiles-v1')).profiles.length)) === 3,
+    '取消删除不应移除棋手',
+  );
+  await clickProfileAction('小雨副本', '删除');
+  await pageP.waitForFunction(() => document.querySelector('#profile-delete-dialog')?.open);
+  await pageP.click('#profile-delete-confirm');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-delete-dialog')?.open, { timeout: 8000 });
+  await pageP.waitForFunction(() => document.querySelectorAll('#profiles-list .profile-manage-item').length === 2);
+  const afterDelete = await pageP.evaluate((id) => {
+    const catalog = JSON.parse(localStorage.getItem('chess-kids-profiles-v1'));
+    return {
+      catalog,
+      status: document.querySelector('#profiles-status')?.textContent,
+      leftovers: Object.keys(localStorage).filter((key) => key.startsWith(`chess-kids-profile-v1:${id}:`)),
+      sourceLesson: localStorage.getItem(`chess-kids-profile-v1:${id}:chess-kids-lesson-v1:bishop-diagonal`),
+    };
+  }, copyId);
+  check(afterDelete.catalog.pendingCleanup.length === 0, '删除后应清空待清理标记');
+  check(afterDelete.leftovers.length === 0, `删除后副本键未清理：${afterDelete.leftovers.join(',')}`);
+  check(
+    afterDelete.catalog.profiles.some((profile) => profile.id === newId),
+    '删除副本不应影响原档',
+  );
+
+  // Two tabs in one browser context: the second tab sees the occupied selector gate.
+  const pageP2 = await contextP.newPage();
+  pageP2.on('pageerror', (error) => errors.push(`profile gate pageerror: ${error.message}`));
+  await pageP2.setViewport({ width: 1024, height: 768 });
+  await pageP2.goto(base + '/', { waitUntil: 'networkidle0' });
+  const gate = await pageP2.evaluate(() => ({
+    visible: !document.querySelector('#profile-gate')?.hidden,
+    note: document.querySelector('#profile-gate-note')?.textContent,
+    items: [...document.querySelectorAll('#profile-gate-list .profile-manage-item')].map((item) => item.textContent),
+    chipHidden: document.querySelector('#profile-chip')?.hidden,
+  }));
+  check(
+    gate.visible && gate.note.includes('小雨') && gate.note.includes('另一个页面使用'),
+    `第二标签页应显示占用选择器：${JSON.stringify(gate)}`,
+  );
+  check(
+    gate.items.length === 2 && gate.items.some((text) => text.includes('另一个页面正在使用')),
+    '占用选择器应列出可换用的其他棋手',
+  );
+  check(gate.chipHidden, '占用选择器只应显示选择器');
+  await pageP2.screenshot({ path: join(shots, 'profile-gate.png'), fullPage: true });
+  await pageP2.click('#profile-gate-list [data-profile="legacy"]');
+  await pageP2.waitForFunction(() => document.querySelector('#profile-chip-name')?.textContent === '小棋手', {
+    timeout: 8000,
+  });
+  const firstStill = await pageP.evaluate(() => document.querySelector('#profile-chip-name')?.textContent);
+  check(firstStill === '小雨', '另一标签页切换不应切走正在使用的页面');
+  await pageP2.close();
+  await pageP.reload({ waitUntil: 'networkidle0' });
+  await pageP.waitForFunction(() => document.querySelector('#profile-chip-name')?.textContent === '小雨', {
+    timeout: 8000,
+  });
+  check(
+    await pageP.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-profiles-v1')).lastActiveId === 'legacy'),
+    '刷新不得改变新标签页的默认棋手',
+  );
+
+  // An active online room must be left before switching profiles; cancel leaves it open.
+  await pageP.goto(base + '/#online', { waitUntil: 'networkidle0' });
+  await pageP.$eval(
+    '#online-server',
+    (input, value) => {
+      input.value = value;
+    },
+    relayUrl,
+  );
+  await pageP.click('#online-create');
+  await pageP.waitForSelector('#online-waiting:not([hidden])', { timeout: 8000 });
+  await pageP.click('#profile-chip');
+  await pageP.waitForFunction(() => document.querySelector('#profile-dialog')?.open);
+  await pageP.click('#profile-switch-list [data-profile="legacy"]');
+  await pageP.waitForFunction(() =>
+    document.querySelector('#profile-dialog-notice')?.textContent.includes('请先退出联机'),
+  );
+  const onlineBlocked = await pageP.evaluate(() => ({
+    waiting: !document.querySelector('#online-waiting')?.hidden,
+    chip: document.querySelector('#profile-chip-name')?.textContent,
+  }));
+  check(onlineBlocked.waiting && onlineBlocked.chip === '小雨', '联机未退出时切换应保留房间与当前棋手');
+  await pageP.click('#profile-dialog-cancel');
+  await pageP.waitForFunction(() => !document.querySelector('#profile-dialog')?.open);
+  await pageP.click('#online-cancel');
+  await pageP.waitForFunction(() => !document.querySelector('#online-setup')?.hidden);
+
+  // Long nickname remains truncated visually while the accessible name stays complete.
+  await pageP.goto(base + '/#profiles', { waitUntil: 'networkidle0' });
+  const longName = '一二三四五六七八九十甲乙';
+  await clickProfileAction('小雨', '编辑');
+  await pageP.waitForFunction(() => document.querySelector('#profile-editor-dialog')?.open);
+  await pageP.click('#profile-name-input');
+  await pageP.keyboard.down('Control');
+  await pageP.keyboard.press('A');
+  await pageP.keyboard.up('Control');
+  await pageP.keyboard.type(longName);
+  await pageP.click('#profile-editor-save');
+  await pageP.waitForFunction(
+    (expected) => [...document.querySelectorAll('#profiles-list strong')].some((node) => node.textContent === expected),
+    {},
+    longName,
+  );
+  const longChip = await pageP.evaluate(() => {
+    const chip = document.querySelector('#profile-chip');
+    const name = document.querySelector('#profile-chip-name');
+    const catalog = JSON.parse(localStorage.getItem('chess-kids-profiles-v1'));
+    return {
+      label: chip?.getAttribute('aria-label') || '',
+      text: name?.textContent,
+      right: chip?.getBoundingClientRect().right || 0,
+      viewport: window.innerWidth,
+      customAvatar: catalog.profiles.find((profile) => profile.name === '一二三四五六七八九十甲乙')?.avatar,
+    };
+  });
+  check(
+    longChip.label.includes(longName) && longChip.text === longName && longChip.right <= longChip.viewport,
+    `长昵称的可访问名称或顶栏布局不正确：${JSON.stringify(longChip)}`,
+  );
+  check(longChip.customAvatar === afterCustom.avatar, '修改昵称时不应丢失自定义头像');
+
+  // Manager and switch dialog layouts at all widths plus keyboard focus.
+  for (const [name, width, height] of [
+    ['desktop', 1280, 800],
+    ['tablet', 1024, 768],
+    ['tablet-portrait', 768, 1024],
+    ['phone', 390, 844],
+    ['small-phone', 320, 720],
+  ]) {
+    await pageP.setViewport({ width, height });
+    await pageP.evaluate(() => window.scrollTo(0, 0));
+    const overflow = await pageP.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    check(overflow <= 1, `管理棋手页 ${name}（${width}px）横向溢出 ${overflow}px`);
+    const chipLayout = await pageP.evaluate(() => {
+      const chip = document.querySelector('#profile-chip');
+      const rect = chip.getBoundingClientRect();
+      return {
+        right: rect.right,
+        height: rect.height,
+        label: chip.getAttribute('aria-label') || '',
+        viewport: window.innerWidth,
+      };
+    });
+    check(
+      chipLayout.right <= chipLayout.viewport + 0.5 && chipLayout.height >= 44 && chipLayout.label.includes(longName),
+      `长昵称顶栏 ${name} 布局不正确：${JSON.stringify(chipLayout)}`,
+    );
+    const small = await targetAudit(pageP);
+    check(!small.length, `管理棋手页 ${name} 控件小于 44×44px：${JSON.stringify(small)}`);
+    await pageP.screenshot({ path: join(shots, `profiles-${name}.png`), fullPage: true });
+    if (name === 'phone' || name === 'small-phone') {
+      await pageP.click('#profile-chip');
+      await pageP.waitForFunction(() => document.querySelector('#profile-dialog')?.open);
+      const dialogOverflow = await pageP.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(dialogOverflow <= 1, `切换棋手弹窗 ${name}（${width}px）横向溢出 ${dialogOverflow}px`);
+      const smallDialog = await pageP.evaluate(() =>
+        [...document.querySelectorAll('#profile-dialog button, #profile-dialog a')]
+          .filter((el) => el.offsetParent !== null || el.closest('dialog')?.open)
+          .map((el) => {
+            const rect = el.getBoundingClientRect();
+            return { text: el.textContent.trim(), width: Math.round(rect.width), height: Math.round(rect.height) };
+          })
+          .filter((item) => item.width > 0 && (item.width < 44 || item.height < 44)),
+      );
+      check(!smallDialog.length, `切换棋手弹窗 ${name} 控件小于 44px：${JSON.stringify(smallDialog)}`);
+      await pageP.screenshot({ path: join(shots, `profile-dialog-${name}.png`), fullPage: true });
+      await pageP.keyboard.press('Escape');
+      await pageP.waitForFunction(() => !document.querySelector('#profile-dialog')?.open);
+    }
+  }
+  await pageP.setViewport({ width: 1024, height: 768 });
+
+  // Deleting the default profile removes only its registered legacy keys and never resurrects it.
+  await clickProfileAction('小棋手', '删除');
+  await pageP.waitForFunction(() => document.querySelector('#profile-delete-dialog')?.open);
+  await pageP.click('#profile-delete-confirm');
+  await pageP.waitForFunction(
+    () =>
+      !document.querySelector('#profile-delete-dialog')?.open &&
+      document.querySelectorAll('#profiles-list .profile-manage-item').length === 1,
+    { timeout: 8000 },
+  );
+  const afterLegacyDelete = await pageP.evaluate(() => ({
+    catalog: JSON.parse(localStorage.getItem('chess-kids-profiles-v1')),
+    legacyLesson: localStorage.getItem('chess-kids-lesson-v1'),
+    legacyFeedback: localStorage.getItem('chess-kids-feedback-v1'),
+    deviceServer: localStorage.getItem('chess-kids-online-server-v1'),
+  }));
+  check(
+    afterLegacyDelete.catalog.profiles.length === 1 &&
+      afterLegacyDelete.catalog.profiles[0].id !== 'legacy' &&
+      afterLegacyDelete.catalog.lastActiveId === afterLegacyDelete.catalog.profiles[0].id,
+    `删除默认档后目录不正确：${JSON.stringify(afterLegacyDelete.catalog)}`,
+  );
+  check(
+    afterLegacyDelete.legacyLesson === null && afterLegacyDelete.legacyFeedback === null,
+    '删除默认档没有清理原个人键',
+  );
+  check(Boolean(afterLegacyDelete.deviceServer), '删除默认档不应清理共享的设备联机地址');
+  await pageP.reload({ waitUntil: 'networkidle0' });
+  const afterLegacyReload = await pageP.evaluate(() => ({
+    chip: document.querySelector('#profile-chip-name')?.textContent,
+    catalog: JSON.parse(localStorage.getItem('chess-kids-profiles-v1')),
+  }));
+  check(
+    afterLegacyReload.chip === longName &&
+      afterLegacyReload.catalog.profiles.length === 1 &&
+      afterLegacyReload.catalog.profiles[0].id !== 'legacy',
+    `刷新后默认档不应复活：${JSON.stringify(afterLegacyReload)}`,
+  );
+
+  // Storage denied: temporary practice notice, no writes to old keys.
+  contextT = await browser.createBrowserContext();
+  const pageT = await contextT.newPage();
+  pageT.on('pageerror', (error) => errors.push(`temporary pageerror: ${error.message}`));
+  await pageT.evaluateOnNewDocument(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('denied');
+      },
+    });
+  });
+  await pageT.setViewport({ width: 1024, height: 768 });
+  await pageT.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  const tempState = await pageT.evaluate(() => ({
+    bannerVisible: !document.querySelector('#profile-banner')?.hidden,
+    banner: document.querySelector('#profile-banner-text')?.textContent,
+    chip: document.querySelector('#profile-chip-name')?.textContent,
+  }));
+  check(
+    tempState.bannerVisible && tempState.banner.includes('临时练习，关闭后不会保存'),
+    '存储不可用时没有显示临时练习提示',
+  );
+  check(tempState.chip === '小棋手', '临时练习仍应显示默认棋手');
+  await pageT.click('#board [data-square="a1"]');
+  await pageT.click('#board [data-square="a5"]');
+  check(
+    await pageT.$eval('#board [data-square="a5"]', (el) => Boolean(el.querySelector('.piece'))),
+    '临时练习中无法继续走棋',
+  );
+  await pageT.close();
+
   // Blocked Google Fonts: the CJK fallback stack must still render the page
   // without overflow; keep the screenshot for the offline typography record.
   contextF = await browser.createBrowserContext();
@@ -1185,6 +1971,9 @@ try {
 
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
+  await contextT?.close();
+  await contextP?.close();
+  if (downloadDir) rmSync(downloadDir, { recursive: true, force: true });
   await contextF?.close();
   await contextV?.close();
   await contextD?.close();

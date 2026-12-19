@@ -20,7 +20,40 @@ const SIDES = ['w', 'b'];
 const ASSISTANCE = ['learn', 'try', 'solo'];
 const LEVELS = [1, 2, 3];
 const SQUARE = /^[a-h][1-8]$/;
-const keyFor = (id) => (id === 'rook-vertical' ? KEY : `${KEY}:${id}`);
+const canonicalMove = (move) => ({
+  from: move.from,
+  to: move.to,
+  ...(move.promotion ? { promotion: move.promotion } : {}),
+});
+export const lessonKey = (id) => (id === 'rook-vertical' ? KEY : `${KEY}:${id}`);
+const keyFor = lessonKey;
+
+// Logical keys owned by one profile. Device-wide keys (online server, rules
+// animation voice) and the profile catalog are intentionally not listed here.
+export const STORAGE_KEYS = Object.freeze({
+  lesson: KEY,
+  activeLesson: ACTIVE_KEY,
+  game: GAME_KEY,
+  preferences: PREFERENCE_KEY,
+  history: HISTORY_KEY,
+  feedback: FEEDBACK_KEY,
+  onlineServer: ONLINE_SERVER_KEY,
+});
+export const LESSON_IDS = Object.freeze(lessons.map((course) => course.id));
+export const PERSONAL_KEYS = Object.freeze([
+  ...new Set([
+    ...lessons.map((course) => lessonKey(course.id)),
+    ACTIVE_KEY,
+    GAME_KEY,
+    PREFERENCE_KEY,
+    HISTORY_KEY,
+    FEEDBACK_KEY,
+  ]),
+]);
+const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
+export const isPersonalKey = (key) => PERSONAL_KEY_SET.has(key);
+export const DEVICE_KEYS = Object.freeze([ONLINE_SERVER_KEY, 'chess-kids-rules-voice-v1']);
+export const isLessonId = (id) => LESSON_IDS.includes(id);
 
 export function freshRecord() {
   return { version: VERSION, phase: 'practice', moves: [], errors: 0, started: false, progress: freshProgress() };
@@ -97,6 +130,48 @@ function readLegacy(data, course) {
     : { ...record, progress: freshProgress(), recoveryRequired: true, storageStatus: 'damaged' };
 }
 
+const serializeLesson = (record) => ({
+  version: VERSION,
+  phase: record.phase,
+  moves: record.moves.map(canonicalMove),
+  errors: record.errors,
+  started: record.started,
+  progress: {
+    hintLevel: record.progress.hintLevel,
+    practiceDone: record.progress.practiceDone,
+    checks: [...record.progress.checks],
+    ...(record.progress.interval !== undefined ? { interval: record.progress.interval } : {}),
+    ...(record.progress.dueDay !== undefined ? { dueDay: record.progress.dueDay } : {}),
+    ...(record.progress.lastResultDay !== undefined ? { lastResultDay: record.progress.lastResultDay } : {}),
+  },
+});
+
+// Read-only inspection shared by loaders and profile export/import. Never writes
+// to storage; the returned `data` is the canonical saved record.
+export function parseLessonRaw(course, raw) {
+  if (raw == null) return { status: 'missing' };
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { status: 'damaged', reason: 'json' };
+  }
+  const record =
+    data?.version === VERSION ? readCurrent(data) : [1, 2].includes(data?.version) ? readLegacy(data, course) : null;
+  if (!record) return { status: 'damaged', reason: 'version' };
+  if (record.recoveryRequired) return { status: 'damaged', reason: 'shape', record };
+  let migratedJson = null;
+  if (isMastered(record.progress) && record.progress.interval === undefined) {
+    Object.assign(record.progress, { interval: 1, dueDay: localDay() + 1 });
+    if (data.progress && typeof data.progress === 'object') {
+      data.progress.interval = 1;
+      data.progress.dueDay = record.progress.dueDay;
+      migratedJson = JSON.stringify(data);
+    }
+  }
+  return { status: 'ok', record, data: serializeLesson(record), migratedJson };
+}
+
 export function load(storage, course = lessons[0]) {
   let raw;
   try {
@@ -105,27 +180,22 @@ export function load(storage, course = lessons[0]) {
   } catch {
     return { ...freshRecord(), storageStatus: 'unavailable' };
   }
-  if (raw == null) return { ...freshRecord(), storageStatus: 'ready' };
-  try {
-    const data = JSON.parse(raw);
-    const record =
-      data?.version === VERSION ? readCurrent(data) : [1, 2].includes(data?.version) ? readLegacy(data, course) : null;
-    if (record && !record.recoveryRequired && isMastered(record.progress) && record.progress.interval === undefined) {
-      Object.assign(record.progress, { interval: 1, dueDay: localDay() + 1 });
-      // Preserve legacy board recovery until the learner next saves a move.
-      data.progress.interval = 1;
-      data.progress.dueDay = record.progress.dueDay;
-      try {
-        storage.setItem(keyFor(course.id), JSON.stringify(data));
-      } catch {
-        record.storageStatus = 'unavailable';
-      }
-    }
-    if (record) return record;
-  } catch {
-    /* fall through to damaged */
+  const parsed = parseLessonRaw(course, raw);
+  if (parsed.status === 'missing') return { ...freshRecord(), storageStatus: 'ready' };
+  if (parsed.status === 'damaged') {
+    return parsed.record
+      ? { ...parsed.record, storageStatus: 'damaged' }
+      : { ...freshRecord(), recoveryRequired: true, storageStatus: 'damaged' };
   }
-  return { ...freshRecord(), recoveryRequired: true, storageStatus: 'damaged' };
+  const record = { ...parsed.record, storageStatus: 'saved' };
+  if (parsed.migratedJson) {
+    try {
+      storage.setItem(keyFor(course.id), parsed.migratedJson);
+    } catch {
+      record.storageStatus = 'unavailable';
+    }
+  }
+  return record;
 }
 
 export function save(storage, record, id = lessons[0].id) {
@@ -175,10 +245,23 @@ export function newGameId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export function parsePreferencesRaw(raw) {
+  if (raw == null) return { status: 'missing' };
+  try {
+    const data = JSON.parse(raw);
+    if (validSettings(data)) {
+      return { status: 'ok', data: { side: data.side, assistance: data.assistance, level: data.level } };
+    }
+  } catch {
+    /* damaged */
+  }
+  return { status: 'damaged' };
+}
+
 export function loadPreferences(storage) {
   try {
-    const data = JSON.parse(storage.getItem(PREFERENCE_KEY));
-    return validSettings(data) ? { side: data.side, assistance: data.assistance, level: data.level } : null;
+    const parsed = parsePreferencesRaw(storage.getItem(PREFERENCE_KEY));
+    return parsed.status === 'ok' ? parsed.data : null;
   } catch {
     return null;
   }
@@ -196,10 +279,32 @@ export function savePreferences(storage, settings) {
 
 // Sound and motion preferences live in their own key so saving a game's setup
 // (side, assistance, level) never overwrites them.
+export function parseFeedbackRaw(raw) {
+  if (raw == null) return { status: 'missing' };
+  try {
+    const data = JSON.parse(raw);
+    if (
+      data &&
+      typeof data === 'object' &&
+      !Array.isArray(data) &&
+      data.version === 1 &&
+      typeof data.sound === 'boolean' &&
+      typeof data.motion === 'boolean'
+    ) {
+      return { status: 'ok', data: { version: 1, sound: data.sound, motion: data.motion } };
+    }
+  } catch {
+    /* damaged */
+  }
+  return { status: 'damaged' };
+}
+
 export function loadFeedbackPreferences(storage) {
   try {
-    const data = JSON.parse(storage.getItem(FEEDBACK_KEY));
-    return { sound: data?.sound !== false, motion: data?.motion !== false };
+    const parsed = parseFeedbackRaw(storage.getItem(FEEDBACK_KEY));
+    return parsed.status === 'ok'
+      ? { sound: parsed.data.sound, motion: parsed.data.motion }
+      : { sound: true, motion: true };
   } catch {
     return { sound: true, motion: true };
   }
@@ -217,6 +322,35 @@ export function saveFeedbackPreferences(storage, prefs) {
   }
 }
 
+export function parseGameRaw(raw) {
+  if (raw == null) return { status: 'missing' };
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { status: 'damaged', reason: 'json' };
+  }
+  if (!(data?.version === GAME_VERSION && validSettings(data.settings) && validMoves(data.moves))) {
+    return { status: 'damaged', reason: 'shape' };
+  }
+  const undoRemaining = Number.isInteger(data.undoRemaining) && data.undoRemaining >= 0 ? data.undoRemaining : null;
+  const storedId = typeof data.id === 'string' && data.id ? data.id : null;
+  const record = {
+    id: storedId || newGameId(),
+    settings: { side: data.settings.side, assistance: data.settings.assistance, level: data.settings.level },
+    moves: data.moves.map(canonicalMove),
+    undoRemaining,
+  };
+  const canonical = {
+    version: GAME_VERSION,
+    settings: { ...record.settings },
+    moves: data.moves.map(canonicalMove),
+  };
+  if (storedId) canonical.id = storedId;
+  if (undoRemaining !== null) canonical.undoRemaining = undoRemaining;
+  return { status: 'ok', record, data: canonical };
+}
+
 export function loadGame(storage) {
   let raw;
   try {
@@ -224,18 +358,9 @@ export function loadGame(storage) {
   } catch {
     return { settings: null, moves: [], damaged: false, available: false };
   }
-  if (raw == null) return null;
-  try {
-    const data = JSON.parse(raw);
-    if (data?.version === GAME_VERSION && validSettings(data.settings) && validMoves(data.moves)) {
-      const undoRemaining = Number.isInteger(data.undoRemaining) && data.undoRemaining >= 0 ? data.undoRemaining : null;
-      // Version 1 records predate ids; issue one so a finished game can be stored once.
-      const id = typeof data.id === 'string' && data.id ? data.id : newGameId();
-      return { id, settings: data.settings, moves: data.moves, undoRemaining, damaged: false, available: true };
-    }
-  } catch {
-    /* fall through */
-  }
+  const parsed = parseGameRaw(raw);
+  if (parsed.status === 'missing') return null;
+  if (parsed.status === 'ok') return { ...parsed.record, damaged: false, available: true };
   return { settings: null, moves: [], damaged: true, available: true };
 }
 
@@ -328,6 +453,65 @@ const readHistoryGame = (game) =>
     : null;
 
 // History is kept apart from the current game so a damaged list never blocks play.
+const canonicalSettings = (settings) => ({
+  side: settings.side,
+  assistance: settings.assistance,
+  level: settings.level,
+});
+const canonicalFact = (fact) => {
+  const out = { kind: fact.kind, fen: fact.fen, from: fact.from, to: fact.to };
+  if (fact.kind === 'missed-mate') out.victim = fact.victim;
+  if (fact.kind === 'responded-check') return out;
+  out.name = fact.name;
+  out.square = fact.square;
+  return out;
+};
+const canonicalAnalysisItem = (item) => ({
+  kind: item.kind,
+  fen: item.fen,
+  played: canonicalMove(item.played),
+  suggested: canonicalMove(item.suggested),
+  loss: item.loss,
+  completedDepth: item.completedDepth,
+});
+const canonicalHighlight = (item) => ({ kind: item.kind, count: item.count });
+export const canonicalHistoryGame = (game) => ({
+  id: game.id,
+  endedAt: game.endedAt,
+  settings: canonicalSettings(game.settings),
+  result: { winner: game.result.winner, reason: game.result.reason },
+  moves: game.moves.map(canonicalMove),
+  review: game.review.map(canonicalFact),
+  ...(game.highlights !== undefined ? { highlights: game.highlights.map(canonicalHighlight) } : {}),
+  ...(game.analysis !== undefined ? { analysis: game.analysis.map(canonicalAnalysisItem) } : {}),
+});
+
+// Strict read used by profile export/import: any dropped or invalid game is
+// reported instead of silently becoming an empty list.
+export function parseHistoryRaw(raw) {
+  if (raw == null) return { status: 'missing' };
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { status: 'damaged', reason: 'json' };
+  }
+  if (data?.version !== HISTORY_VERSION || !Array.isArray(data.games)) {
+    return { status: 'damaged', reason: 'shape' };
+  }
+  if (data.games.length > HISTORY_LIMIT) {
+    return { status: 'damaged', reason: 'limit', count: data.games.length };
+  }
+  const bad = [];
+  const games = [];
+  data.games.forEach((game, index) => {
+    if (!validHistoryGame(game)) bad.push({ index, id: typeof game?.id === 'string' ? game.id : null });
+    else games.push(canonicalHistoryGame(game));
+  });
+  if (bad.length) return { status: 'damaged', reason: 'games', bad };
+  return { status: 'ok', data: { version: HISTORY_VERSION, games } };
+}
+
 export function loadPracticeHistory(storage) {
   let raw;
   try {

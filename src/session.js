@@ -19,6 +19,7 @@ export class LearningSession {
   constructor(storage) {
     this.storage = storage;
     this.records = new Map();
+    this.dirty = false;
     this.course = loadActiveLesson(storage);
     this.#open();
   }
@@ -117,7 +118,10 @@ export class LearningSession {
     if (!course) return;
     this.course = course;
     this.#open();
-    if (!saveActiveLesson(this.storage, id) && !this.record.recoveryRequired) this.record.storageStatus = 'unavailable';
+    if (!saveActiveLesson(this.storage, id) && !this.record.recoveryRequired) {
+      this.record.storageStatus = 'unavailable';
+      this.dirty = true;
+    }
   }
 
   persist() {
@@ -126,6 +130,22 @@ export class LearningSession {
     const saved = save(this.storage, this.record, this.course.id);
     const activeSaved = saveActiveLesson(this.storage, this.course.id);
     this.record.storageStatus = saved && activeSaved ? 'saved' : 'unavailable';
+    this.dirty = !(saved && activeSaved);
+  }
+
+  hasUnsavedChanges() {
+    return this.dirty;
+  }
+
+  // Retry a failed save before switching profiles; returns true when safe to leave.
+  flush() {
+    if (!this.dirty) return true;
+    if (this.record.recoveryRequired) {
+      this.dirty = false;
+      return true;
+    }
+    this.persist();
+    return !this.dirty;
   }
 
   click(square, promotion) {
