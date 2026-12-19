@@ -1,11 +1,12 @@
 # 小小棋手
 
-儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局：最低难度由自研浅层搜索运行在 Web Worker 中，中等和最高难度及对局复盘使用 Stockfish 轻量单线程版（失败时走法退回自研引擎，复盘只保留规则事实）。课程目录默认是一张「微缩王国」闯关地图（六个地区 34 个站点，可切换列表），首页主按钮直接指向下一站；陪练角色「小兵豆豆」在学习页和陪练页按事实说话；落子、完成和出错有可关闭的轻音效与动效；对局结束先显示「本局亮点」。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾，规则事实之后最多补充两条 Stockfish 电脑建议；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。
+儿童国际象棋学习网页，包含 34 个互动关卡：棋盘坐标与轮流行动演练（黑方回应由脚本提供）、六种棋子的走法与吃子、识别将军与三种应将方式、安全吃子与保护、一步将死与逼和、升变/吃过路兵/王车易位及其限制与时机、和棋规则（三次重复与五十步通过“申请和棋”按钮完成，子力不足直接判和），以及两关综合挑战。另有三档难度的电脑陪练，可执白或执黑下完整对局：最低难度由自研浅层搜索运行在 Web Worker 中，中等和最高难度及对局复盘使用 Stockfish 轻量单线程版（失败时走法退回自研引擎，复盘只保留规则事实）。课程目录默认是一张「微缩王国」闯关地图（六个地区 34 个站点，可切换列表），首页主按钮直接指向下一站；陪练角色「小兵豆豆」在学习页和陪练页按事实说话；落子、完成和出错有可关闭的轻音效与动效；对局结束先显示「本局亮点」。棋盘支持点击、拖拽和键盘走子；已结束的陪练对局保存在本机，可在陪练设置页和成长页回顾，规则事实之后最多补充两条 Stockfish 电脑建议；学习页和陪练页均可选本机朗读；双人联机通过 6 位房间码让两台设备下完整对局。同一台设备可建立最多 8 位本机小棋手档案，各自保存课程、对局、偏好和声音设置；头像可选内置六种棋子，也可从本机导入图片（压缩为小尺寸 PNG/JPEG/WebP 数据保存在本机，随备份导出，拒绝 SVG 与外链）；顶栏可切换棋手，成长页可管理、编辑、导出或导入单个档案的 JSON 备份，旧存档首次升级会自动接管为默认档。
 
 ## 文档地图
 
 - [`docs/progress.md`](docs/progress.md)：**项目统一的开发计划与进展入口**——总体开发计划（各阶段状态与实施方案链接）、功能状态、待办事项和验证基线。
 - [`docs/design/2026-11-02-chess-kids-design.md`](docs/design/2026-11-02-chess-kids-design.md)：产品范围、交互、AI 边界和验收标准；第 11 节为修订记录，第 12 节为已定稿决策，第 13 节为评审记录。
+- [`docs/design/2026-12-19-local-profiles-design.md`](docs/design/2026-12-19-local-profiles-design.md)：本机小棋手档案、用户切换、旧存档接管与备份恢复（已实现）。
 - [`AGENTS.md`](AGENTS.md)：模块边界、代码风格、测试要求和提交约定。
 - [`docs/reference/fide-laws-summary.md`](docs/reference/fide-laws-summary.md)：FIDE 规则要点摘要（含官方原文链接），用于核对规则准确性与覆盖范围。
 - [`docs/design/2026-11-30-v1-completion-design.md`](docs/design/2026-11-30-v1-completion-design.md)：首版功能补齐方案（拖拽走子、对局历史、陪练朗读、难度标定），已实现。
@@ -32,6 +33,8 @@ npm start
 
 也可以执行 `./start.sh` 一键启动：首次运行会自动安装依赖，`./start.sh relay` 则直接启动双人联机转发服务。
 
+升级到含本机棋手档案的版本后，请让仍开着的旧页面刷新一次，避免旧页面继续写入默认档旧键。
+
 打开 `http://localhost:8000`。规则介绍动画是独立页面，打开 `http://localhost:8000/rules-animation.html` 即可观看（不依赖 chess.js，但使用 ES 模块和配音音频，需经静态服务器访问，不能双击直接打开文件）。配音在首次点击或按键后生效，可用控制条的扬声器按钮开关。Windows 若没有 `python3` 命令，可执行 `python -m http.server 8000`。运行 `npm test` 执行测试。
 
 双人联机还需要在另一个终端启动转发服务：
@@ -47,7 +50,7 @@ npm run relay   # 默认监听 8080；PORT 和 HOST 可调整
 ```sh
 npm run lint          # ESLint
 npm run format:check  # Prettier 检查；npm run format 自动格式化
-npm run verify:ui     # 桌面/平板/手机、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机和规则动画配音流程（需要 Chrome）
+npm run verify:ui     # 桌面/平板/手机、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机、本机棋手档案切换/管理/备份/导入/删除/占用选择器和规则动画配音流程（需要 Chrome）
 npm run calibrate     # 三档难度、Stockfish 走法与复盘分析的固定局面标定，写入 docs/engine-calibration.md
 npm run voice:manifest # 规则动画配音清单：从讲义原文与 m4a 时长重建 assets/audio/rules/manifest.json（需 macOS afinfo）
 npm run fonts          # 标题字体子集：从 text.js/courses.js 的展示标题字符集重建 assets/fonts/zcool-xiaowei-title.woff2（需 Python fontTools；FONT_SOURCE 指向 ZCOOL XiaoWei 的 OFL 原始字体）
@@ -81,14 +84,17 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 - `src/engine-search.js`：自研浅层搜索、三档难度参数和 `analyzePosition` 复盘分析，只在合法局面上运行。
 - `src/engine-worker.js`、`src/engine.js`：自研引擎工作线程入口与主线程客户端；`engine.js` 按档位把最低难度走法交给自研引擎，把中等/最高难度走法和全部复盘分析交给 Stockfish，不可用时走法退回自研引擎、分析返回空结果；主线程会再次验证引擎走法，并丢弃旧版本结果。
 - `src/stockfish.js`：Stockfish 主线程适配（创建线程、UCI 握手、走法/分析请求、解析回复、取消时发送 `stop`、超时或错误时丢弃线程）；只通过 UCI 文本与引擎通信，不含棋规，不操作页面。
-- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 另存当前对局、辅助偏好、声音/动画反馈偏好（独立键 `chess-kids-feedback-v1`）、最近十局对局历史（含可选亮点）和联机转发地址。
+- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`storage.js` 统一登记个人逻辑键，另存当前对局、辅助偏好、声音/动画反馈偏好（独立键 `chess-kids-feedback-v1`）、最近十局对局历史（含可选亮点）和联机转发地址，并提供供档案导出/导入复用的只读校验解析。
+- `src/profiles.js`：本机小棋手档案目录（`chess-kids-profiles-v1`）、昵称与头像校验（预设棋子 ID 或小尺寸 PNG/JPEG/WebP base64 data URL，拒绝 SVG、外链、伪造魔数和超长数据）、默认档原键接管、按档案映射的 `profileStorage(rawStorage, profileId)`、孤立数据检测与只删已登记个人键的清理；不含 DOM。
+- `src/profile-session.js`：档案会话生命周期、Web Locks 目录锁与单档写锁、启动绑定、切换预占、编辑/新建/删除、导入提交与中断清理、绑定失效冻结与救援入口；锁、时钟、ID 生成器和存储均可注入，不含 DOM。
+- `src/profile-backup.js`：单档 JSON 导出（排除目录、设备键和其他档案，保留自定义头像）、2 MiB 预检、白名单重建与回放校验、导入预览、隔离写入与只读救援文件生成；不含 DOM。
 - `src/companion.js`：陪练角色「小兵豆豆」的事件到表情/台词映射与固定轮换，纯逻辑不操作页面。
 - `src/map.js`：闯关地图的地区定义、关卡归属（`regionFor`）和站点模型（`buildMap`），不含 DOM。
 - `src/feedback.js`：WebAudio 合成音效与动画开关判断，音频不可用时静默返回。
 - `src/online.js`、`src/match.js`：联机 WebSocket 封装，以及单端对局状态、同步、重开、认输和和棋；不包含 DOM。
 - `server/relay.js`：双人联机转发服务，只管理房间、角色、步数并转发消息。
 - `src/app.js`、`src/navigation.js`：页面与棋盘交互（点击、拖拽、键盘、黑方翻转视角）、朗读、历史展示和页面导航。
-- `scripts/verify-ui.mjs`：浏览器布局、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机和规则动画配音流程检查。
+- `scripts/verify-ui.mjs`：浏览器布局、闯关地图、角色台词、反馈开关、拖拽、键盘、朗读、陪练、Stockfish 走子与不可用退回、本局亮点、电脑建议、双人联机、本机棋手档案（默认档、切换、新建、编辑、自定义头像导入与校验、导出、导入副本、删除确认、占用选择器、多视口与临时练习）和规则动画配音流程检查。
 - `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
 - `scripts/build-voice-manifest.mjs`：规则动画配音清单生成（讲义文本哈希 + afinfo 时长）。
 - `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`：联机协议、状态和连接测试。
@@ -96,6 +102,7 @@ GitHub Pages 只发布静态页面；双人联机转发服务需要单独部署�
 - `tests/companion.test.js`、`tests/map.test.js`、`tests/feedback.test.js`、`tests/highlights.test.js`：角色台词、地图站点、音效开关和本局亮点测试。
 - `tests/animation-voice.test.js`：规则动画配音的同步、暂停/倍速、取消、静默降级与清单覆盖测试。
 - `tests/stockfish.test.js`：Stockfish UCI 解析、会话取消/超时/错误、EngineClient 退回，以及在 Node 中运行轻量版 Stockfish 的走法、分析、停止和非法局面集成测试。
+- `tests/profiles.test.js`、`tests/profile-backup.test.js`：档案目录校验、昵称规则、键隔离、旧存档接管、故障降级与救援、锁与占用、切换/编辑/删除、待清理续做、导出/预检/导入副本、逐写入步骤失败注入和迟到异步回复测试。
 - `docs/online-match.md`：联机协议、运行方式和部署约束。
 - `rules-animation.html`：十三课自动播放的规则介绍动画，舞台与控制自包含；课程文案与演示脚本在 `src/rules-animation-courses.js`。
 - `src/rules-animation-courses.js`：规则动画 13 课的文案与演示脚本（`CH`、`START`），只调用页面注入的舞台接口。

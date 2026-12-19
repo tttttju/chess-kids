@@ -13,7 +13,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap"
     />
     <link rel="preload" href="assets/fonts/zcool-xiaowei-title.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="src/style.css?v=editorial-v2" />
+    <link rel="stylesheet" href="src/style.css?v=editorial-v4" />
   </head>
   <body>
     <div class="paper-grain" aria-hidden="true"></div>
@@ -31,9 +31,31 @@
           <a href="./#growth" data-nav="growth" data-copy="growth"></a>
           <a href="rules-animation.html" data-copy="animation"></a>
         </nav>
+        <button
+          id="profile-chip"
+          class="profile-chip"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="profile-dialog"
+        >
+          <span class="profile-avatar" id="profile-chip-avatar" aria-hidden="true"></span>
+          <span class="profile-chip-name" id="profile-chip-name"></span>
+        </button>
       </div>
     </header>
     <main>
+      <div id="profile-banner" class="profile-banner" role="status" hidden>
+        <span id="profile-banner-text"></span>
+        <button id="profile-banner-rescue" class="secondary" type="button" hidden></button>
+      </div>
+      <section id="profile-gate" class="profile-gate" hidden>
+        <div class="view-head">
+          <h1 id="profile-gate-title"></h1>
+          <p id="profile-gate-note" class="lead"></p>
+        </div>
+        <ul id="profile-gate-list" class="profile-manage-list"></ul>
+        <p id="profile-gate-status" class="feedback" role="status"></p>
+      </section>
       <section id="home-view" hidden>
         <div class="hero">
           <div class="hero-copy">
@@ -102,7 +124,10 @@
         </div>
         <div class="growth-panel">
           <p id="course-summary"></p>
-          <button id="recommended" class="primary" hidden></button>
+          <div class="growth-actions">
+            <button id="recommended" class="primary" hidden></button>
+            <a id="open-profiles" class="secondary" href="#profiles"></a>
+          </div>
         </div>
         <fieldset class="feedback-settings" id="feedback-settings">
           <legend id="feedback-settings-title"></legend>
@@ -122,6 +147,23 @@
         <p id="history-notice" class="storage" role="status" hidden></p>
         <h2 class="section-heading editorial-divider" data-copy="knowledge"></h2>
         <ul id="knowledge" class="knowledge seal-grid"></ul>
+      </section>
+
+      <section id="profiles-view" hidden>
+        <div class="view-head">
+          <h1 data-copy="profiles"></h1>
+          <p id="profiles-lead" class="lead"></p>
+        </div>
+        <p id="profiles-notice" class="profile-notice" role="status" hidden></p>
+        <div class="profiles-toolbar">
+          <button id="profiles-add" class="primary" type="button"></button>
+          <button id="profiles-import" class="secondary" type="button"></button>
+          <input id="profiles-import-file" type="file" accept="application/json,.json" hidden />
+          <button id="profiles-rescue" class="secondary" type="button" hidden></button>
+        </div>
+        <p id="profiles-status" class="feedback" role="status" aria-live="polite"></p>
+        <ul id="profiles-list" class="profile-manage-list"></ul>
+        <p id="profiles-scope" class="storage"></p>
       </section>
 
       <section id="practice-view" hidden>
@@ -404,9 +446,95 @@
       <div id="promotion-options"></div>
       <button id="promotion-cancel" class="secondary"></button>
     </dialog>
+    <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
+      <div class="profile-dialog-head">
+        <h2 id="profile-dialog-title"></h2>
+        <button id="profile-dialog-close" class="secondary tool-btn" type="button"></button>
+      </div>
+      <p id="profile-dialog-note" class="storage"></p>
+      <p id="profile-dialog-notice" class="profile-dialog-notice" role="status" hidden></p>
+      <div
+        id="profile-switch-list"
+        class="profile-switch-list"
+        role="radiogroup"
+        aria-labelledby="profile-dialog-title"
+      ></div>
+      <div class="dialog-actions">
+        <button id="profile-dialog-add" class="secondary" type="button"></button>
+        <a id="profile-dialog-manage" class="secondary" href="#profiles"></a>
+        <button id="profile-dialog-rescue" class="secondary" type="button" hidden></button>
+        <button id="profile-dialog-cancel" class="secondary" type="button"></button>
+      </div>
+    </dialog>
+    <dialog id="profile-editor-dialog" class="profile-dialog" aria-labelledby="profile-editor-title">
+      <form id="profile-editor-form" novalidate>
+        <h2 id="profile-editor-title"></h2>
+        <p id="profile-editor-note" class="storage"></p>
+        <label for="profile-name-input" id="profile-name-label"></label>
+        <input
+          id="profile-name-input"
+          class="profile-name-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="48"
+        />
+        <p id="profile-name-hint" class="storage"></p>
+        <fieldset class="avatar-group">
+          <legend id="profile-avatar-label"></legend>
+          <div id="profile-avatar-options" class="avatar-options"></div>
+          <div class="avatar-custom-row">
+            <button id="profile-avatar-upload" class="secondary" type="button"></button>
+            <input
+              id="profile-avatar-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+              hidden
+            />
+          </div>
+          <p id="profile-avatar-hint" class="storage"></p>
+        </fieldset>
+        <p id="profile-editor-error" class="feedback" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="profile-editor-save" class="primary" type="submit"></button>
+          <button id="profile-editor-cancel" class="secondary" type="button"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="profile-import-dialog" class="profile-dialog" aria-labelledby="profile-import-title">
+      <h2 id="profile-import-title"></h2>
+      <p id="profile-import-intro" class="storage"></p>
+      <div id="profile-import-preview" class="import-preview"></div>
+      <label for="profile-import-name" id="profile-import-name-label"></label>
+      <input
+        id="profile-import-name"
+        class="profile-name-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="48"
+      />
+      <p id="profile-import-name-hint" class="storage"></p>
+      <p id="profile-import-error" class="feedback" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="profile-import-confirm" class="primary" type="button"></button>
+        <button id="profile-import-cancel" class="secondary" type="button"></button>
+      </div>
+    </dialog>
+    <dialog id="profile-delete-dialog" class="profile-dialog" aria-labelledby="profile-delete-title">
+      <h2 id="profile-delete-title"></h2>
+      <p id="profile-delete-summary"></p>
+      <p id="profile-delete-warning"></p>
+      <p id="profile-delete-error" class="feedback" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="profile-delete-export" class="secondary" type="button"></button>
+        <button id="profile-delete-cancel" class="secondary" type="button"></button>
+        <button id="profile-delete-confirm" class="primary danger" type="button"></button>
+      </div>
+    </dialog>
     <script type="importmap">
       { "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }
     </script>
-    <script type="module" src="src/app.js?v=editorial-v2"></script>
+    <script type="module" src="src/app.js?v=editorial-v4"></script>
   </body>
 </html>
