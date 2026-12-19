@@ -22,6 +22,6 @@
 ## 规则动画配音 `audio/rules/`
 
 - 38 段女童声讲义朗读（约八岁小女孩、讲故事语气），覆盖 `rules-animation.html` 全部 13 课的 `points`，文字与讲义原文逐字一致。
-- 生产管线见 `docs/design/2026-12-18-rules-animation-voice-design.md`：基准音（保存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`）作音色参考逐段生成，WAV 经 `afconvert` 转码。
+- 生产管线见 `docs/design/2026-12-18-rules-animation-voice-design.md`：基准音作音色参考逐段生成，WAV 经 `afconvert` 转码。基准音只在本机留存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`（该目录已被 `.gitignore` 忽略，不入库）。
 - 规格：`l课号-p段落号.m4a`，AAC 单声道 64 kbps，约 38–135 KB/段，合计约 2.6 MB。
 - `manifest.json` 记录每段的课号、段落号、时长与讲义文本哈希，由 `npm run voice:manifest` 重建；改讲义或重录后必须重建，测试会核对覆盖与哈希。

@@ -35,7 +35,7 @@
 
 - 约八岁的小女孩：声音清脆稚嫩、吐字清晰，像小姐姐给更小的孩子讲故事，语速偏慢、语调柔和有起伏、认真而不喊叫。
 - 标准普通话，安静室内、无混响、无背景音乐。
-- 试听记录（2026-12-18）：先试温暖成年女声，语速与语气获认可；改为女童声后确认采用。基准音为「兵」一课第 1、2 条讲义连读，保存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`。
+- 试听记录（2026-12-18）：先试温暖成年女声，语速与语气获认可；改为女童声后确认采用。基准音为「兵」一课第 1、2 条讲义连读，本机文件为 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`（2.3 MB，SHA-256 前缀 `86bd9f6ca31fc092`）；该目录已被 `.gitignore` 忽略，只有转码后的 m4a 入库，本机另存一份于 `~/Documents/chess-kids-voice-sources/`。
 
 ### 3.2 生产管线（renoise）
 
@@ -50,7 +50,7 @@
    > 参考 @音频1 的音色与语气，用同一位小女孩的声音、同样偏慢的语速和讲故事的柔和语调，安静室内、无背景音乐，自然地朗读：{讲义原文}
 
    各段调用相互独立，可小批量并行（本次按每批 4–6 段）；单段失败只重录该段。
-3. **参考 URL 的时效**：生成时的短链（本次基准音为 `https://aka.doubaocdn.com/s/44rUwzBljM`）可能过期。再生成时以库存 WAV 为准：把 `docs/design/2026-12-18-voice-sources/baseline-girl.wav` 重新上传取得可访问 URL，再作 `@音频1`。
+3. **参考 URL 的时效**：生成时的短链（本次基准音为 `https://aka.doubaocdn.com/s/44rUwzBljM`）可能过期。再生成时以本地留存 WAV 为准：把 `docs/design/2026-12-18-voice-sources/baseline-girl.wav` 重新上传取得可访问 URL，再作 `@音频1`。
 4. **转码**：WAV 本地转码为 m4a（AAC 单声道 64 kbps，macOS 自带 `afconvert`，不新增依赖）。实际命令（`--mix -c 1` 把立体声下混为单声道）：
 
    ```sh
@@ -58,7 +58,7 @@
    ```
 
    用 `afinfo` 读取时长写入清单（`npm run voice:manifest`）。
-5. **留存**：基准音 WAV 保留在 `docs/design/2026-12-18-voice-sources/` 作为再生成的音色参考与评审记录；其余 WAV 转码后即弃，不入库。
+5. **留存**：基准音 WAV 只在生成本机留存于 `docs/design/2026-12-18-voice-sources/`（该目录已被 `.gitignore` 忽略，不进版本库），作为再生成的音色参考；另在 `~/Documents/chess-kids-voice-sources/` 保有一份仓库外备份。其余 WAV 转码后即弃。若本地副本丢失，按 3.1 人设描述重新生成基准音并更新本节的时长与哈希。
 
 ### 3.3 文案变更与过期检测
 
@@ -76,7 +76,7 @@
 整体换声线：
 
 1. 改 3.2 第 1 步提示词中的人设描述，生成新基准音并试听确认（先产 2–3 段不同课验证一致性，建议含马一课「日」字/字母 L 与王车易位长句）。
-2. 新基准音 WAV 存入 `docs/design/2026-12-18-voice-sources/`（保留旧版作评审记录），更新 3.1 人设与试听记录。
+2. 新基准音 WAV 存入本机 `docs/design/2026-12-18-voice-sources/` 并同步更新仓库外备份（该目录不入库），更新 3.1 人设与试听记录。
 3. 以新基准音为 `@音频1` 重生成全部 38 段，转码覆盖，重建清单。
 4. `npm test`、`npm run verify:ui` 回归；更新本文档与 `assets/README.md` 的声线描述。
 
@@ -170,7 +170,7 @@ Node 测试（新增 `tests/animation-voice.test.js`，注入假 audio 工厂与
 
 验证与产物：
 
-- 38 段 m4a 合计 2.60 MB（单声道 AAC 64 kbps，38–135 KB/段）；基准音 WAV 存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`。
+- 38 段 m4a 合计 2.60 MB（单声道 AAC 64 kbps，38–135 KB/段）；基准音 WAV 只在本机留存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`，不入库。
 - `npm test` 202 项通过（新增 `tests/animation-voice.test.js` 14 项，含清单覆盖与哈希核对）；lint、format:check 通过。
 - `npm run verify:ui` 通过新增配音检查：手势解锁后发声、暂停同步暂停、切课停止旧音频、开关落盘与刷新恢复、关闭配音与音频 404 时动画照常推进、手机视口无溢出；截图 `ui-shots/rules-animation-1024.png`、`rules-animation-phone.png` 已人工检查。
 - 待办：儿童试听（读音、术语理解）；「日」字、字母 L、f7 的读音抽查可在试听时一并确认。

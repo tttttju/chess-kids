@@ -6,6 +6,11 @@ ui-shots/
 # The tracked, paraphrased summary lives in docs/reference/fide-laws-summary.md.
 docs/reference/fide-laws-of-chess-2023.md
 
+# Voice production source: only the transcoded m4a clips under assets/audio/rules
+# are published. The 2 MB baseline reference WAV stays on the generating machine
+# (and in the owner's off-repo backup) so the binary never enters git history.
+docs/design/2026-12-18-voice-sources/
+
 # OS and editor noise
 .DS_Store
 Thumbs.db
