@@ -1,0 +1,438 @@
+/* Daylight editorial base: tokens, fonts, masthead, buttons, shared pieces. */
+:root {
+  --paper: #f5efe3;
+  --vellum: #fbf8f0;
+  --parchment: #ece3d0;
+  --ink: #16241f;
+  --ink-muted: #4e5e56;
+  --ink-faint: #7a857c;
+  --emerald: #173b32;
+  --emerald-deep: #0f2922;
+  --brass: #a97e34;
+  --brass-hi: #d7b267;
+  --walnut: #3b281b;
+  --sq-light: #efe5ce;
+  --sq-dark: #6c8b74;
+  --cinnabar: #9f353a;
+  --rule: #d4c9b4;
+  --f-display:
+    'ZCOOL XiaoWei', 'Noto Serif SC', 'Source Han Serif CN', 'Songti SC', 'STZhongsong', 'Noto Serif CJK SC', 'STSong',
+    serif;
+  --f-serif: 'Noto Serif SC', 'Source Han Serif CN', 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
+  --f-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --f-latin: 'Cinzel', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+  font-family: var(--f-body);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Display-title font subset (ZCOOL XiaoWei, SIL OFL 1.1 — see
+   assets/fonts/OFL.txt). Covers exactly the headline charset recorded in
+   title-subset-chars.txt; rebuild with `npm run fonts`. Declared after the
+   Google Fonts link so this local face wins for covered characters and the
+   webfont still serves everything else when the network allows. */
+@font-face {
+  font-family: 'ZCOOL XiaoWei';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../assets/fonts/zcool-xiaowei-title.woff2') format('woff2');
+  unicode-range: U+002F, U+0030-0039, U+00B7, U+2160-2165, U+4E00-9FFF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 1.5rem;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(85% 60% at 15% 0%, rgba(255, 253, 245, 0.72), transparent 65%),
+    radial-gradient(65% 55% at 92% 10%, rgba(169, 126, 52, 0.08), transparent 65%), var(--paper);
+  color: var(--ink);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background-image: var(--grain);
+  opacity: 0.055;
+  mix-blend-mode: multiply;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Masthead */
+.masthead {
+  position: relative;
+  z-index: 10;
+  background: rgba(251, 248, 240, 0.96);
+  border-bottom: 1px solid var(--rule);
+  box-shadow:
+    0 3px 0 -1px var(--paper),
+    0 4px 0 -1px rgba(169, 126, 52, 0.28);
+}
+
+.mast-inner,
+main,
+.site-footer {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.6vw, 3rem);
+}
+
+.mast-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+}
+
+.brand,
+.main-nav a,
+.actions a,
+.track,
+.lesson-link {
+  text-decoration: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+}
+
+.brand-seal {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--emerald);
+  border: 1px solid var(--brass);
+  box-shadow: inset 0 0 0 2px rgba(215, 178, 103, 0.22);
+  padding: 4px;
+}
+
+.brand-title {
+  font-family: var(--f-display);
+  font-size: 1.42rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.main-nav {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(0.45rem, 1.8vw, 1.7rem);
+}
+
+.main-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-muted);
+  font-size: 0.94rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.main-nav a:hover {
+  color: var(--emerald);
+}
+
+.main-nav a[aria-current] {
+  color: var(--emerald);
+  font-weight: 700;
+  border-bottom-color: var(--brass);
+}
+
+.main-nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  background: var(--brass);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+main {
+  position: relative;
+  z-index: 2;
+  padding-block: clamp(1rem, 2.2vw, 1.75rem) 3rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-block-start: 0;
+}
+
+h1 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.95rem, 3.6vw, 2.75rem);
+  letter-spacing: 0.04em;
+  line-height: 1.18;
+  margin-bottom: 0.45rem;
+}
+
+h2 {
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.32rem;
+}
+
+.lead,
+.caption,
+.storage {
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.view-head {
+  margin-bottom: 1.25rem;
+}
+
+.view-head .lead {
+  max-width: 44rem;
+  margin-bottom: 0;
+}
+
+/* Editorial container levels: L1 light vellum leaf (default) keeps a single
+   hairline and no inner double rule; L2 bound-plate framing (.hero,
+   .online-waiting-folio, #promotion-dialog) is the only double-ruled surface
+   allowed per page; the growth preference strip stays L0 plain paper. */
+.folio-card,
+.folio-panel,
+.hero,
+.growth-panel,
+.feedback-settings,
+.journey-strip {
+  background: var(--vellum);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+
+.feedback-settings {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.hero,
+.online-waiting-folio {
+  box-shadow:
+    inset 0 0 0 4px var(--vellum),
+    inset 0 0 0 5px rgba(169, 126, 52, 0.22),
+    0 12px 28px -18px rgba(22, 36, 31, 0.28);
+}
+
+/* Editorial section divider */
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 2rem 0 1rem;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 1.48rem;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.editorial-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--brass), rgba(212, 201, 180, 0.25));
+}
+
+/* Buttons */
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  border-radius: 4px;
+  font-family: var(--f-body);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 120ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+/* Primary: gilt-edged bookmark key — a quiet vertical sheen instead of a
+   hard gamepad bottom edge. */
+.primary {
+  padding: 0.65rem 1.35rem;
+  background: linear-gradient(180deg, #1c453b 0%, #14332b 100%);
+  color: #fbf3df;
+  border: 1px solid rgba(203, 166, 98, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 222, 156, 0.22),
+    0 3px 10px -4px rgba(15, 36, 30, 0.34);
+}
+
+.primary:hover {
+  background: #215044;
+  border-color: var(--brass-hi);
+}
+
+.primary:active {
+  transform: translateY(0.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 222, 156, 0.14),
+    0 2px 7px -4px rgba(15, 36, 30, 0.3);
+}
+
+.secondary {
+  padding: 0.6rem 1.05rem;
+  background: rgba(251, 248, 240, 0.85);
+  color: var(--emerald);
+  border: 1px solid rgba(114, 102, 82, 0.38);
+  box-shadow: none;
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--brass);
+  background: #fffdf7;
+}
+
+.secondary:active:not(:disabled) {
+  transform: translateY(0.5px);
+  background: rgba(243, 236, 222, 0.9);
+}
+
+.secondary:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+
+.tool-btn {
+  padding: 0.5rem 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-color: var(--rule);
+  background: rgba(236, 227, 208, 0.32);
+  box-shadow: none;
+}
+
+.tool-btn:hover:not(:disabled) {
+  color: var(--emerald);
+  border-color: var(--brass);
+  background: rgba(236, 227, 208, 0.45);
+}
+
+.ui-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+/* Shared SVG pieces */
+.piece-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.piece-svg-w {
+  fill: url(#g-day-ivory);
+  stroke: #5e4a2c;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  --eye: #826942;
+  /* Two-layer grounding shadow: a tight contact edge plus a soft ambient drop */
+  filter: drop-shadow(0 1px 0.75px rgba(34, 24, 12, 0.34)) drop-shadow(0 2.8px 2.4px rgba(18, 28, 23, 0.22));
+}
+
+.piece-svg-b {
+  fill: url(#g-day-onyx);
+  stroke: #2b261c;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  --eye: #d8b772;
+  filter: drop-shadow(0 1px 0.8px rgba(8, 14, 12, 0.42)) drop-shadow(0 3px 2.6px rgba(8, 14, 12, 0.24));
+}
+
+.piece-svg-brass {
+  fill: url(#g-day-brass);
+  stroke: #6a4c1b;
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+  --eye: #4a3410;
+}
+
+.piece-svg-emerald {
+  fill: var(--emerald);
+  stroke: #0e261f;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  --eye: var(--brass-hi);
+}

@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | 0 | 本机学习记录、家长周报、儿童试玩 | **设计已起草，待确认后实现**；截图修正已随角色+地图完成 | [`2026-12-17-learning-log-daily-tasks-design.md`](design/2026-12-17-learning-log-daily-tasks-design.md)（含试玩脚本） |
 | 1a | 接入 Stockfish（中等/最高难度与复盘） | **已实现**（2026-12-17）；参数起点待儿童试玩和平板实测确认 | [`2026-12-10-stockfish-engine-design.md`](design/2026-12-10-stockfish-engine-design.md) |
-| 1b | `src/app.js` 按页面拆分 | 待设计（模块划分、路由与共享状态归属） | 总提案 4.2 节；实现前需短设计 |
+| 1b | `src/app.js` 按页面拆分（`src/ui/*`）与样式模块化 | **已实现**（2026-12-19：`app.js` 277 行组合根 + 8 个 `src/ui/*` 视图模块；样式表按级联顺序拆为 6 个 `src/styles/*.css`） | [`2026-12-19-maturity-roadmap-design.md`](design/2026-12-19-maturity-roadmap-design.md) 第 5 节 |
 | 2 | 兴趣第一批：角色、即时反馈、闯关地图、本局亮点 | **4 项已实现**（2026-12-17）；儿童试玩验收未做 | [`2026-12-17-companion-map-design.md`](design/2026-12-17-companion-map-design.md) |
 | 2 | 兴趣第一批：每日小任务 | **设计已起草**，并入阶段 0 方案一起实现 | [`2026-12-17-learning-log-daily-tasks-design.md`](design/2026-12-17-learning-log-daily-tasks-design.md) 第 5 节 |
 | 3 | 战术/开局/残局/记谱课程 + 题库生成器 | 待设计。新目标类型（尤其 `endgame-win` 多步搜索、`principle` 多解判定）需先做求解器可行性验证 | 总提案 4.2 节 |
@@ -26,6 +26,8 @@
 | 附加 | 规则动画页配音（独立页面，38 段讲义朗读） | **第一期已实现**（2026-12-18）；儿童试听未做 | [`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md) |
 | 附加 | 主站美学重塑（方向 B：古典博物棋书 / 与规则动画昼夜双生） | **已实现**（2026-12-18）；离线字体回退待断网实测 | [`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md) |
 | 附加 | 主站质感精修（古典博物棋书二期：去塑料感、去盒子化、棋盘材质与排版精修） | **批次 A–E 已实现**（2026-12-19）；真机性能对比与儿童试玩未做 | [`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md) |
+| 附加 | 阶段评估与演进方案（Batch 0 止血、真机校准、1b 拆分、留存与进阶内容/手感收尾） | **Batch 0 与 Batch 2 已实现**（2026-12-19）；Batch 1 真机校准与 Batch 3 留存/进阶内容待真机反馈后实施 | [`2026-12-19-maturity-roadmap-design.md`](design/2026-12-19-maturity-roadmap-design.md) |
+
 
 跨阶段待办（不随阶段推进自动消失）：儿童试玩、真实平板触屏验证、两台真实设备联机验证、转发服务 HTTPS 部署。
 
@@ -59,7 +61,8 @@
 ## 待办与未验证
 
 - [x] 提交工作区改动（2026-12-06 间隔复测、2026-12-17 角色与地图及 Stockfish 接入、2026-12-19 二期质感精修批次 A–E）
-- [ ] 确认并修复「吃子保护」X 射线误判（被吃棋子挡住身后车的保护射线时，等价交换会被夸为吃到无保护棋子；`reviewFacts` 与 `gameHighlights` 同口径）
+- [x] 修复「吃子保护」X 射线误判：`src/review.js` 的 `isCapturedPieceDefended` 改在走子重放之后用合法反吃着法判定，`reviewFacts` 与 `gameHighlights` 同口径；新增 X 射线 / 牵制 / 过路兵 / 普通无保护 4 类单测（2026-12-19）
+- [x] 修复 `scripts/verify-ui.mjs` 的 `Control+A` 全选失效：改为 `replaceInputText` 辅助（DOM `select()` + 退格 + 输入），macOS 与 Linux 均平台无关（2026-12-19）
 - [x] 本机小棋手档案（用户管理第一阶段）：本机默认档/切换/编辑/删除/占用门禁/单档 JSON 备份与恢复、旧存档接管与失败降级（2026-12-19）
 - [ ] 家庭试玩：两名孩子自助切换并续局、家长独立备份恢复（本机档案方案 §7；依赖真实家庭参与者）
 - [ ] 确认阶段 0 + 每日小任务设计后实现（学习记录、家长周报、任务卡）
@@ -81,6 +84,8 @@
 
 2026-12-19 主站质感精修（二期批次 A–E）更新：216 项 Node 测试通过（新增字体子集覆盖/体积/许可 3 项）；`npm run lint`、`npm run format:check`、`npm run verify:ui` 全部通过。`npm run verify:ui` 新增：常规控件 44×44 点击区审计（棋格按窄屏例外单列）、320px 视口四角点选与走棋（棋格实测 32px 并记录）、站点标题末行单字检查（1024/390）、字体加载记录与屏蔽 Google Fonts 的回退截图。批次 E 新增 `npm run fonts` 子集重建命令（README 已更新）。§8.3 性能对比：headless Chrome 同一拖拽三轮，一期与二期帧耗时 p95 均 ≈16.7 ms、长任务 0，未出现稳定变慢；真机低性能设备对比待做。一期基线截图存于 `ui-shots/phase1-baseline/`，各批次对比图存于 `ui-shots/phase2-batch*/`。
 
+2026-12-19 演进方案 Batch 0 + Batch 2 更新：263 项 Node 测试通过（含吃子保护判定新单测 4 项）；`npm run verify:ui` 在 macOS（`/Applications/Google Chrome.app`）全量通过——`Control+A` 超时修复后档案编辑/导入/长昵称用例零超时。`src/app.js` 拆为 277 行组合根 + `src/ui/`（dom / lesson-nav / board-view / overview-view / lesson-view / practice-view / online-view / profile-view），行为零变更；`src/style.css` 按原级联顺序拆为 `src/styles/` 六个样式表（base / home / board / views / responsive / profiles，responsive 保持在 profiles 之前以确保覆盖关系），字体子集 URL 相应调整。Batch 1（真机校准）与 Batch 3（留存闭环、进阶关卡、落子动效等）待真机反馈后实施。
+
 2026-12-19 本机小棋手档案（用户管理第一阶段）更新：260 项 Node 测试通过（新增 `tests/profiles.test.js`、`tests/profile-backup.test.js` 与 `tests/practice.test.js` 切换挂起/保存重试等共 44 项）；`npm run lint`、`npm run format:check`、`npm run verify:ui` 全部通过。`npm run verify:ui` 新增：默认档接管与 1024 顶栏高度、切换弹窗单选组/方向键/Enter/Esc 焦点返回、添加棋手与档间隔离、自定义头像导入（拒绝 SVG 与损坏备份图片、验证旧回调不会覆盖其他棋手、导出提示包含头像、压缩为本机 data URL、顶栏/管理页/导入预览/备份保留）、陪练中切换续局、管理页编辑/导出/导入预览同名改名/删除确认默认焦点/删除默认档刷新不复活、双标签页占用选择器、联机未退出拒绝切换、长昵称 320–1280 布局与 44px 控件、存储拒绝时临时练习提示。`npm run fonts` 子集重建为 178 字符、36.8 KB。真实家庭试玩与家长独立备份恢复待验证。
 
 2026-12-18 规则动画配音更新：202 项 Node 测试通过（新增配音同步与清单覆盖 14 项）；`npm run verify:ui` 新增配音手势解锁、暂停/切课同步、开关落盘恢复、关闭配音与音频不可用时动画照常推进检查。
@@ -93,11 +98,11 @@
 
 ## 当前验证基线
 
-以下结果来自 2026-12-19 本机小棋手档案（用户管理第一阶段）后的工作区，修改后应重新运行：
+以下结果来自 2026-12-19 阶段 1b 拆分（`src/ui/*` 与样式表模块化）后的工作区，修改后应重新运行：
 
-- `npm test`：260 项全部通过（含标题字体子集覆盖/体积/许可 3 项、档案与备份 41 项、切换挂起与保存重试 3 项）
+- `npm test`：263 项全部通过（含吃子保护 X 射线 / 牵制 / 过路兵新单测 4 项）
 - `npm run lint`、`npm run format:check`：通过
-- `npm run calibrate`：52 项，0 项未通过（2026-12-17 结果；本次改动不涉及引擎，未重跑）
+- `npm run calibrate`：52 项，0 项未通过（2026-12-17 结果；本次改动不涉及引擎参数，未重跑）
 - `npm run verify:ui`：通过桌面/平板/手机布局、全站 SVG 棋子零 Unicode 棋符检查、1024×768 关卡舞台一屏无顶栏遮挡检查、闯关地图（6 地区 34 站点、列表切换、键盘进入）、角色台词、反馈开关落盘与恢复、鼠标与触屏拖拽、键盘、朗读、历史回顾、刷新恢复、首页和课程页不加载 Stockfish、中等难度由 Stockfish 走子、Stockfish 复盘建议、引擎文件不可用时对局继续且复盘只保留规则事实、本局亮点、电脑建议成功/失败降级、双浏览器联机对局、三次重复申请和棋、规则动画配音（未解锁提示、手势解锁后 1 秒内补读当前段、暂停/切课同步、开关落盘恢复、关闭配音与音频 404 时动画照常推进、手机视口无溢出）、44×44 点击区审计、320px 四角走棋、站点末行单字检查与字体加载记录，以及本机棋手档案（默认档接管、切换弹窗键盘与焦点、添加棋手与档间隔离、自定义头像导入与 SVG 拒绝、陪练中切换续局、管理页编辑/导出/导入预览改名/删除确认/删除默认档刷新不复活、双标签页占用选择器、联机未退出拒绝切换、长昵称 320–1280 布局、存储拒绝时临时练习提示）；首个引擎回合等待约 343 ms
 - `ui-shots/`：本地生成的布局截图，不纳入版本库
 
@@ -129,6 +134,8 @@
 - 规则动画配音方案：[`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md)
 - 主站美学重塑方案：[`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md)
 - 主站质感精修方案（二期）：[`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md)
+- 本机小棋手档案方案（用户管理第一阶段）：[`2026-12-19-local-profiles-design.md`](design/2026-12-19-local-profiles-design.md)
+- 阶段评估与演进方案：[`2026-12-19-maturity-roadmap-design.md`](design/2026-12-19-maturity-roadmap-design.md)
 - 联机协议与部署：[`docs/online-match.md`](online-match.md)
 - 难度标定报告：[`docs/engine-calibration.md`](engine-calibration.md)
 - FIDE 规则要点摘要：[`docs/reference/fide-laws-summary.md`](reference/fide-laws-summary.md)

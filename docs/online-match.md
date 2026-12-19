@@ -9,7 +9,7 @@
 | `server/relay.js` | WebSocket 转发服务：房间、角色、步数检查、消息转发、断线清理 |
 | `src/online.js` | 浏览器 WebSocket 封装：JSON、协议版本、发送、关闭和错误回调 |
 | `src/match.js` | 单端联机对局状态：走子记录、同步、重开、认输、和棋和终局 |
-| `src/app.js`、`index.html`、`src/style.css` | 联机页面、房间码、棋盘复用和断线提示 |
+| `src/ui/online-view.js`、`src/app.js`、`index.html`、`src/styles/views.css` | 联机页面、房间码、棋盘复用和断线提示 |
 | `src/text.js` | 全部联机文案 |
 | `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js` | 协议、状态和连接测试 |
 | `scripts/verify-ui.mjs` | 两个隔离浏览器上下文的端到端验收 |

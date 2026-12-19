@@ -30,6 +30,7 @@
 - [`docs/design/2026-12-18-rules-animation-voice-design.md`](docs/design/2026-12-18-rules-animation-voice-design.md)：规则动画配音方案（女童声朗读、读完再走的同步、开关与静默降级，已实现）。
 - [`docs/design/2026-12-18-editorial-aesthetic-design.md`](docs/design/2026-12-18-editorial-aesthetic-design.md)：主站美学重塑方案（古典博物棋书一期、昼夜双生系统与共享 SVG 棋子，已实现）。
 - [`docs/design/2026-12-19-ui-craft-refinement-design.md`](docs/design/2026-12-19-ui-craft-refinement-design.md)：主站质感精修方案（古典博物棋书二期：去塑料感、去盒子化、棋盘棋子材质与微排版精修，已实现）。
+- [`docs/design/2026-12-19-maturity-roadmap-design.md`](docs/design/2026-12-19-maturity-roadmap-design.md)：项目阶段评估与演进设计方案（Batch 0 缺陷止血与阶段 1b 界面层拆分已实现；真机试玩校准、留存闭环与首批进阶战术/手感打磨待真机反馈后实施）。
 - [`docs/online-match.md`](docs/online-match.md)：联机协议、运行方式和部署约束。
 - [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度、Stockfish 走法与复盘分析的固定局面标定结果，由 `npm run calibrate` 生成。
 - [`docs/reference/fide-laws-summary.md`](docs/reference/fide-laws-summary.md)：FIDE 规则要点摘要（含官方原文链接），用于核对规则准确性与覆盖范围。
@@ -99,7 +100,7 @@ GitHub Pages 只发布静态页面；本机棋手档案与联机状态都不保�
 
 ## 模块
 
-- `index.html`、`src/app.js`、`src/navigation.js`、`src/style.css`：页面结构与交互（点击、拖拽、键盘、黑方翻转视角）、朗读、历史展示、页面导航，以及本机棋手弹窗 / 管理页和自定义头像的本地裁剪压缩；不含棋规或目标判定。
+- `index.html`、`src/app.js`、`src/navigation.js`、`src/ui/*`、`src/styles/*.css`：`app.js` 是组合根，持有学习 / 陪练 / 反馈 / 引擎 / 档案会话等业务状态并负责哈希路由；`src/ui/` 按页面拆分的视图模块负责渲染与事件绑定（共享 DOM 辅助 `dom.js`、共享棋盘与拖拽 `board-view.js`、首页与目录 `overview-view.js`、学习 `lesson-view.js`、陪练 `practice-view.js`、联机 `online-view.js`、档案 `profile-view.js`，含本机棋手弹窗 / 管理页和自定义头像的本地裁剪压缩）；`src/styles/` 按级联顺序拆分样式表（base / home / board / views / responsive / profiles）；均不含棋规或目标判定。
 - `src/pieces-svg.js`：共享 Staunton SVG 棋子符号与界面图标（棋盘、地图、头像共用）；纯 DOM 构建，不含棋规与游戏状态。
 - `src/text.js`：除课程与规则动画讲义外的所有界面文案与提示。
 - `src/courses.js`：34 个关卡内容、棋子文案、知识点和练习 / 挑战设置。

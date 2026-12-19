@@ -59,6 +59,14 @@ const failures = [];
 const check = (condition, message) => {
   if (!condition) failures.push(message);
 };
+// Select-all via keyboard shortcuts (Control+A / Meta+A) is platform specific and
+// unreliable on macOS Chrome; select the text through the DOM instead.
+const replaceInputText = async (pageP, selector, value) => {
+  await pageP.click(selector);
+  await pageP.evaluate((target) => document.querySelector(target).select(), selector);
+  await pageP.keyboard.press('Backspace');
+  await pageP.keyboard.type(value);
+};
 const REVIEW_MOVES = [
   { from: 'e2', to: 'e4' },
   { from: 'e7', to: 'e5' },
@@ -1381,11 +1389,7 @@ try {
   // Edit only nickname and avatar.
   await clickProfileAction('小林', '编辑');
   await pageP.waitForFunction(() => document.querySelector('#profile-editor-dialog')?.open);
-  await pageP.click('#profile-name-input');
-  await pageP.keyboard.down('Control');
-  await pageP.keyboard.press('A');
-  await pageP.keyboard.up('Control');
-  await pageP.keyboard.type('小雨');
+  await replaceInputText(pageP, '#profile-name-input', '小雨');
   await pageP.click('#profile-avatar-options input[value="queen"]');
   await pageP.click('#profile-editor-save');
   await pageP.waitForFunction(() =>
@@ -1604,11 +1608,7 @@ try {
     importStart.small.every((button) => button.height >= 44 && button.width >= 44),
     '导入弹窗控件小于 44px',
   );
-  await pageP.click('#profile-import-name');
-  await pageP.keyboard.down('Control');
-  await pageP.keyboard.press('A');
-  await pageP.keyboard.up('Control');
-  await pageP.keyboard.type('小雨副本');
+  await replaceInputText(pageP, '#profile-import-name', '小雨副本');
   await pageP.waitForFunction(() => !document.querySelector('#profile-import-confirm')?.disabled);
   await pageP.click('#profile-import-confirm');
   await pageP.waitForFunction(() => !document.querySelector('#profile-import-dialog')?.open, { timeout: 8000 });
@@ -1788,11 +1788,7 @@ try {
   const longName = '一二三四五六七八九十甲乙';
   await clickProfileAction('小雨', '编辑');
   await pageP.waitForFunction(() => document.querySelector('#profile-editor-dialog')?.open);
-  await pageP.click('#profile-name-input');
-  await pageP.keyboard.down('Control');
-  await pageP.keyboard.press('A');
-  await pageP.keyboard.up('Control');
-  await pageP.keyboard.type(longName);
+  await replaceInputText(pageP, '#profile-name-input', longName);
   await pageP.click('#profile-editor-save');
   await pageP.waitForFunction(
     (expected) => [...document.querySelectorAll('#profiles-list strong')].some((node) => node.textContent === expected),

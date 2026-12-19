@@ -36,6 +36,15 @@ export function findMate(chess) {
   return null;
 }
 
+// Was the piece captured on `move.to` actually defended? Called after the capture
+// has been replayed, so protection rays blocked by the capturing piece itself
+// (X-ray) and replies made illegal by a discovered check are both judged from the
+// real resulting position. En passant never answers on the destination square.
+function isCapturedPieceDefended(replay, move) {
+  if (!move.captured || move.flags.includes('e')) return true;
+  return replay.game.moves({ verbose: true }).some((reply) => reply.to === move.to);
+}
+
 // Up to two rule-checkable facts for the end-of-game review, with the position
 // before the move and the move itself. No engine evaluation is involved.
 export function reviewFacts(game, playerColor) {
@@ -48,8 +57,8 @@ export function reviewFacts(game, playerColor) {
     const fen = replay.fen;
     const wasCheck = replay.inCheck;
     const missed = playerMoving ? findMate(replay.game) : null;
-    const victimDefended = !move.captured || move.flags.includes('e') || replay.game.isAttacked(move.to, victimColor);
     replay.move(move.from, move.to, move.promotion);
+    const victimDefended = isCapturedPieceDefended(replay, move);
     if (playerMoving) {
       if (missed && !replay.game.isCheckmate()) {
         facts.push({ kind: 'missed-mate', fen, from: missed.from, to: missed.to, victim: victimColor });
@@ -92,10 +101,9 @@ export function gameHighlights(game, playerColor) {
   const replay = new RulesGame(game.initialFen);
   for (const move of game.game.history({ verbose: true })) {
     const mover = replay.turn;
-    const victimColor = mover === 'w' ? 'b' : 'w';
     const wasCheck = replay.inCheck;
-    const victimDefended = !move.captured || move.flags.includes('e') || replay.game.isAttacked(move.to, victimColor);
     replay.move(move.from, move.to, move.promotion);
+    const victimDefended = isCapturedPieceDefended(replay, move);
     if (mover !== playerColor) continue;
     if (wasCheck && !replay.inCheck) add('responded-check');
     if (move.captured && !victimDefended) add('won-piece');

@@ -1,0 +1,170 @@
+/* Responsive breakpoints — kept last-but-one so overrides stay cascaded. */
+/* Responsive breakpoints */
+@media (max-width: 960px) {
+  .choice-list,
+  .seal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .stage-layout {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .stage-layout .board-wrap {
+    width: min(100%, 520px);
+    margin-inline: auto;
+  }
+
+  .tracks {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-stage {
+    border-left: 0;
+    border-top: 1px solid rgba(169, 126, 52, 0.35);
+    min-height: 250px;
+  }
+
+  .demo-frame {
+    width: 185px;
+  }
+}
+
+@media (max-width: 740px) {
+  .mast-inner {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: 0.45rem 0;
+    gap: 0.25rem;
+  }
+
+  .brand {
+    justify-content: center;
+  }
+
+  .main-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .main-nav a {
+    font-size: 0.86rem;
+    padding: 0.25rem;
+  }
+
+  .journey-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 0.4rem;
+  }
+
+  .journey-rail::before {
+    display: none;
+  }
+
+  .lesson-list,
+  .choice-row,
+  .choice-list,
+  .online-split,
+  .seal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .online-split .online-card + .online-card {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.15rem;
+  }
+
+  .practice-setup {
+    padding: 1.25rem;
+  }
+
+  .practice-review li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .practice-history li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .practice-history small {
+    text-align: left;
+  }
+
+  .online-join-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-stage {
+    padding: 1.4rem 1.8rem 2.2rem 1rem;
+  }
+
+  .demo-frame {
+    width: 170px;
+    margin-right: 16px;
+  }
+
+  .hero-cameo {
+    width: 58px;
+    height: 58px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .board-frame {
+    padding: 12px 12px 17px 17px;
+  }
+
+  .board-coords-ranks {
+    top: 12px;
+    bottom: 17px;
+    width: 17px;
+    font-size: 9px;
+  }
+
+  .board-coords-files {
+    left: 17px;
+    right: 12px;
+    height: 17px;
+    font-size: 9px;
+  }
+
+  .companion-face {
+    width: 60px;
+    height: 60px;
+  }
+
+  #promotion-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  transition: none !important;
+  animation: none !important;
+}
