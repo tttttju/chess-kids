@@ -169,6 +169,7 @@
   font-family: var(--f-latin);
   color: var(--brass-hi);
   letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Soft warm-ivory glow pad under the cameo, edges feathered — no hard ring */
@@ -255,9 +256,9 @@
 }
 
 .track-volume {
-  font-family: var(--f-latin);
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
+  font-family: var(--f-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
   color: var(--brass);
   font-weight: 600;
 }
@@ -266,14 +267,15 @@
   margin-inline-start: auto;
   color: var(--ink-muted);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .track h3 {
   margin: 0 0 0.4rem;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: 1.32rem;
-  letter-spacing: 0.04em;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.24rem;
+  letter-spacing: 0.02em;
 }
 
 .track p {
@@ -338,18 +340,22 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-family: var(--f-display);
-  font-size: 1.15rem;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.12rem;
+  letter-spacing: 0.02em;
   color: var(--emerald);
   text-decoration: underline;
   text-decoration-color: rgba(169, 126, 52, 0.55);
-  text-underline-offset: 0.28rem;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
 }
 
 .journey-head p {
   margin: 0;
   color: var(--ink-muted);
   font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .journey-rail {
@@ -532,11 +538,11 @@
 }
 
 .map-volume {
-  font-family: var(--f-latin);
-  font-size: 0.78rem;
-  letter-spacing: 0.16em;
+  font-family: var(--f-serif);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   color: var(--brass-hi);
-  text-transform: uppercase;
 }
 
 .map-region-head h2 {
@@ -551,6 +557,7 @@
 .map-region-count {
   font-family: var(--f-latin);
   font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
   color: #efe3c8;
   padding: 0.18rem 0.6rem;
   border: 1px solid rgba(215, 178, 103, 0.45);
@@ -661,9 +668,9 @@
 }
 
 .station-state {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--ink-muted);
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .station-practicing .station-mark {
@@ -790,10 +797,10 @@
 
 .daily-tasks-head h2 {
   margin: 0;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: 1.3rem;
-  letter-spacing: 0.05em;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.24rem;
+  letter-spacing: 0.03em;
   color: var(--ink);
 }
 
@@ -867,7 +874,8 @@
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: rgba(169, 126, 52, 0.55);
-  text-underline-offset: 0.24em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
 }
 
 .daily-task-copy {

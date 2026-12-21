@@ -209,9 +209,10 @@
 
 .practice-setup h2 {
   margin: 0.65rem 0 0.45rem;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: 1.65rem;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.45rem;
+  letter-spacing: 0.02em;
 }
 
 .setup-group {
@@ -479,9 +480,10 @@
 
 .online-card h3 {
   margin: 0;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: 1.22rem;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.18rem;
+  letter-spacing: 0.02em;
 }
 
 .online-input {
@@ -802,8 +804,9 @@
 
 #promotion-dialog h2 {
   margin-bottom: 1rem;
-  font-family: var(--f-display);
-  font-weight: 400;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.32rem;
 }
 
 #promotion-options {
@@ -848,9 +851,10 @@
   padding: 0.75rem 1.15rem;
   cursor: pointer;
   list-style: none;
-  font-family: var(--f-display);
-  font-size: 1.18rem;
-  letter-spacing: 0.04em;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.12rem;
+  letter-spacing: 0.02em;
   color: var(--emerald);
 }
 
@@ -945,8 +949,9 @@
 }
 
 .report-day-date {
-  font-family: var(--f-latin);
-  font-size: 0.68rem;
+  font-family: var(--f-body);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -975,6 +980,7 @@
   margin: 0.2rem 0 0;
   font-family: var(--f-serif);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   line-height: 1.45;
   overflow-wrap: anywhere;

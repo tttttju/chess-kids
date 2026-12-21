@@ -9,12 +9,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { text } from '../src/text.js';
 import { lessons } from '../src/courses.js';
+import { CH } from '../src/rules-animation-courses.js';
 
-// Every string rendered with --f-display (see style.css selectors):
+// Every string rendered with --f-display (see CSS selectors):
 // .brand-title, h1 (view titles + lesson titles), .section-heading,
-// .track h3, .map-region-head h2, .journey-head a, .practice-setup h2,
-// .online-card h3 and #promotion-dialog h2. Serif/latin headlines are not
-// covered by this subset and keep the webfont/system fallback stack.
+// .map-region-head h2, and rules-animation.html (.mast .cn, h1, #stamp b).
+// Mid/small card and dialog headings use --f-serif (Noto Serif SC) for stronger
+// visual weight, so they are intentionally excluded from this subset.
 export function collectDisplayStrings() {
   return [
     text.pages.brand,
@@ -29,20 +30,16 @@ export function collectDisplayStrings() {
     text.pages.legal,
     text.pages.explore,
     text.pages.knowledge,
-    text.pages.rulesTheaterTag,
-    text.promotionTitle,
-    text.profiles.dialogTitle,
-    text.profiles.addTitle,
-    text.profiles.editTitle,
-    text.profiles.importTitle,
     text.profiles.gateTitle,
-    text.practice.setupHeading,
     text.practice.history.title,
-    text.online.setupHeading,
-    text.online.createHeading,
-    text.online.joinHeading,
     ...Object.values(text.map.regions),
     ...lessons.map((course) => course.title),
+    // rules-animation.html masthead, 13 chapter titles and end-of-demo stamps
+    '规则动画课',
+    ...CH.map((chapter) => chapter.title),
+    '将死',
+    '逼和',
+    '和棋',
     // Roman numerals and basic separators used inside display-size lines
     'ⅠⅡⅢⅣⅤⅥ0123456789/·',
   ];

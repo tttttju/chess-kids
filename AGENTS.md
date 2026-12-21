@@ -63,6 +63,6 @@ Prioritize special moves, king safety, history-dependent draws, save restoration
 
 ## Commit & Pull Request Guidelines
 
-Git history is unavailable in this workspace, so no existing commit convention can be verified. Use concise, imperative subjects, such as `docs: clarify lesson acceptance criteria`.
+All subsequent commits must use the author `tttttju <tttttju@users.noreply.github.com>` (configure local `user.name` and `user.email`, or pass `--author="tttttju <tttttju@users.noreply.github.com>"`). Use concise, imperative subjects, such as `docs: clarify lesson acceptance criteria`.
 
 Keep changes focused. PR descriptions should explain the purpose, reference relevant design sections or issues, and report validation performed. Include screenshots for UI changes and identify unverified acceptance criteria.

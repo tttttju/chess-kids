@@ -7,7 +7,16 @@
 <title>规则动画 · 小小棋手</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+XiaoWei&display=swap">
+<link rel="preload" href="assets/fonts/zcool-xiaowei-title.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{
+  font-family:"ZCOOL XiaoWei";
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url("assets/fonts/zcool-xiaowei-title.woff2") format("woff2");
+  unicode-range:U+002F,U+0030-0039,U+00B7,U+2160-2165,U+4E00-9FFF,U+FF0C,U+FF1F;
+}
 /* 布局：棋盘如祭坛居左，右侧是一页讲义，底部一条十三课的星轨。单一夜色世界，不随主题切换。 */
 :root{
   color-scheme:dark;
@@ -15,9 +24,9 @@
   --stone:#cdbf9b; --stone-lo:#b3a47e;
   --gold:#c8a55f; --gold-hi:#f1dca6; --bone:#f4ecd8; --dim:#b6af99; --faint:#8e8a78;
   --blood:#b23a48; --blood-hi:#ee7480;
-  --f-display:"ZCOOL XiaoWei","Noto Serif SC","Songti SC","STSong","SimSun",serif;
-  --f-body:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
-  --f-latin:"Cinzel","Trajan Pro","Times New Roman",serif;
+  --f-display:"ZCOOL XiaoWei","Noto Serif SC","Source Han Serif CN","Songti SC","STZhongsong","Noto Serif CJK SC","STSong",serif;
+  --f-body:"Noto Serif SC","Source Han Serif CN","Songti SC","Noto Serif CJK SC","STSong",serif;
+  --f-latin:"Cinzel","Trajan Pro",Georgia,"Times New Roman",serif;
   --f-ital:"Cormorant Garamond",Georgia,"Times New Roman",serif;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   --spd:1;
@@ -52,7 +61,7 @@ body{
 .mast::after{transform:scaleX(-1)}
 .mast i{font-style:normal; color:var(--gold); font-size:8px}
 .mast span{white-space:nowrap}
-.mast .return-home{display:inline-flex; align-items:center; min-height:44px; color:var(--gold-hi); font:600 14px system-ui; letter-spacing:normal; text-underline-offset:4px}
+.mast .return-home{display:inline-flex; align-items:center; min-height:44px; color:var(--gold-hi); font-family:var(--f-body); font-size:14px; font-weight:600; letter-spacing:.06em; text-underline-offset:4px; text-decoration-thickness:1px}
 .mast .cn{font-family:var(--f-display); letter-spacing:.5em; font-size:14px; color:var(--gold-hi); text-indent:.5em}
 
 /* 舞台 */
@@ -147,7 +156,7 @@ h1.long{font-size:clamp(36px,4.2vw,56px)}
 .motto{margin:0; color:var(--dim); font-size:15px; letter-spacing:.14em; padding-bottom:16px; border-bottom:1px solid rgba(200,165,95,.22); position:relative}
 .motto::after{content:""; position:absolute; left:0; bottom:-3.5px; width:6px; height:6px; background:var(--gold); transform:rotate(45deg)}
 .points{list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:14px}
-.points li{position:relative; padding-left:24px; color:var(--faint); font-size:15.5px; line-height:1.85; transition:color .6s; text-align:justify}
+.points li{position:relative; padding-left:24px; color:var(--faint); font-size:15.5px; line-height:1.85; transition:color .6s; text-align:left}
 .points li::before{content:""; position:absolute; left:3px; top:.72em; width:7px; height:7px; border:1px solid currentColor; transform:rotate(45deg); transition:background .6s, box-shadow .6s}
 .points li.done{color:var(--dim)}
 .points li.on{color:var(--bone)}
@@ -179,14 +188,14 @@ button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
 @media (max-width:860px){
   .stage{grid-template-columns:minmax(0,1fr); gap:20px; align-items:start}
   .boardwrap{width:min(100%, 520px, calc(100vh - 300px)); margin:0 auto}
-  .frame{padding:16px} .coords.files{left:16px; right:16px; height:16px} .coords.ranks{top:16px; bottom:16px; width:16px} .coords{font-size:8px}
+  .frame{padding:16px} .coords.files{left:16px; right:16px; height:16px} .coords.ranks{top:16px; bottom:16px; width:16px} .coords{font-size:10px}
   .panel{gap:8px; max-width:520px; width:100%; margin:0 auto}
   h1,h1.long{font-size:34px}
   .motto{font-size:13px; padding-bottom:12px}
   .points li:not(.on){display:none}
   .points li{font-size:15px; min-height:5.6em}
   .controls{grid-template-columns:minmax(0,1fr); justify-items:center; gap:10px}
-  .timeline{width:100%} .tick{font-size:8px; letter-spacing:0}
+  .timeline{width:100%} .tick{font-size:10px; letter-spacing:0}
   .mast .side{display:none}
 }
 @media (prefers-reduced-motion:reduce){

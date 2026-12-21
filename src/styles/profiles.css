@@ -206,9 +206,10 @@
 
 .profile-dialog h2 {
   margin: 0 0 0.5rem;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: 1.4rem;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.32rem;
+  letter-spacing: 0.02em;
 }
 
 .profile-dialog-head {
