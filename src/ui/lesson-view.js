@@ -4,7 +4,7 @@ import { lessons, pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { nextLesson } from '../lesson.js';
 import { $, setButtonContent, stopSpeaking } from './dom.js';
-import { gridButtons, renderBoardCoords, attachDrag, askPromotion } from './board-view.js';
+import { gridButtons, renderBoardCoords, attachDrag, askPromotion, createBoardAnimator } from './board-view.js';
 import { selectCourse } from './lesson-nav.js';
 
 const board = $('#board');
@@ -20,6 +20,7 @@ function squareLabel(square, occupant, isTarget, isClue, isLastMove) {
 export function createLessonView(ctx) {
   let focusedSquare = 'a1';
   let lessonDrag = null;
+  const boardAnimator = createBoardAnimator();
 
   function fillText() {
     $('#task-tag').textContent = text.task;
@@ -72,7 +73,7 @@ export function createLessonView(ctx) {
     board.querySelector(`[data-square="${square}"]`)?.focus({ preventScroll: true });
   }
 
-  function renderBoard() {
+  function renderBoard({ celebrateSquares = [] } = {}) {
     const session = ctx.state.session;
     renderBoardCoords($('#lesson-ranks'), $('#lesson-files'), false);
     board.replaceChildren(
@@ -87,11 +88,15 @@ export function createLessonView(ctx) {
         label: squareLabel,
       }),
     );
+    boardAnimator.apply(board, session.board, {
+      context: `${session.course.id}:${session.phase}`,
+      celebrateSquares,
+    });
   }
 
-  function render() {
+  function render(options) {
     renderPanel();
-    renderBoard();
+    renderBoard(options);
   }
 
   function afterAction() {
@@ -114,7 +119,9 @@ export function createLessonView(ctx) {
       focusSquare(square);
       return;
     }
-    render();
+    const newlySolved = session.solved && !before.solved;
+    const celebrateSquares = newlySolved ? [session.lastMove?.to || square].filter(Boolean) : [];
+    render({ celebrateSquares });
     focusSquare(square);
     announceLessonTap(before);
   }
@@ -163,7 +170,10 @@ export function createLessonView(ctx) {
       piece: (square) => session.board.pieceAt(square),
       version: () => session.record.moves.length,
       select: (square) => clickSquare(square),
-      drop: (from, to) => clickSquare(to),
+      drop: (from, to) => {
+        boardAnimator.skipSlide();
+        clickSquare(to);
+      },
     });
   }
 
@@ -222,6 +232,7 @@ export function createLessonView(ctx) {
       const session = ctx.state.session;
       const lessonId = session.course.id;
       session.restart();
+      boardAnimator.reset();
       ctx.recordEvent('lesson-restart', { lessonId });
       afterAction();
       ctx.showCompanion('lesson', 'lesson-restarted');

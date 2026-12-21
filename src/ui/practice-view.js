@@ -5,7 +5,15 @@ import { text } from '../text.js?v=editorial-v4';
 import { loadPracticeHistory } from '../storage.js';
 import { createPieceSvg } from '../pieces-svg.js';
 import { $, element, setButtonContent, stopSpeaking, fillHighlights, historyResult } from './dom.js';
-import { boardSquares, gridButtons, renderBoardCoords, attachDrag, miniBoard, askPromotion } from './board-view.js';
+import {
+  boardSquares,
+  gridButtons,
+  renderBoardCoords,
+  attachDrag,
+  miniBoard,
+  askPromotion,
+  createBoardAnimator,
+} from './board-view.js';
 
 const practiceBoard = $('#practice-board');
 const promotionDialog = $('#promotion-dialog');
@@ -53,6 +61,7 @@ export function createPracticeView(ctx) {
   let practiceIdleTimer = null;
   let practiceCompanionState = 'setup';
   let practiceDrag = null;
+  const boardAnimator = createBoardAnimator();
 
   function fillText() {
     $('#practice-setup-tag').textContent = text.practice.setupTag;
@@ -183,6 +192,13 @@ export function createPracticeView(ctx) {
       }),
     );
     if (hadFocus) practiceBoard.querySelector(`[data-square="${practiceFocus}"]`)?.focus({ preventScroll: true });
+    const wonByMate =
+      practice.ended && practice.result?.reason === 'checkmate' && practice.result?.winner === practice.settings.side;
+    const lastPlayed = practice.moves.at(-1)?.to;
+    boardAnimator.apply(practiceBoard, practice.board, {
+      context: `${practice.gameId || ''}:${practice.settings.side}`,
+      celebrateSquares: wonByMate && lastPlayed ? [lastPlayed] : [],
+    });
   }
 
   function choiceRadio(name, value, labelText, checked) {
@@ -389,7 +405,10 @@ export function createPracticeView(ctx) {
       piece: (square) => practice.board.pieceAt(square),
       version: () => practice.version,
       select: (square) => practiceTap(square),
-      drop: (from, to) => practiceTap(to),
+      drop: (from, to) => {
+        boardAnimator.skipSlide();
+        practiceTap(to);
+      },
     });
   }
 
@@ -427,6 +446,7 @@ export function createPracticeView(ctx) {
       renderPractice();
     });
     $('#practice-undo').addEventListener('click', () => {
+      boardAnimator.skipSlide();
       ctx.state.practice.undo();
       renderPractice();
       ctx.showCompanion('practice', 'practice-undo');
@@ -443,6 +463,7 @@ export function createPracticeView(ctx) {
       if (!window.confirm(text.practice.confirmRestart)) return;
       stopSpeaking();
       resetCompanion();
+      boardAnimator.reset();
       ctx.state.practice.restart();
       resetPracticeFocus();
       renderPractice();

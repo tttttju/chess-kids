@@ -131,6 +131,8 @@ function fillStaticText() {
   $('#about-stockfish-link').textContent = text.about.stockfishSource;
   $('#about-stockfishjs-link').textContent = text.about.stockfishJsSource;
   $('#about-copying').textContent = text.about.copying;
+  $('#about-repo-link').textContent = text.about.projectRepo;
+  $('#about-feedback-link').textContent = text.about.feedback;
   views.overview.fillText();
   views.lesson.fillText();
   views.practice.fillText();

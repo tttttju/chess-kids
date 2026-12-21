@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OnlineConnection, normalizeRelayUrl, DEFAULT_RELAY_URL } from '../src/online.js';
+import { OnlineConnection, normalizeRelayUrl, needsSecureRelay, DEFAULT_RELAY_URL } from '../src/online.js';
 
 class FakeSocket {
   constructor(url) {
@@ -60,6 +60,15 @@ test('连接封装添加协议版本、解析消息并关闭', async () => {
   connection.close();
   assert.equal(closed, true);
   assert.equal(connection.connected, false);
+});
+
+test('HTTPS 页面拒绝 ws:// 转发地址并提示需要 wss://', () => {
+  assert.equal(needsSecureRelay('https:', 'ws://localhost:8080'), true);
+  assert.equal(needsSecureRelay('https:', 'ws://relay.example.com'), true);
+  assert.equal(needsSecureRelay('https:', ''), true);
+  assert.equal(needsSecureRelay('https:', 'wss://relay.example.com'), false);
+  assert.equal(needsSecureRelay('http:', 'ws://localhost:8080'), false);
+  assert.equal(needsSecureRelay('http:', 'wss://relay.example.com'), false);
 });
 
 test('打开失败会拒绝，发送时未连接返回 false', async () => {

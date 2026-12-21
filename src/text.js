@@ -306,6 +306,8 @@ export const text = {
     connectionFailed: '无法连接转发服务，检查地址后重试。',
     connectionTimeout: '连接转发服务超时，检查地址后重试。',
     invalidServer: '转发服务地址需要以 ws:// 或 wss:// 开头。',
+    httpsNeedsWss:
+      '当前是在线 HTTPS 页面，双人联机需要填写以 wss:// 开头的转发服务地址（本地默认 ws://localhost:8080 无法在 HTTPS 页面直接连接）。可在下方「转发服务设置」中填入已部署的 wss:// 地址。',
     protocolError: '对方使用的协议版本不一致。',
   },
 
@@ -602,6 +604,8 @@ export const text = {
     stockfishSource: 'Stockfish 官方源代码（GitHub）',
     stockfishJsSource: 'Stockfish.js 网页移植版源代码（GitHub）',
     copying: 'Stockfish 许可证全文（Copying.txt）',
+    projectRepo: '小小棋手开源仓库（GitHub）',
+    feedback: '提交使用反馈或建议（GitHub Issues）',
   },
 
   storage: {

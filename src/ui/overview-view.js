@@ -107,6 +107,7 @@ export function createOverviewView(ctx) {
         trail.className = 'map-trail';
         const list = document.createElement('ol');
         list.className = 'map-stations';
+        list.dataset.count = String(region.items.length);
         for (const station of region.items) {
           const item = document.createElement('li');
           const link = document.createElement('a');

@@ -531,6 +531,18 @@
   font-weight: 700;
 }
 
+.online-https-note {
+  margin: 0.55rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(169, 126, 52, 0.45);
+  border-left: 3px solid var(--brass);
+  border-radius: 4px;
+  background: rgba(253, 246, 228, 0.78);
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
 .server-drawer {
   margin-top: 0.9rem;
   border-top: 1px dashed var(--rule);

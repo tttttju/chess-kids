@@ -101,12 +101,13 @@ npm start       # 另一个终端，静态页面 8000
 
 ## 部署
 
-静态页面仍发布到 GitHub Pages。转发服务需要 Node.js 长连接主机：
+静态页面仍发布到 GitHub Pages。转发服务需要支持 WebSocket 长连接的 Node.js 主机（如 Fly.io、Render、Railway 或自有 VPS）：
 
-1. 在支持 WebSocket 的主机启动 `npm run relay`，或用进程管理器运行 `node server/relay.js`。
-2. 在反向代理或托管平台终止 TLS，对外提供 `wss://` 地址。
-3. 页面为 HTTPS 时不能填写 `ws://` 地址。
-4. 服务日志只记录房间创建/关闭和错误，不记录走子内容。
+1. 启动服务：在主机运行 `node server/relay.js`（或 `npm run relay`），通过环境变量 `HOST=0.0.0.0`、`PORT=<端口>` 配置监听地址。
+2. 终止 TLS：在反向代理（Nginx / Caddy）或托管平台开启 HTTPS，对外暴露 `wss://` 地址，并确保转发 `Upgrade` / `Connection: upgrade` 请求头。
+3. 超时设置：服务默认每 30 秒发送 ping/pong，反向代理空闲读写超时建议不低于 70 秒（如 Nginx `proxy_read_timeout 120s;`）。
+4. HTTPS 页面检查：在线 HTTPS 页面打开「双人联机」且仍为默认 `ws://localhost:8080` 时，大厅会主动提示填入已部署的 `wss://` 地址并拒绝发起明文 `ws://` 连接。
+5. 日志与隐私：服务日志只记录房间创建/关闭和错误，不记录走子内容，不在服务端持久化对局。
 
 ## 验证
 

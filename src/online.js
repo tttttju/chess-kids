@@ -13,6 +13,12 @@ export function normalizeRelayUrl(value) {
   }
 }
 
+export function needsSecureRelay(pageProtocol, relayUrl) {
+  if (String(pageProtocol ?? '').toLowerCase() !== 'https:') return false;
+  const normalized = normalizeRelayUrl(relayUrl);
+  return !normalized || normalized.toLowerCase().startsWith('ws://');
+}
+
 export class OnlineConnection {
   constructor(url, { WebSocketImpl = globalThis.WebSocket, timeoutMs = 10000 } = {}) {
     this.url = url;

@@ -3,10 +3,17 @@
 import { pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { loadOnlineServer, saveOnlineServer } from '../storage.js';
-import { OnlineConnection, DEFAULT_RELAY_URL, normalizeRelayUrl } from '../online.js';
+import { OnlineConnection, DEFAULT_RELAY_URL, normalizeRelayUrl, needsSecureRelay } from '../online.js';
 import { OnlineMatch } from '../match.js';
 import { $, element, setButtonContent } from './dom.js';
-import { boardSquares, gridButtons, renderBoardCoords, attachDrag, askPromotion } from './board-view.js';
+import {
+  boardSquares,
+  gridButtons,
+  renderBoardCoords,
+  attachDrag,
+  askPromotion,
+  createBoardAnimator,
+} from './board-view.js';
 
 const onlineBoard = $('#online-board');
 const onlineServerInput = $('#online-server');
@@ -28,13 +35,20 @@ export function createOnlineView(ctx) {
   let onlineCopyStatus = '';
   let onlineFocus = 'a1';
   let onlineDrag = null;
+  const boardAnimator = createBoardAnimator();
 
   const onlineSquares = () => (onlineMatch?.color === 'b' ? [...boardSquares].reverse() : boardSquares);
 
   function fillText() {
+    $('#online-setup-tag').textContent = text.online.setupTag;
+    $('#online-setup-heading').textContent = text.online.setupHeading;
+    $('#online-setup-intro').textContent = text.online.setupIntro;
+    $('#online-create-heading').textContent = text.online.createHeading;
+    $('#online-join-heading').textContent = text.online.joinHeading;
     setButtonContent($('#online-server-toggle'), 'settings', text.online.serverToggle);
     $('#online-server-label').textContent = text.online.server;
     $('#online-server-hint').textContent = text.online.serverHint;
+    $('#online-https-note').textContent = text.online.httpsNeedsWss;
     $('#online-create').textContent = text.online.create;
     $('#online-room-label').textContent = text.online.roomCode;
     $('#online-room').placeholder = text.online.roomPlaceholder;
@@ -89,6 +103,15 @@ export function createOnlineView(ctx) {
       }),
     );
     if (hadFocus) onlineBoard.querySelector(`[data-square="${onlineFocus}"]`)?.focus({ preventScroll: true });
+    boardAnimator.apply(onlineBoard, onlineMatch.board, {
+      context: `${onlineMatch.room || ''}:${onlineMatch.color}`,
+    });
+  }
+
+  function syncHttpsNotice() {
+    const note = $('#online-https-note');
+    if (!note) return;
+    note.hidden = !needsSecureRelay(window.location.protocol, onlineServerInput.value);
   }
 
   function renderOnline() {
@@ -98,8 +121,10 @@ export function createOnlineView(ctx) {
     $('#online-game').hidden = !match || match.status === 'waiting';
     for (const button of [$('#online-create'), $('#online-join')]) button.disabled = onlineConnecting;
     $('#online-error').textContent = onlineConnecting ? text.online.connecting : onlineError;
+    syncHttpsNotice();
     if (
       onlineError === text.online.invalidServer ||
+      onlineError === text.online.httpsNeedsWss ||
       onlineError === text.online.connectionFailed ||
       onlineError === text.online.connectionTimeout
     ) {
@@ -136,6 +161,7 @@ export function createOnlineView(ctx) {
     onlineError = '';
     onlineCopyStatus = '';
     onlineFocus = 'a1';
+    boardAnimator.reset();
     match?.close();
     connection?.close();
     renderOnline();
@@ -179,6 +205,11 @@ export function createOnlineView(ctx) {
     const url = normalizeRelayUrl(onlineServerInput.value);
     if (!url) {
       onlineError = text.online.invalidServer;
+      renderOnline();
+      return;
+    }
+    if (needsSecureRelay(window.location.protocol, url)) {
+      onlineError = text.online.httpsNeedsWss;
       renderOnline();
       return;
     }
@@ -234,13 +265,17 @@ export function createOnlineView(ctx) {
       piece: (square) => (onlineMatch ? onlineMatch.board.pieceAt(square) : null),
       version: () => onlineMatch?.moves.length ?? 0,
       select: (square) => onlineTap(square),
-      drop: (from, to) => onlineTap(to),
+      drop: (from, to) => {
+        boardAnimator.skipSlide();
+        onlineTap(to);
+      },
     });
   }
 
   function bindEvents() {
     $('#online-create').addEventListener('click', () => startOnline('create'));
     $('#online-join').addEventListener('click', () => startOnline('join'));
+    onlineServerInput.addEventListener('input', () => syncHttpsNotice());
     onlineRoomInput.addEventListener('input', () => {
       const clean = onlineRoomInput.value
         .toUpperCase()

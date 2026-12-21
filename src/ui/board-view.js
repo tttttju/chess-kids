@@ -12,6 +12,148 @@ export const FILES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
 export const boardSquares = [...allSquares].sort((a, b) => b[1] - a[1] || a.charCodeAt(0) - b.charCodeAt(0));
 
+export function snapshotBoard(boardState) {
+  const map = new Map();
+  if (!boardState) return map;
+  for (const square of boardSquares) {
+    const piece = boardState.pieceAt(square);
+    if (piece) map.set(square, { color: piece.color, type: piece.type });
+  }
+  return map;
+}
+
+function samePiece(a, b) {
+  return Boolean(a && b) && a.color === b.color && a.type === b.type;
+}
+
+// Pure visual diff between two board snapshots. Detects single-step piece
+// motion (normal move, capture, promotion, en passant, castling, or a scripted
+// two-ply reply pair) without embedding chess rules.
+export function diffBoardMotion(prev, next) {
+  if (!prev || !next) return { slides: [], capture: null };
+  const vacated = [];
+  const landed = [];
+  for (const square of boardSquares) {
+    const before = prev.get(square) || null;
+    const after = next.get(square) || null;
+    if (samePiece(before, after)) continue;
+    if (before && !after) vacated.push({ square, piece: before });
+    else if (after) landed.push({ square, piece: after, replaced: before });
+  }
+  if (vacated.length === 1 && landed.length === 1) {
+    const from = vacated[0];
+    const to = landed[0];
+    if (from.piece.color === to.piece.color) {
+      const capture = to.replaced && to.replaced.color !== to.piece.color ? to.square : null;
+      return { slides: [{ from: from.square, to: to.square, delay: 0 }], capture };
+    }
+  }
+  // En passant: moving pawn vacates origin and opposing pawn disappears from adjacent file.
+  if (vacated.length === 2 && landed.length === 1 && !landed[0].replaced) {
+    const to = landed[0];
+    const mover = vacated.find((entry) => samePiece(entry.piece, to.piece));
+    const victim = vacated.find((entry) => entry !== mover && entry.piece.color !== to.piece.color);
+    if (mover && victim && to.piece.type === 'p' && victim.piece.type === 'p') {
+      return { slides: [{ from: mover.square, to: to.square, delay: 0 }], capture: to.square };
+    }
+  }
+  // Castling (same-color king + rook) or scripted two-ply reply (one white + one black).
+  if (vacated.length === 2 && landed.length === 2) {
+    const allSameColor =
+      vacated[0].piece.color === vacated[1].piece.color &&
+      landed[0].piece.color === vacated[0].piece.color &&
+      landed[1].piece.color === vacated[0].piece.color &&
+      !landed[0].replaced &&
+      !landed[1].replaced;
+    if (allSameColor) {
+      const used = new Set();
+      const slides = [];
+      for (const from of vacated) {
+        const match = landed.find((to, index) => !used.has(index) && samePiece(from.piece, to.piece));
+        if (!match) return { slides: [], capture: null };
+        used.add(landed.indexOf(match));
+        slides.push({ from: from.square, to: match.square, delay: 0 });
+      }
+      return { slides, capture: null };
+    }
+    if (vacated[0].piece.color !== vacated[1].piece.color && landed[0].piece.color !== landed[1].piece.color) {
+      const slides = [];
+      let capture = null;
+      for (const color of ['w', 'b']) {
+        const from = vacated.find((entry) => entry.piece.color === color);
+        const to = landed.find((entry) => entry.piece.color === color);
+        if (!from || !to) return { slides: [], capture: null };
+        slides.push({ from: from.square, to: to.square, delay: color === 'b' ? 70 : 0 });
+        if (to.replaced && to.replaced.color !== color) capture = to.square;
+      }
+      return { slides, capture };
+    }
+  }
+  return { slides: [], capture: null };
+}
+
+function prefersReducedMotion() {
+  return (
+    document.documentElement.classList.contains('reduce-motion') ||
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
+}
+
+export function createBoardAnimator() {
+  let prevSnapshot = null;
+  let prevContext = null;
+  let skipNextSlide = false;
+
+  return {
+    skipSlide() {
+      skipNextSlide = true;
+    },
+    reset() {
+      prevSnapshot = null;
+      prevContext = null;
+      skipNextSlide = false;
+    },
+    apply(container, boardState, { context = '', celebrateSquares = [] } = {}) {
+      const nextSnapshot = snapshotBoard(boardState);
+      const shouldAnimate = Boolean(prevSnapshot) && prevContext === context && !prefersReducedMotion();
+      if (shouldAnimate && container) {
+        const { slides, capture } = diffBoardMotion(prevSnapshot, nextSnapshot);
+        if (!skipNextSlide) {
+          for (const slide of slides) {
+            const fromEl = container.querySelector(`[data-square="${slide.from}"]`);
+            const toEl = container.querySelector(`[data-square="${slide.to}"]`);
+            const pieceEl = toEl?.querySelector('.piece');
+            if (!fromEl || !toEl || !pieceEl || typeof pieceEl.animate !== 'function') continue;
+            const dx = fromEl.offsetLeft - toEl.offsetLeft;
+            const dy = fromEl.offsetTop - toEl.offsetTop;
+            if (!dx && !dy) continue;
+            toEl.classList.add('is-landing');
+            const anim = pieceEl.animate(
+              [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+              {
+                duration: 165,
+                delay: slide.delay || 0,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: slide.delay ? 'backwards' : 'none',
+              },
+            );
+            const clear = () => toEl.classList.remove('is-landing');
+            anim.onfinish = clear;
+            anim.oncancel = clear;
+          }
+        }
+        if (capture) container.querySelector(`[data-square="${capture}"]`)?.classList.add('is-capture');
+        for (const sq of celebrateSquares) {
+          container.querySelector(`[data-square="${sq}"]`)?.classList.add('is-celebrate');
+        }
+      }
+      prevSnapshot = nextSnapshot;
+      prevContext = context;
+      skipNextSlide = false;
+    },
+  };
+}
+
 export function renderBoardCoords(ranksEl, filesEl, flipped = false) {
   if (ranksEl) {
     const ranks = flipped ? [...RANKS].reverse() : RANKS;
