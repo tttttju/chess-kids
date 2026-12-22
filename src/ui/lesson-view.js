@@ -201,9 +201,11 @@ export function createLessonView(ctx) {
       if (session.phase === 'check') {
         if (session.record.errors === 0) {
           ctx.recordEvent('lesson-check-pass', { lessonId });
+          ctx.noteLessonCleanPass?.(session.course);
           ctx.showCompanion('lesson', 'lesson-check-passed');
         } else {
           ctx.recordEvent('lesson-check-fail', { lessonId, errors: session.record.errors });
+          ctx.noteLessonMistake?.(session.course);
           ctx.showCompanion('lesson', 'lesson-check-soft');
         }
       } else {
@@ -212,6 +214,9 @@ export function createLessonView(ctx) {
           errors: session.record.errors,
           hintLevel: session.progress.hintLevel,
         });
+        if (session.record.errors > 0 || session.progress.hintLevel >= 3) {
+          ctx.noteLessonMistake?.(session.course);
+        }
         ctx.showCompanion('lesson', 'lesson-solved');
       }
       ctx.state.feedback.play('solved');
@@ -260,6 +265,7 @@ export function createLessonView(ctx) {
       session.hint();
       if (session.progress.hintLevel > beforeLevel) {
         ctx.recordEvent('lesson-hint', { lessonId: session.course.id, level: session.progress.hintLevel });
+        if (session.progress.hintLevel === 3) ctx.noteLessonMistake?.(session.course);
       }
       render();
       ctx.showCompanion('lesson', 'lesson-hint');
@@ -288,13 +294,16 @@ export function createLessonView(ctx) {
       if (session.phase === 'check') {
         if (errors === 0) {
           ctx.recordEvent('lesson-check-pass', { lessonId });
+          ctx.noteLessonCleanPass?.(session.course);
           ctx.showCompanion('lesson', 'lesson-check-passed');
         } else {
           ctx.recordEvent('lesson-check-fail', { lessonId, errors });
+          ctx.noteLessonMistake?.(session.course);
           ctx.showCompanion('lesson', 'lesson-check-soft');
         }
       } else {
         ctx.recordEvent('lesson-practice-pass', { lessonId, errors, hintLevel: session.progress.hintLevel });
+        if (errors > 0 || session.progress.hintLevel >= 3) ctx.noteLessonMistake?.(session.course);
         ctx.showCompanion('lesson', 'lesson-solved');
       }
       ctx.state.feedback.play('solved');

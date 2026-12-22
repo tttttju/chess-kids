@@ -544,6 +544,68 @@ try {
   check(reportOverflow <= 1, `展开的周报在 320px 横向溢出 ${reportOverflow}px`);
   await page.screenshot({ path: join(shots, 'growth-parent-report-320.png'), fullPage: true });
 
+  // Stage 4: adaptive daily 5-question drill card, #drill view, 320px overflow and mistakes notebook review.
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.goto(base + '/', { waitUntil: 'networkidle0' });
+  const drillCard = await page.evaluate(() => ({
+    heading: document.querySelector('#daily-drill-title')?.textContent?.trim(),
+    href: document.querySelector('#daily-drill-start')?.getAttribute('href'),
+  }));
+  check(
+    drillCard.heading === '今天练 5 题' && drillCard.href === './#drill',
+    `首页每日练习卡异常：${JSON.stringify(drillCard)}`,
+  );
+  await page.click('#daily-drill-start');
+  await page.waitForSelector('#drill-board [data-square]', { visible: true });
+  const drillState = await page.evaluate(() => ({
+    position: document.querySelector('#drill-position')?.textContent?.trim(),
+    squares: document.querySelectorAll('#drill-board [data-square]').length,
+    companion: document.querySelector('#drill-companion-line')?.textContent?.trim(),
+  }));
+  check(
+    drillState.position === '第 1 题 / 共 5 题' && drillState.squares === 64 && Boolean(drillState.companion),
+    `每日 5 题舞台加载异常：${JSON.stringify(drillState)}`,
+  );
+  await page.screenshot({ path: join(shots, 'drill-desktop.png') });
+  await page.setViewport({ width: 320, height: 720 });
+  const drillOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(drillOverflow <= 1, `每日练习在 320px 横向溢出 ${drillOverflow}px`);
+
+  // Seed one unresolved mistake and verify the growth page notebook opens it in review mode.
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.evaluate(() => {
+    const day = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000);
+    localStorage.setItem(
+      'chess-kids-mistakes-v1',
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            id: 'lesson:knight-fork-king',
+            source: 'lesson',
+            lessonId: 'knight-fork-king',
+            knowledge: 'tactic-fork',
+            difficulty: 2,
+            wrongCount: 1,
+            streak: 0,
+            lastSeenDay: day - 1,
+            dueDay: day,
+            resolved: false,
+          },
+        ],
+      }),
+    );
+  });
+  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.waitForSelector('#mistakes-list .mistake-review-btn', { visible: true });
+  await page.click('#mistakes-list .mistake-review-btn');
+  await page.waitForSelector('#drill-view:not([hidden]) #drill-board [data-square]', { visible: true });
+  const reviewTitle = await page.$eval('#drill-title', (el) => el.textContent.trim());
+  check(reviewTitle === '错题复习', `从错题本进入复习标题不正确：${reviewTitle}`);
+  await page.evaluate(() => localStorage.removeItem('chess-kids-mistakes-v1'));
+
   await page.setViewport({ width: 1024, height: 768 });
   await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
   await page.click('#reset');

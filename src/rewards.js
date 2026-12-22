@@ -12,8 +12,9 @@ export function dailyTasks(events, records, day = localDay()) {
       .filter((event) => event && Number.isFinite(event.t) && localDay(new Date(event.t)) === day)
       .map((event) => event.kind),
   );
+  const drillDone = todayKinds.has('daily-drill-complete');
   const done = {
-    practice: todayKinds.has('lesson-practice-pass'),
+    practice: todayKinds.has('lesson-practice-pass') || drillDone,
     check: todayKinds.has('lesson-check-pass'),
     game: todayKinds.has('practice-end'),
   };
@@ -44,6 +45,7 @@ export function dailyTasks(events, records, day = localDay()) {
     day,
     allMastered,
     allDone: tasks.every((task) => task.done),
+    drillDone,
     tasks,
   };
 }

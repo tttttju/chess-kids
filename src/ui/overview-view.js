@@ -11,10 +11,11 @@ import {
   knowledgeStatus,
   localDay,
 } from '../progress.js';
-import { loadEvents, loadPracticeHistory } from '../storage.js';
+import { loadEvents, loadMistakes, loadPracticeHistory } from '../storage.js';
 import { buildMap } from '../map.js';
 import { weeklyReport } from '../report.js';
 import { dailyTasks } from '../rewards.js';
+import { activeMistakes, materializeMistake } from '../adaptive.js';
 import { $, element, historyResult, historyDate, setButtonContent } from './dom.js';
 import { lessonHref, needsRetest } from './lesson-nav.js';
 
@@ -73,6 +74,9 @@ export function createOverviewView(ctx) {
     $('#feedback-settings-title').textContent = text.pages.feedbackTitle;
     $('#daily-tasks-title').textContent = text.tasks.heading;
     $('#daily-tasks-intro').textContent = text.tasks.intro;
+    $('#daily-drill-title').textContent = text.adaptive.homeHeading;
+    $('#mistakes-title').textContent = text.adaptive.mistakesHeading;
+    $('#mistakes-intro').textContent = text.adaptive.mistakesIntro;
     $('#parent-report-summary').textContent = text.report.summary;
     $('#parent-report-intro').textContent = text.report.intro;
     $('#report-days-title').textContent = text.report.daysTitle;
@@ -195,8 +199,55 @@ export function createOverviewView(ctx) {
     );
   }
 
-  function renderDailyTasks(records, events) {
+  function renderDailyDrillCard(taskModel, mistakes) {
+    const dueList = activeMistakes(mistakes);
+    const intro = $('#daily-drill-intro');
+    const meta = $('#daily-drill-meta');
+    const start = $('#daily-drill-start');
+    const mistakesLink = $('#daily-drill-mistakes');
+    intro.textContent = taskModel.drillDone ? text.adaptive.homeDoneIntro : text.adaptive.homeIntro;
+    start.textContent = taskModel.drillDone ? text.adaptive.againButton : text.adaptive.startButton;
+    meta.hidden = !dueList.length;
+    meta.textContent = dueList.length ? text.adaptive.homeMistakeHint(dueList.length) : '';
+    mistakesLink.hidden = !dueList.length;
+    mistakesLink.textContent = dueList.length ? text.adaptive.mistakesLink(dueList.length) : '';
+  }
+
+  function renderMistakesCard(mistakes) {
+    const listEl = $('#mistakes-list');
+    const emptyEl = $('#mistakes-empty');
+    const countEl = $('#mistakes-count');
+    const today = localDay();
+    const entries = activeMistakes(mistakes, today);
+    countEl.textContent = entries.length ? text.adaptive.mistakeCount(entries.length) : '';
+    emptyEl.hidden = Boolean(entries.length);
+    emptyEl.textContent = text.adaptive.mistakesEmpty;
+    listEl.replaceChildren(
+      ...entries.map((entry) => {
+        const item = materializeMistake(entry);
+        const point = knowledge.find((k) => k.id === entry.knowledge);
+        const row = element('li', 'mistake-row', '');
+        row.dataset.mistakeId = entry.id;
+        const body = element('div', 'mistake-body', '');
+        body.append(element('strong', 'mistake-title', item ? item.title : entry.id));
+        const waitDays = entry.dueDay - today;
+        const dueLabel = waitDays <= 0 ? text.adaptive.mistakeDue : text.adaptive.mistakeLater(waitDays);
+        const metaText = point ? `${point.title} · ${dueLabel}` : dueLabel;
+        body.append(element('small', 'mistake-meta', metaText));
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary mistake-review-btn';
+        button.textContent = text.adaptive.mistakeReviewBtn;
+        button.addEventListener('click', () => ctx.startMistakeReview(entry));
+        row.append(body, button);
+        return row;
+      }),
+    );
+  }
+
+  function renderDailyTasks(records, events, mistakes) {
     const model = dailyTasks(events, records);
+    renderDailyDrillCard(model, mistakes);
     const card = $('#daily-tasks');
     const list = $('#daily-tasks-list');
     const celebrate = $('#daily-tasks-celebrate');
@@ -313,6 +364,7 @@ export function createOverviewView(ctx) {
     const session = ctx.state.session;
     const records = lessons.map((course) => session.read(course));
     const events = loadEvents(ctx.state.storage);
+    const mistakes = loadMistakes(ctx.state.storage);
     const history = loadPracticeHistory(ctx.state.storage);
     const counts = summarizeLessons(records);
     const completed = counts.mastered + counts.completed;
@@ -443,7 +495,8 @@ export function createOverviewView(ctx) {
         return item;
       }),
     );
-    renderDailyTasks(records, events);
+    renderDailyTasks(records, events, mistakes);
+    renderMistakesCard(mistakes);
     renderPracticeHistory(history);
     renderParentReport(records, events, history);
   }

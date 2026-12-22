@@ -122,10 +122,11 @@
 
 .notation-choice {
   min-height: 44px;
-  font-family: var(--f-latin);
+  font-family: var(--f-body);
   font-weight: 700;
   font-size: 1rem;
-  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .lesson-preview-dialog {
@@ -865,6 +866,73 @@
 #promotion-dialog::backdrop {
   background: rgba(16, 28, 24, 0.52);
   backdrop-filter: blur(2px);
+}
+
+/* Mistakes notebook on the growth page */
+.mistakes-card {
+  margin-top: 1.5rem;
+  padding: 1.1rem 1.2rem;
+}
+
+.mistakes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.mistakes-head h2 {
+  margin: 0;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.16rem;
+  color: var(--emerald);
+}
+
+.mistakes-count {
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mistakes-list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.mistake-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.9rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgba(169, 126, 52, 0.16);
+}
+
+.mistake-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.mistake-title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mistake-meta {
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+}
+
+.mistake-review-btn {
+  min-height: 44px;
+  padding-inline: 0.95rem;
 }
 
 /* Parent weekly report on the growth page */

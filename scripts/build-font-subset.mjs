@@ -26,6 +26,7 @@ export function collectDisplayStrings() {
     text.pages.practice,
     text.pages.online,
     text.pages.animation,
+    text.pages.drill,
     text.pages.diagram,
     text.pages.legal,
     text.pages.explore,

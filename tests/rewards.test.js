@@ -124,3 +124,10 @@ test('推荐的是到期复测关卡时，独立挑战链接直接进入复测',
   assert.equal(practice.href, `?lesson=${lessons[0].id}`);
   assert.equal(check.href, `?lesson=${lessons[0].id}&retest=1`);
 });
+
+test('完成每日 5 题同样点亮第一项练习任务并标记 drillDone', () => {
+  const model = dailyTasks([event('daily-drill-complete', 0, { solved: 5, clean: 4 })], emptyRecords(), DAY);
+  assert.equal(model.drillDone, true);
+  assert.deepEqual(doneById(model), { practice: true, check: false, game: false });
+  assert.equal(model.allDone, false);
+});

@@ -110,9 +110,11 @@ GitHub Pages 只发布静态页面；本机棋手档案与联机状态都不保�
 - `src/rules.js`：基于 chess.js 的合法局面、走法和对局历史适配。
 - `src/lesson.js`：目标判定、求解器、提示线索与示范、走子记录重放（含演练关脚本、多步残局与可申请和棋）。
 - `src/puzzle-generator.js`、`src/lesson-preview.js`：确定性种子题库生成器（6 个模板，均经求解器与重放校验，供后续自适应练习扩题）和基础课程到规则动画章节的纯映射。
-- `src/progress.js`：掌握判定、关卡与知识点状态、1 / 3 / 7 天复习间隔和推荐。
+- `src/progress.js`：掌握判定、关卡难度与知识点掌握度估计（`lessonDifficulty`、`knowledgeMastery`）、关卡与知识点状态、1 / 3 / 7 天复习间隔和推荐。
+- `src/adaptive.js`、`src/drill.js`：自适应每日 5 题抽题与错题本纯逻辑（`buildDailyDrill`、收录 / 延期 / 两次干净通过毕业），以及复用 `lesson.js` 的练习会话控制器。
+- `src/ui/drill-view.js`：每日 5 题与错题复习舞台（复用共享棋盘、拖拽、键盘、记谱四选一与小兵豆豆）。
 - `src/report.js`、`src/rewards.js`：由学习事件流计算的家长周报（7 天回访、挑战、提示、陪练分布与值得再练的关卡）和每日三任务（完成即点亮，全部掌握时引导复习任意一关）；纯逻辑，不操作页面。
-- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`session.js` 暴露未保存标记与 `flush()` 供档案切换重试；`storage.js` 统一登记个人逻辑键，另存当前对局、辅助偏好、声音 / 动画反馈偏好（独立键 `chess-kids-feedback-v1`）、最近十局对局历史（含可选分析与亮点）、学习事件流（`chess-kids-events-v1`，1000 条滚动与逐条校验）和联机转发地址，并提供供档案导出 / 导入复用的只读校验解析。
+- `src/session.js`、`src/storage.js`：学习状态及按关卡分别保存的本地存档；`session.js` 暴露未保存标记与 `flush()` 供档案切换重试；`storage.js` 统一登记个人逻辑键，另存当前对局、辅助偏好、声音 / 动画反馈偏好（独立键 `chess-kids-feedback-v1`）、最近十局对局历史（含可选分析与亮点）、学习事件流（`chess-kids-events-v1`，1000 条滚动与逐条校验）、错题本（`chess-kids-mistakes-v1`，上限 100 条、静默容错）和联机转发地址，并提供供档案导出 / 导入复用的只读校验解析。
 - `src/practice.js`：电脑陪练的对局状态、引擎轮次、悔棋次数、结束判定、即时事件（`lastEvent`）、本局亮点、规则事实回顾和后台电脑建议；结束时先保存历史（含亮点），再更新分析结果；支持保存失败重试与切换挂起（`flush()`、`suspend()` / `resume()`，丢弃迟到的引擎或复盘回复）。
 - `src/review.js`：规则事实、送子判断与本局亮点（`reviewFacts`、`losesMaterial`、`gameHighlights`），供陪练和引擎复盘共用。
 - `src/review-analysis.js`：候选局面筛选、评分换算、阈值、去重和降级；接收注入的 `analyze(fen)`，不操作页面。

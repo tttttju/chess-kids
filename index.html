@@ -101,6 +101,17 @@
           <ul id="daily-tasks-list" class="daily-task-list"></ul>
           <p id="daily-tasks-celebrate" class="daily-tasks-celebrate" role="status" hidden></p>
         </section>
+        <section id="daily-drill-card" class="daily-drill folio-card" aria-labelledby="daily-drill-title">
+          <div class="daily-drill-body">
+            <h2 id="daily-drill-title"></h2>
+            <p id="daily-drill-intro"></p>
+            <p id="daily-drill-meta" class="storage" hidden></p>
+          </div>
+          <div class="daily-drill-actions">
+            <a id="daily-drill-start" class="primary" href="./#drill"></a>
+            <a id="daily-drill-mistakes" class="secondary" href="./#growth" hidden></a>
+          </div>
+        </section>
         <h2 class="section-heading editorial-divider">
           <span data-copy="explore"></span>
         </h2>
@@ -161,6 +172,15 @@
         <p id="history-notice" class="storage" role="status" hidden></p>
         <h2 class="section-heading editorial-divider" data-copy="knowledge"></h2>
         <ul id="knowledge" class="knowledge seal-grid"></ul>
+        <section id="mistakes-card" class="mistakes-card folio-card" aria-labelledby="mistakes-title">
+          <div class="mistakes-head">
+            <h2 id="mistakes-title"></h2>
+            <small id="mistakes-count" class="mistakes-count"></small>
+          </div>
+          <p id="mistakes-intro" class="storage"></p>
+          <p id="mistakes-empty" class="storage" hidden></p>
+          <ul id="mistakes-list" class="mistakes-list"></ul>
+        </section>
         <details class="parent-report folio-card" id="parent-report">
           <summary id="parent-report-summary"></summary>
           <div class="parent-report-body">
@@ -444,6 +464,63 @@
             </details>
             <p id="storage" class="storage" role="status"></p>
           </section>
+        </div>
+      </section>
+
+      <section id="drill-view" hidden>
+        <header class="stage-header">
+          <div class="breadcrumb">
+            <a href="./" id="drill-back-home"></a>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span id="drill-position"></span>
+          </div>
+          <h1 id="drill-title"></h1>
+        </header>
+        <div id="drill-stage" class="layout stage-layout">
+          <section class="board-wrap" aria-label="每日练习棋盘">
+            <div class="board-frame">
+              <div class="board-coords board-coords-ranks" id="drill-ranks" aria-hidden="true"></div>
+              <div class="board-coords board-coords-files" id="drill-files" aria-hidden="true"></div>
+              <div class="board" id="drill-board"></div>
+            </div>
+            <p class="caption" id="drill-caption"></p>
+          </section>
+          <section class="panel folio-panel">
+            <div class="companion companion-compact" id="drill-companion" data-mood="greet">
+              <img
+                id="drill-companion-face"
+                class="companion-face"
+                src="assets/companion/greet.webp"
+                alt=""
+                width="72"
+                height="72"
+              />
+              <p id="drill-companion-line" class="companion-line"></p>
+            </div>
+            <div class="task-head">
+              <span class="tag" id="drill-badge"></span>
+              <h2 id="drill-item-title"></h2>
+            </div>
+            <p id="drill-instruction"></p>
+            <p id="drill-feedback" class="feedback" role="status" aria-live="polite"></p>
+            <p id="drill-hint-text" class="hint-text" aria-live="polite"></p>
+            <div id="drill-notation-choices" class="notation-choices" role="group" hidden></div>
+            <div class="lesson-actions-primary">
+              <button id="drill-next" class="primary" type="button" hidden></button>
+              <button id="drill-claim" class="secondary" type="button" hidden></button>
+              <button id="drill-hint" class="secondary" type="button"></button>
+              <button id="drill-skip" class="secondary" type="button"></button>
+            </div>
+          </section>
+        </div>
+        <div id="drill-summary" class="practice-setup folio-card" hidden>
+          <h2 id="drill-done-title"></h2>
+          <p id="drill-done-summary"></p>
+          <p id="drill-done-note" class="storage"></p>
+          <div class="practice-actions">
+            <button id="drill-again" class="primary" type="button"></button>
+            <a id="drill-home" class="secondary" href="./"></a>
+          </div>
         </div>
       </section>
     </main>

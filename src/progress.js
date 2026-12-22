@@ -91,3 +91,40 @@ export function knowledgeStatus(points, lessons, records) {
     return { ...point, status };
   });
 }
+
+// Coarse difficulty estimate (1..3) derived from mode, goal type and scripted length.
+export function lessonDifficulty(course) {
+  if (!course || course.mode === 'diagram') return 1;
+  const goalType = course.practice?.goal?.type;
+  const scriptLen = course.practice?.script?.length || 0;
+  if (goalType === 'endgame-win' || scriptLen >= 2) return 3;
+  if (['tactic', 'principle', 'notation'].includes(goalType) || scriptLen === 1) return 2;
+  return 1;
+}
+
+const STATUS_SCORE = { new: 0, practicing: 25, completed: 55, mastered: 90 };
+
+// Per-knowledge mastery score (0..100), target difficulty (1..3) and review pressure.
+// Pure logic used by adaptive daily practice; keeps 1/3/7-day retest intervals intact.
+export function knowledgeMastery(points, lessons, records, mistakes = [], day = localDay()) {
+  const base = knowledgeStatus(points, lessons, records);
+  const mistakeList = Array.isArray(mistakes) ? mistakes : [];
+  return base.map((point) => {
+    const entries = lessons.flatMap((lesson, index) =>
+      lesson.knowledge.includes(point.id) ? [{ lesson, record: records[index] }] : [],
+    );
+    const baseScore = entries.length
+      ? entries.reduce((sum, { record }) => sum + (STATUS_SCORE[lessonStatus(record)] ?? 0), 0) / entries.length
+      : 0;
+    const recentFailures = entries.filter(({ record }) => record?.progress?.checks?.at(-1) === false).length;
+    const cleanBonus =
+      entries.length && entries.every(({ record }) => record?.progress?.checks?.at(-1) === true) ? 10 : 0;
+    const unresolved = mistakeList.filter((item) => item && !item.resolved && item.knowledge === point.id);
+    const weakCount = unresolved.length;
+    const dueMistakes = unresolved.filter((item) => Number.isInteger(item.dueDay) && item.dueDay <= day).length;
+    const dueRetests = entries.filter(({ record }) => isRetestDue(record?.progress, day)).length;
+    const score = Math.max(0, Math.min(100, Math.round(baseScore + cleanBonus - recentFailures * 20 - weakCount * 10)));
+    const targetDifficulty = score < 45 ? 1 : score < 80 ? 2 : 3;
+    return { ...point, score, targetDifficulty, weakCount, dueCount: dueMistakes + dueRetests };
+  });
+}

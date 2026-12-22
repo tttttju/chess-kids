@@ -149,3 +149,13 @@ test('事件流损坏不影响课程存档', () => {
   assert.equal(restored.storageStatus, 'saved');
   assert.equal(storage.getItem(lessonKey(course.id)), lessonBefore);
 });
+
+test('daily-drill-complete 事件校验 solved 与 clean 边界', () => {
+  const storage = memory();
+  assert.equal(appendEvent(storage, { kind: 'daily-drill-complete', t: 100, solved: 5, clean: 3 }), true);
+  assert.equal(appendEvent(storage, { kind: 'daily-drill-complete', t: 101, solved: 0, clean: 0 }), false);
+  assert.equal(appendEvent(storage, { kind: 'daily-drill-complete', t: 102, solved: 3, clean: 4 }), false);
+  assert.equal(appendEvent(storage, { kind: 'daily-drill-complete', t: 103, solved: 3, clean: -1 }), false);
+  assert.equal(loadEvents(storage).length, 1);
+  assert.deepEqual(loadEvents(storage)[0], { kind: 'daily-drill-complete', t: 100, solved: 5, clean: 3 });
+});

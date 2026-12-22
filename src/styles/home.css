@@ -903,3 +903,47 @@
   font-family: var(--f-serif);
   font-weight: 600;
 }
+
+.daily-drill {
+  margin: 1rem 0 0;
+  padding: 1.05rem 1.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.daily-drill-body {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.daily-drill-body h2 {
+  margin: 0 0 0.25rem;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.22rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+.daily-drill-body p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.daily-drill-body .storage {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+.daily-drill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}

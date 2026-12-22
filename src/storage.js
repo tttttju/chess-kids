@@ -12,6 +12,9 @@ const PREFERENCE_KEY = 'chess-kids-preferences-v1';
 const HISTORY_KEY = 'chess-kids-practice-history-v1';
 const FEEDBACK_KEY = 'chess-kids-feedback-v1';
 const EVENTS_KEY = 'chess-kids-events-v1';
+const MISTAKES_KEY = 'chess-kids-mistakes-v1';
+const MISTAKES_VERSION = 1;
+const MISTAKES_LIMIT = 100;
 const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
 const VERSION = 3;
 const GAME_VERSION = 1;
@@ -39,6 +42,7 @@ export const STORAGE_KEYS = Object.freeze({
   history: HISTORY_KEY,
   feedback: FEEDBACK_KEY,
   events: EVENTS_KEY,
+  mistakes: MISTAKES_KEY,
   onlineServer: ONLINE_SERVER_KEY,
 });
 export const LESSON_IDS = Object.freeze(lessons.map((course) => course.id));
@@ -51,6 +55,7 @@ export const PERSONAL_KEYS = Object.freeze([
     HISTORY_KEY,
     FEEDBACK_KEY,
     EVENTS_KEY,
+    MISTAKES_KEY,
   ]),
 ]);
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
@@ -404,6 +409,7 @@ export const EVENT_KINDS = Object.freeze([
   'lesson-restart',
   'practice-start',
   'practice-end',
+  'daily-drill-complete',
 ]);
 const EVENT_VERSION = 1;
 const EVENT_PHASES = ['practice', 'check'];
@@ -418,6 +424,7 @@ const EVENT_FIELDS = {
   'lesson-restart': ['lessonId'],
   'practice-start': ['side', 'assistance', 'level'],
   'practice-end': ['winner', 'reason', 'plies'],
+  'daily-drill-complete': ['solved', 'clean'],
 };
 const isCount = (value, min = 0) => Number.isInteger(value) && value >= min;
 
@@ -470,6 +477,9 @@ function canonicalEvent(event) {
         return null;
       }
       return { ...base, winner: event.winner, reason: event.reason, plies: event.plies };
+    case 'daily-drill-complete':
+      if (!isCount(event.solved, 1) || !isCount(event.clean, 0) || event.clean > event.solved) return null;
+      return { ...base, solved: event.solved, clean: event.clean };
     default:
       return null;
   }
@@ -535,6 +545,90 @@ export function appendEvent(storage, event) {
   if (!stream.available) return false;
   const events = [...stream.events, canonical].slice(-EVENT_LIMIT);
   return writeEventStream(storage, events);
+}
+
+// Mistake notebook: non-authoritative profile-isolated personal key, capped and repaired silently.
+function canonicalMistake(entry) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+  if (typeof entry.id !== 'string' || !entry.id || entry.id.length > 128) return null;
+  if (typeof entry.knowledge !== 'string' || !entry.knowledge) return null;
+  if (![1, 2, 3].includes(entry.difficulty)) return null;
+  if (!isCount(entry.wrongCount, 1) || !isCount(entry.streak, 0)) return null;
+  if (!Number.isInteger(entry.lastSeenDay) || !Number.isInteger(entry.dueDay)) return null;
+  if (typeof entry.resolved !== 'boolean') return null;
+  const base = {
+    id: entry.id,
+    knowledge: entry.knowledge,
+    difficulty: entry.difficulty,
+    wrongCount: entry.wrongCount,
+    streak: entry.streak,
+    lastSeenDay: entry.lastSeenDay,
+    dueDay: entry.dueDay,
+    resolved: entry.resolved,
+  };
+  if (entry.source === 'lesson') {
+    if (!isLessonId(entry.lessonId)) return null;
+    return { ...base, source: 'lesson', lessonId: entry.lessonId };
+  }
+  if (entry.source === 'generated') {
+    if (typeof entry.template !== 'string' || !entry.template || !isCount(entry.seed, 0)) return null;
+    return { ...base, source: 'generated', template: entry.template, seed: entry.seed >>> 0 };
+  }
+  return null;
+}
+
+function capMistakes(entries) {
+  return entries
+    .slice()
+    .sort((a, b) => Number(a.resolved) - Number(b.resolved) || b.lastSeenDay - a.lastSeenDay)
+    .slice(0, MISTAKES_LIMIT);
+}
+
+function writeMistakes(storage, entries) {
+  try {
+    storage.setItem(MISTAKES_KEY, JSON.stringify({ version: MISTAKES_VERSION, entries }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadMistakes(storage) {
+  if (!storage) return [];
+  let raw;
+  try {
+    raw = storage.getItem(MISTAKES_KEY);
+  } catch {
+    return [];
+  }
+  if (raw == null) return [];
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    writeMistakes(storage, []);
+    return [];
+  }
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    data.version !== MISTAKES_VERSION ||
+    !Array.isArray(data.entries)
+  ) {
+    writeMistakes(storage, []);
+    return [];
+  }
+  const cleaned = data.entries.map(canonicalMistake).filter(Boolean);
+  const capped = capMistakes(cleaned);
+  if (capped.length !== data.entries.length) writeMistakes(storage, capped);
+  return capped;
+}
+
+export function saveMistakes(storage, entries) {
+  if (!storage || !Array.isArray(entries)) return false;
+  const cleaned = capMistakes(entries.map(canonicalMistake).filter(Boolean));
+  return writeMistakes(storage, cleaned);
 }
 
 const FACT_KINDS = ['missed-mate', 'lost-piece', 'won-piece', 'responded-check'];

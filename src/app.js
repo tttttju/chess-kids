@@ -9,7 +9,16 @@ import { LearningSession } from './session.js';
 import { EngineClient } from './engine.js';
 import { createStockfishWorker } from './stockfish.js';
 import { PracticeGame } from './practice.js';
-import { appendEvent, loadFeedbackPreferences, saveFeedbackPreferences } from './storage.js';
+import {
+  appendEvent,
+  loadFeedbackPreferences,
+  loadMistakes,
+  saveFeedbackPreferences,
+  saveMistakes,
+} from './storage.js';
+import { lessonDifficulty } from './progress.js';
+import { recordMistake, recordCleanPass, lessonMistakeId } from './adaptive.js';
+import { DrillSession } from './drill.js';
 import { ProfileSession } from './profile-session.js';
 import { CompanionSpeaker } from './companion.js';
 import { Feedback } from './feedback.js';
@@ -18,6 +27,7 @@ import { createOverviewView } from './ui/overview-view.js';
 import { createLessonView, promotionDialog } from './ui/lesson-view.js';
 import { createPracticeView } from './ui/practice-view.js';
 import { createOnlineView } from './ui/online-view.js';
+import { createDrillView } from './ui/drill-view.js';
 import { createProfileView } from './ui/profile-view.js';
 
 let rawStorage;
@@ -38,6 +48,7 @@ const state = {
   rawStorage,
   storage: null,
   session: null,
+  drill: null,
   practice: null,
   feedback: null,
   profileSession: null,
@@ -88,6 +99,7 @@ function flushBusiness() {
 function pauseTransient() {
   stopSpeaking();
   views.lesson?.cancelDrag();
+  views.drill?.cancelDrag();
   views.practice?.cancelDrag();
   views.online?.cancelDrag();
   views.lesson?.closePreview();
@@ -96,12 +108,43 @@ function pauseTransient() {
   state.practice?.suspend();
 }
 
+let pendingMistakeReview = null;
+
+function noteLessonMistake(course) {
+  if (!state.storage || !course) return;
+  const current = loadMistakes(state.storage);
+  const next = recordMistake(current, {
+    source: 'lesson',
+    lessonId: course.id,
+    knowledge: course.knowledge[0],
+    difficulty: lessonDifficulty(course),
+  });
+  saveMistakes(state.storage, next);
+}
+
+function noteLessonCleanPass(course) {
+  if (!state.storage || !course) return;
+  const current = loadMistakes(state.storage);
+  const next = recordCleanPass(current, lessonMistakeId(course.id));
+  saveMistakes(state.storage, next);
+}
+
+function startMistakeReview(entry) {
+  pendingMistakeReview = entry;
+  if (window.location.hash === '#drill') showPage();
+  else window.location.hash = '#drill';
+}
+
 const views = {};
 const ctx = {
   state,
   views,
+  lessons,
   showCompanion,
   recordEvent,
+  noteLessonMistake,
+  noteLessonCleanPass,
+  startMistakeReview,
   companion: { lesson: lessonCompanion, practice: practiceCompanion },
   flushBusiness,
   invalidateTransient: pauseTransient,
@@ -136,12 +179,14 @@ function fillStaticText() {
   $('#about-feedback-link').textContent = text.about.feedback;
   views.overview.fillText();
   views.lesson.fillText();
+  views.drill.fillText();
   views.practice.fillText();
   views.online.fillText();
 }
 
 function initBusiness() {
   state.session = new LearningSession(state.storage);
+  state.drill = new DrillSession(state.storage);
   if (linkedLesson) state.session.select(linkedLesson);
   if (linkedLesson === state.session.course.id && searchParams.has('retest')) {
     if (
@@ -168,6 +213,7 @@ function initBusiness() {
 
   views.overview = createOverviewView(ctx);
   views.lesson = createLessonView(ctx);
+  views.drill = createDrillView(ctx);
   views.practice = createPracticeView(ctx);
   views.online = createOnlineView(ctx);
   views.lesson.setInitialFocus(state.session.selected || 'a1');
@@ -175,6 +221,8 @@ function initBusiness() {
   views.overview.bindEvents();
   views.lesson.bindDrag();
   views.lesson.bindEvents();
+  views.drill.bindDrag();
+  views.drill.bindEvents();
   views.practice.bindDrag();
   views.practice.bindEvents();
   views.online.bindDrag();
@@ -238,19 +286,22 @@ function showPage() {
           ? 'practice'
           : hash === 'online'
             ? 'online'
-            : lesson
-              ? 'lesson'
-              : 'home';
+            : hash === 'drill'
+              ? 'drill'
+              : lesson
+                ? 'lesson'
+                : 'home';
   $('#profile-gate').hidden = true;
-  for (const name of ['home', 'catalog', 'growth', 'profiles', 'practice', 'online', 'lesson']) {
+  for (const name of ['home', 'catalog', 'growth', 'profiles', 'practice', 'online', 'lesson', 'drill']) {
     $('#' + name + '-view').hidden = name !== view;
   }
   for (const link of document.querySelectorAll('[data-nav]')) {
-    if (link.dataset.nav === (view === 'lesson' ? 'catalog' : view)) {
-      link.setAttribute('aria-current', view === 'lesson' ? 'location' : 'page');
+    if (link.dataset.nav === (view === 'lesson' || view === 'drill' ? 'catalog' : view)) {
+      link.setAttribute('aria-current', view === 'lesson' || view === 'drill' ? 'location' : 'page');
     } else link.removeAttribute('aria-current');
   }
   if (view !== 'lesson') views.lesson.cancelDrag();
+  if (view !== 'drill') views.drill.cancelDrag();
   if (view !== 'practice') {
     views.practice.cancelDrag();
     state.practice?.cancelAnalysis();
@@ -275,6 +326,14 @@ function showPage() {
       views.lesson.render();
       showCompanion('lesson', state.session.solved ? 'lesson-already-solved' : 'lesson-welcome');
       recordEvent('lesson-start', { lessonId: state.session.course.id, phase: state.session.phase });
+    } else if (view === 'drill') {
+      if (pendingMistakeReview) {
+        const entry = pendingMistakeReview;
+        pendingMistakeReview = null;
+        views.drill.openMistake(entry);
+      } else {
+        views.drill.openDaily();
+      }
     } else {
       if (view === 'catalog') views.overview.resetMapScroll();
       views.overview.render();
