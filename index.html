@@ -425,6 +425,7 @@
             <p id="progress" class="lesson-progress" aria-live="polite"></p>
             <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
             <p id="hint-text" class="hint-text" aria-live="polite"></p>
+            <div id="notation-choices" class="notation-choices" role="group" hidden></div>
             <div class="lesson-actions-primary">
               <button id="next-button" class="primary" hidden></button>
               <button id="check-button" class="secondary" hidden></button>
@@ -433,6 +434,7 @@
               <button id="skip-button" class="secondary" hidden></button>
             </div>
             <div class="lesson-tools">
+              <button id="preview-button" class="secondary tool-btn" type="button" hidden></button>
               <button id="speak-button" class="secondary tool-btn" hidden></button>
               <button id="reset" class="secondary tool-btn"></button>
             </div>
@@ -575,6 +577,20 @@
         <button id="profile-delete-export" class="secondary" type="button"></button>
         <button id="profile-delete-cancel" class="secondary" type="button"></button>
         <button id="profile-delete-confirm" class="primary danger" type="button"></button>
+      </div>
+    </dialog>
+    <dialog
+      id="lesson-preview-dialog"
+      class="profile-dialog lesson-preview-dialog"
+      aria-labelledby="lesson-preview-title"
+    >
+      <div class="profile-dialog-head">
+        <h2 id="lesson-preview-title"></h2>
+        <button id="lesson-preview-close" class="secondary" type="button"></button>
+      </div>
+      <iframe id="lesson-preview-frame" class="lesson-preview-frame" src="about:blank"></iframe>
+      <div class="dialog-actions">
+        <a id="lesson-preview-full" class="tool-nav" href="rules-animation.html"></a>
       </div>
     </dialog>
     <script type="importmap">

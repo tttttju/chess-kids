@@ -90,6 +90,7 @@ function pauseTransient() {
   views.lesson?.cancelDrag();
   views.practice?.cancelDrag();
   views.online?.cancelDrag();
+  views.lesson?.closePreview();
   views.practice?.cancelIdle();
   state.practice?.cancelAnalysis();
   state.practice?.suspend();

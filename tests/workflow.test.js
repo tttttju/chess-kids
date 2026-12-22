@@ -10,6 +10,10 @@ const memory = () => {
 };
 // Play the solver's route by clicking, selecting a piece first when needed.
 function finish(app) {
+  if (app.notationChoices.length) {
+    app.chooseNotation(app.goal.san);
+    return;
+  }
   for (const step of solve(app.course, app.board, app.goal)) {
     if (app.selected !== step.from) app.click(step.from);
     app.click(step.to, step.promotion);
@@ -380,4 +384,25 @@ test('关卡棋盘的最后一步取最近落子，脚本回应也算，刷新�
   assert.deepEqual(app.lastMove, { from: 'd5', to: 'd4' });
   app.restart();
   assert.equal(app.lastMove, null);
+});
+
+test('记谱选择题：选错计错并提示，选对落子通关且刷新后重放一致', () => {
+  const storage = memory();
+  let app = new LearningSession(storage);
+  app.select('notation-piece');
+  assert.deepEqual(app.previewMove, { from: 'g1', to: 'f3' });
+  app.click('e2');
+  assert.equal(app.solved, false);
+  assert.equal(app.record.errors, 0);
+  app.chooseNotation('Bf3');
+  assert.equal(app.solved, false);
+  assert.equal(app.record.errors, 1);
+  assert.match(app.feedback, /K 王/);
+  app.chooseNotation('Nf3');
+  assert.equal(app.solved, true);
+  assert.equal(app.status, 'completed');
+  assert.equal(app.board.pieceAt('f3')?.type, 'n');
+  app = new LearningSession(storage);
+  assert.equal(app.solved, true);
+  assert.equal(app.board.pieceAt('f3')?.type, 'n');
 });

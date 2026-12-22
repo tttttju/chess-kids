@@ -113,6 +113,35 @@
   font-size: 0.92rem;
 }
 
+.notation-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.notation-choice {
+  min-height: 44px;
+  font-family: var(--f-latin);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+
+.lesson-preview-dialog {
+  width: min(94vw, 880px);
+  max-width: 880px;
+}
+
+.lesson-preview-frame {
+  width: 100%;
+  height: min(68vh, 520px);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: #07090a;
+  display: block;
+}
+
 .lesson-actions-primary,
 .practice-actions {
   display: flex;

@@ -76,6 +76,7 @@ export const text = {
     restartDamaged: '重新开始并替换本关存档',
     speak: '读给我听',
     claimDraw: '申请和棋',
+    preview: '看一遍',
     retestDue: '到期复测',
     retest: (title) => `再来挑战：${title}`,
     recommended: (title) => `推荐练习：${title}`,
@@ -135,6 +136,16 @@ export const text = {
     principleBlocksCenter: '这样走会挡住还没动过的中心兵，让后面的象出不来，换个位置试试。',
     principleNotMinor: '这一关练习出动马和象，找找底线上还没出发的轻子。',
     principleKingSafety: '先保护国王：可以立刻王车易位，或者把挡在王和车之间的轻子安全出动。',
+    notationWrongPiece: '记谱开头的字母代表棋子（K 王、Q 后、R 车、B 象、N 马，没有字母是兵），换一枚棋子试试。',
+    notationWrongSquare: '棋子选对了！再核对一下字母竖线和数字横排的交叉格。',
+    notationNeedsCapture: '记谱里的「x」表示吃子，这一步需要吃掉对方棋子。',
+    notationNeedsCastle: 'O-O 是短易位、O-O-O 是长易位，请点白王向车的方向走两格。',
+    notationWrongPromotion: '记谱「=」后面的字母代表要升变成的棋子（Q 后、R 车、B 象、N 马），再核对一下。',
+    notationPickChoice: '请点击右侧按钮，选出这一步对应的记谱。',
+    notationChoicePiece: '看看棋盘上移动的是哪一枚棋子：K 王、Q 后、R 车、B 象、N 马，兵不写棋子字母。',
+    notationChoiceSquare: '棋子字母对了，再核对一下落点格子的字母和数字。',
+    notationChoiceSpecial: '易位记作 O-O（短易位）或 O-O-O（长易位），兵升变在格子后加 =Q 等棋子字母。',
+    notationChoiceGeneric: '这个记谱和棋盘上标出的走法不一样，再对照棋子和落点看看。',
   },
 
   demo: {
@@ -142,8 +153,20 @@ export const text = {
     legal: (name, from, to) => `示范：白${name}可以从 ${from} 走到 ${to}。`,
     sequence: (steps) => `示范：${steps.join('，再')}。`,
     step: (name, from, to, promo) => `白${name} ${from}→${to}${promo ? `（升变为${promo}）` : ''}`,
+    notation: (san) => `示范：这一步的正确记谱是 ${san}。`,
     claim: '然后点"申请和棋"。',
     none: '这次找不到能完成任务的走法，请重新开始。',
+  },
+
+  notation: {
+    choicesLabel: '选出这一步的正确记谱',
+  },
+
+  preview: {
+    title: (name) => `看一遍 · ${name}`,
+    close: '回到练习',
+    openFull: '打开完整规则动画',
+    frameTitle: '规则动画演示',
   },
 
   practice: {

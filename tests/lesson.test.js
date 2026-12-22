@@ -14,6 +14,7 @@ import {
   nextLesson,
   goalMet,
   claimReady,
+  notationChoiceReason,
 } from '../src/lesson.js';
 import { adjacentSquare } from '../src/navigation.js';
 
@@ -742,4 +743,59 @@ test('principle 目标：中心控制、轻子出动、国王安全与多解/提
     attempt(clearBishop, createBoard(clearBishop, 'practice'), clearBishop.practice.goal, 'f1', 'c4').status,
     'solved',
   );
+});
+
+test('notation 目标：play-san 与 choose-san 错误原因及示范校验', () => {
+  const sq = lessons.find((course) => course.id === 'notation-square');
+  const sqBoard = createBoard(sq, 'practice');
+  const wrongPiece = attempt(sq, sqBoard, sq.practice.goal, 'g1', 'f3');
+  assert.equal(wrongPiece.reason, 'notationWrongPiece');
+  assertSpecificMessage(sq, sqBoard, 'g1', wrongPiece);
+  const wrongSquare = attempt(sq, sqBoard, sq.practice.goal, 'e2', 'e3');
+  assert.equal(wrongSquare.reason, 'notationWrongSquare');
+  assertSpecificMessage(sq, sqBoard, 'e2', wrongSquare);
+  assert.equal(attempt(sq, sqBoard, sq.practice.goal, 'e2', 'e4').status, 'solved');
+
+  const cap = lessons.find((course) => course.id === 'notation-capture');
+  const capBoard = createBoard(cap, 'practice');
+  const needsCap = attempt(cap, capBoard, cap.practice.goal, 'c4', 'b5');
+  assert.equal(needsCap.reason, 'notationNeedsCapture');
+  assertSpecificMessage(cap, capBoard, 'c4', needsCap);
+  assert.equal(attempt(cap, capBoard, cap.practice.goal, 'c4', 'f7').status, 'solved');
+
+  const castleCourse = {
+    id: 'sample-notation-castle',
+    mode: 'legal',
+    piece: 'k',
+    practice: {
+      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+      goal: { type: 'notation', kind: 'play-san', san: 'O-O' },
+    },
+  };
+  const castleBoard = createBoard(castleCourse, 'practice');
+  const needsCastle = attempt(castleCourse, castleBoard, castleCourse.practice.goal, 'a2', 'a3');
+  assert.equal(needsCastle.reason, 'notationNeedsCastle');
+  assertSpecificMessage(castleCourse, castleBoard, 'a2', needsCastle);
+
+  const promoCourse = {
+    id: 'sample-notation-promo',
+    mode: 'legal',
+    piece: 'p',
+    practice: {
+      fen: '8/P6k/8/8/8/8/8/7K w - - 0 1',
+      goal: { type: 'notation', kind: 'play-san', san: 'a8=Q' },
+    },
+  };
+  const promoBoard = createBoard(promoCourse, 'practice');
+  const wrongPromo = attempt(promoCourse, promoBoard, promoCourse.practice.goal, 'a7', 'a8', 'r');
+  assert.equal(wrongPromo.reason, 'notationWrongPromotion');
+  assertSpecificMessage(promoCourse, promoBoard, 'a7', wrongPromo);
+  assert.equal(attempt(promoCourse, promoBoard, promoCourse.practice.goal, 'a7', 'a8', 'q').status, 'solved');
+
+  const piece = lessons.find((course) => course.id === 'notation-piece');
+  assert.equal(notationChoiceReason('Bf3', piece.practice.goal), 'notationChoicePiece');
+  assert.equal(notationChoiceReason('Ng3', piece.practice.goal), 'notationChoiceSquare');
+  const special = lessons.find((course) => course.id === 'notation-special');
+  assert.equal(notationChoiceReason('O-O-O', special.practice.goal), 'notationChoiceSpecial');
+  assert.match(demonstration(piece, createBoard(piece, 'practice'), piece.practice.goal), /Nf3/);
 });

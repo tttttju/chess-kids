@@ -1,7 +1,7 @@
 # 阶段 3 进阶课程设计（微缩王国·进阶卷 MVP 与目标求解器可行性验证）
 
 日期：2026-12-22
-状态：MVP 已实现（2026-12-22）：已完成 3 类新目标求解器、进阶三卷 26 关课程（总计 60 关 / 9 个地区）及 3 张新地区插画；`notation` 记谱课程、`puzzle-generator.js` 与关内「看一遍」讲解页留待第二期。
+状态：阶段 3 已完整实现（2026-12-22）：进阶三卷 26 关 + 记谱 6 关（全站 **66 关 / 28 个知识点 / 9 个地区**）、6 模板确定性题库生成器（`src/puzzle-generator.js`，可批量生成 100+ 不重复已校验题目）、以及关内「看一遍」规则动画嵌入预览（`src/lesson-preview.js` + `rules-animation.html?chapter=N&embed=1`）均已落地并通过验证。
 
 关联文档：[`2026-12-10-ten-x-upgrade-design.md`](2026-12-10-ten-x-upgrade-design.md) 第 4.2 节；[`2026-12-19-maturity-roadmap-design.md`](2026-12-19-maturity-roadmap-design.md) 第 6.2 节；总体计划与进展见 [`docs/progress.md`](../progress.md)。模块边界遵循 `AGENTS.md`。
 
@@ -141,3 +141,24 @@
 | 正式关卡中 `promote-safe` 未指定 `piece` 导致示范升象 | 孩子看到反直觉的 `e7e8b` 示范 | 编写正式关卡时显式指定 `piece: 'q'`，或在 `solveEndgame` 升变排序中优先 `q`。 |
 | 新增 26 关后 `zcool-xiaowei-title.woff2` 逼近 45 KB | `tests/font-subset.test.js` 失败 | 新关卡标题优先复用现有常用汉字，并精简 `title-subset-chars.txt`；仅大标题使用 `--f-display`。 |
 | `principle` / `tactic` 多解或意外反例 | 误放过送子走法或误拒合理好棋 | 每关同时写正向多解断言与典型反例断言，并在试玩后根据儿童常见误着微调错误提示顺序。 |
+
+## 7. 阶段 3 第二期实现记录（2026-12-22）
+
+### 7.1 `notation` 记谱课程（6 关，归入「开局营地」）
+
+- `src/lesson.js` 新增 `evaluateNotation()` 与 `notationChoiceReason()`，支持 `play-san`（看棋谱走子）与 `choose-san`（看棋盘高亮走法选记谱），在 `src/text.js` 补齐针对性提示（棋子字母、格子、吃子、易位、升变、特殊记谱）。
+- `src/session.js` 新增 `notationChoices`、`previewMove`、`chooseNotation()`，选择错误计错并提示，选择正确执行落子与 `replay()` 校验。
+- `src/courses.js` 新增知识点 `notation`（「读懂棋谱」）与 6 关：`notation-square`（认读棋盘坐标）、`notation-piece`（认读棋子记谱）、`notation-play-piece`（看棋谱走棋子）、`notation-capture`（看棋谱吃子）、`notation-special`（特殊走法记谱）、`notation-sequence`（读两步棋谱）；`src/map.js` 将 `notation` 归入 `camp`（全站共 **66 关 / 28 个知识点 / 9 个地区**）。
+- 字体子集重建后 `assets/fonts/zcool-xiaowei-title.woff2` 为 **42.9 KB**（211 字，低于 45 KB 上限）。
+
+### 7.2 确定性题库生成器（`src/puzzle-generator.js`）
+
+- 采用 `mulberry32` 固定种子 PRNG，内置 6 个受控模板：`mate-in-one-rook`、`mate-in-one-queen`、`knight-fork`、`safe-capture`、`pin-line`、`pawn-promote-race`。
+- 每道生成题均经 `RulesGame` 合法性检查（黑王开局未被将军、未终局）、`solve()` 可解性检查、`solutionCount >= 1 && < legalMoveCount`（确保存在非目标干扰走法）、`attempt()` 与 `replay()` 端到端校验，并记录 `difficulty`（1–3）与 `solutionCount`。
+- `tests/puzzle-generator.test.js` 实测 `generateBatch({ count: 100, baseSeed: 20261222 })` 耗时 **1280 ms**，产出 **100 道局面不重复且覆盖全部 6 个模板**的已校验题（叠加 66 个手写关共 166+ 题目），可直接供阶段 4 自适应练习抽题。
+
+### 7.3 关内「看一遍」规则动画嵌入预览
+
+- 新增 `src/lesson-preview.js`（纯映射逻辑 `previewChapterFor(course)`），将基础规则课映射至 `rules-animation.html` 第 0–11 课（其中 `en-passant` / `en-passant-timing` 映射至第 8 课），进阶课返回 `null`。
+- `rules-animation.html` 支持 `?chapter=N&embed=1` 参数（初始化 `idx` 后预加载对应配音，嵌入模式下隐藏页眉与底部时间轴）。
+- `index.html`、`src/ui/lesson-view.js` 与 `src/styles/views.css` 接入 `#preview-button` 与 `#lesson-preview-dialog` 弹窗；关闭弹窗或档案切换 `pauseTransient()` 时立即将 `iframe.src` 重置为 `about:blank`，停止动画与配音。

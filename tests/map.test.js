@@ -20,7 +20,7 @@ test('九个地区合起来覆盖全部知识点，每关只归入一个地区',
   assert.equal(REGIONS.length, 9);
 });
 
-test('60 关每关恰好一个站点，顺序与课程一致', () => {
+test('66 关每关恰好一个站点，顺序与课程一致', () => {
   const map = buildMap(lessons, freshRecords());
   assert.equal(map.stations.length, lessons.length);
   assert.deepEqual(map.stations.map((station) => station.id).sort(), lessons.map((course) => course.id).sort());

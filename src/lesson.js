@@ -436,6 +436,44 @@ function solveEndgame(board, goal, remainingWhiteMoves) {
   return null;
 }
 
+const stripCheck = (san) => String(san || '').replace(/[+#]+$/, '');
+const sanMatches = (actual, expected) =>
+  /[+#]$/.test(expected) ? actual === expected : stripCheck(actual) === expected;
+
+function evaluateNotation(goal, board, move, context = {}) {
+  if (!board.game) return { met: false, reason: null };
+  if (goal.kind === 'choose-san') {
+    const met =
+      move.from === goal.from &&
+      move.to === goal.to &&
+      (!goal.promotion || move.promotion === goal.promotion) &&
+      sanMatches(move.san, goal.san);
+    return { met, reason: met ? null : 'notationPickChoice' };
+  }
+  if (goal.kind === 'play-san') {
+    if (sanMatches(move.san, goal.san)) return { met: true, reason: null };
+    const expected = context.before?.allMoves().find((item) => sanMatches(item.san, goal.san));
+    if (expected && /[kq]/.test(expected.flags || '')) return { met: false, reason: 'notationNeedsCastle' };
+    if (goal.san.includes('x') && !move.captured) return { met: false, reason: 'notationNeedsCapture' };
+    if (goal.san.includes('=') && expected && move.promotion !== expected.promotion) {
+      return { met: false, reason: 'notationWrongPromotion' };
+    }
+    if (expected && move.piece !== expected.piece) return { met: false, reason: 'notationWrongPiece' };
+    return { met: false, reason: 'notationWrongSquare' };
+  }
+  throw new Error(`未知的记谱目标类型：${goal.kind}`);
+}
+
+export function notationChoiceReason(choice, goal) {
+  const expected = goal?.san || '';
+  if (expected.startsWith('O-') || expected.includes('=')) return 'notationChoiceSpecial';
+  const pieceOf = (san) => san.match(/^[KQRBN]/)?.[0] || '';
+  const squareOf = (san) => san.match(/[a-h][1-8]/)?.[0] || '';
+  if (pieceOf(String(choice || '')) !== pieceOf(expected)) return 'notationChoicePiece';
+  if (squareOf(String(choice || '')) !== squareOf(expected)) return 'notationChoiceSquare';
+  return 'notationChoiceGeneric';
+}
+
 export function evaluateGoal(goal, board, move, context = {}) {
   if (!move) return { met: false, reason: null };
   const flags = move.flags || '';
@@ -485,6 +523,8 @@ export function evaluateGoal(goal, board, move, context = {}) {
       return evaluatePrinciple(goal, board, move, context);
     case 'endgame-win':
       return evaluateEndgameImmediate(goal, board, move);
+    case 'notation':
+      return evaluateNotation(goal, board, move, context);
     default:
       throw new Error(`未知的目标类型：${goal.type}`);
   }
@@ -531,7 +571,7 @@ export function solve(course, board, goal) {
         const next = probe.clone();
         const wasCheck = Boolean(next.inCheck);
         const played = play(next, candidate);
-        if (goalMet(goal, next, played, { inCheckBefore: wasCheck })) return [...path, played];
+        if (goalMet(goal, next, played, { inCheckBefore: wasCheck, before: probe })) return [...path, played];
       }
       return null;
     }
@@ -810,6 +850,7 @@ export function clueSquares(course, board, goal, from) {
 }
 
 export function demonstration(course, board, goal) {
+  if (goal.type === 'notation' && goal.kind === 'choose-san') return text.demo.notation(goal.san);
   const path = solve(course, board, goal);
   if (!path) return text.demo.none;
   if (course.mode === 'legal' && path.length === 1 && goal.type !== 'claim-draw') {

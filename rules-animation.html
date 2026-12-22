@@ -198,6 +198,10 @@ button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
   .timeline{width:100%} .tick{font-size:10px; letter-spacing:0}
   .mast .side{display:none}
 }
+html.is-embed .mast, html.is-embed .timeline{display:none}
+html.is-embed .app{grid-template-rows:1fr auto; gap:12px; padding-block:10px 14px}
+html.is-embed .boardwrap{width:min(calc(100vh - 130px), 52vw, 520px)}
+html.is-embed .controls{grid-template-columns:auto; justify-content:center}
 @media (prefers-reduced-motion:reduce){
   .candle,.pc.in svg,.pc.hop svg,.pc.flash svg,.panel.swap > *{animation:none}
   #motes{display:none}
@@ -279,10 +283,14 @@ const list = v => Array.isArray(v) ? v : v.trim().split(/\s+/);
 
 /* ───────── 舞台 ───────── */
 const board = $('#board'), elPieces = $('#pieces'), elMarks = $('#marks'), elTop = $('#marksTop'), elPaths = $('#paths'), elNote = $('#note'), elStamp = $('#stamp');
+const urlParams = new URLSearchParams(location.search);
+if (urlParams.get('embed') === '1') document.documentElement.classList.add('is-embed');
+const paramChapter = Number.parseInt(urlParams.get('chapter') ?? '', 10);
+const initialChapter = Number.isInteger(paramChapter) && paramChapter >= 0 && paramChapter < CH.length ? paramChapter : 0;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOVE = 700, CANCEL = Symbol('cancel');
 const pieces = new Map();
-let gen = 0, idx = 0, playing = !reduced, ended = false, speed = 1;
+let gen = 0, idx = initialChapter, playing = !reduced, ended = false, speed = 1;
 
 /* ───────── 配音：读完再走，故障静默 ───────── */
 const VOICE_KEY = 'chess-kids-rules-voice-v1';
@@ -510,7 +518,7 @@ resize(); requestAnimationFrame(frame);
 /* ───────── 开场：首帧即是摆好的棋盘 ───────── */
 function start(data){
   for (const [sq, w] of parse(START)) place(sq, w.c, w.t);
-  run(Number.isInteger(data && data.idx) ? data.idx : 0);
+  run(Number.isInteger(data && data.idx) ? data.idx : initialChapter);
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ idx }));

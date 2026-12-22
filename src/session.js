@@ -11,6 +11,7 @@ import {
   clueSquares,
   demonstration,
   claimReady,
+  notationChoiceReason,
 } from './lesson.js';
 import { load, save, freshRecord, loadActiveLesson, saveActiveLesson, storageMessage } from './storage.js';
 import { requestHint, completeAttempt, restartProgress, lessonStatus } from './progress.js';
@@ -80,7 +81,16 @@ export class LearningSession {
     return move ? { from: move.from, to: move.to } : null;
   }
   get targetSquares() {
+    if (this.previewMove) return [this.previewMove.to];
     return this.goal.square && !this.solved ? [this.goal.square] : [];
+  }
+  get notationChoices() {
+    return this.goal.type === 'notation' && this.goal.kind === 'choose-san' && !this.solved ? this.goal.choices : [];
+  }
+  get previewMove() {
+    return this.goal.type === 'notation' && this.goal.kind === 'choose-san' && !this.solved
+      ? { from: this.goal.from, to: this.goal.to }
+      : null;
   }
   get hintsAvailable() {
     return this.phase === 'practice' && !this.solved;
@@ -109,6 +119,7 @@ export class LearningSession {
 
   welcome() {
     if (this.solved) return text.feedback.welcomeSolved;
+    if (this.notationChoices.length) return text.feedback.notationPickChoice;
     const piece = this.selected && this.board.pieceAt(this.selected);
     return piece ? text.feedback.welcome(pieces[piece.type].name) : text.feedback.welcomeMany;
   }
@@ -151,6 +162,10 @@ export class LearningSession {
   click(square, promotion) {
     if (this.solved) {
       this.feedback = text.feedback.alreadySolved;
+      return;
+    }
+    if (this.notationChoices.length) {
+      this.feedback = text.feedback.notationPickChoice;
       return;
     }
     const piece = this.board.pieceAt(square);
@@ -211,6 +226,32 @@ export class LearningSession {
     if (!this.hintsAvailable) return;
     this.record.progress = requestHint(this.progress);
     this.record.started = true;
+    this.persist();
+  }
+
+  chooseNotation(choice) {
+    if (this.solved || !this.notationChoices.length) return;
+    const { record } = this;
+    record.started = true;
+    if (choice !== this.goal.san) {
+      record.errors++;
+      this.feedback = text.feedback[notationChoiceReason(choice, this.goal)] || text.feedback.notationChoiceGeneric;
+      this.persist();
+      return;
+    }
+    const { from, to, promotion } = this.goal;
+    const result = attempt(this.course, this.board, this.goal, from, to, promotion);
+    if (result.status !== 'solved') return;
+    record.moves = [...record.moves, { from, to, ...(promotion ? { promotion } : {}) }];
+    this.solved = true;
+    this.selected = null;
+    record.progress = completeAttempt(this.progress, this.phase, record.errors);
+    this.feedback =
+      this.phase === 'practice'
+        ? text.feedback.solved
+        : record.errors
+          ? text.feedback.checkFinishedWithErrors
+          : text.feedback.checkPassed;
     this.persist();
   }
 

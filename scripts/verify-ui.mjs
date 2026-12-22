@@ -285,7 +285,7 @@ try {
     ),
   }));
   check(!mapInfo.hidden && mapInfo.regions === 9, `课程目录默认地图应显示 9 个地区（${mapInfo.regions}）`);
-  check(mapInfo.stations === 60, `闯关地图站点数不是 60（${mapInfo.stations}）`);
+  check(mapInfo.stations === 66, `闯关地图站点数不是 66（${mapInfo.stations}）`);
   check(mapInfo.next === 1 && mapInfo.current === 'step', '闯关地图没有标出一个下一站');
   check(mapInfo.note.includes('下一站'), `地图顶部没有显示下一站提示：${mapInfo.note}`);
   check(
@@ -339,8 +339,8 @@ try {
     listPressed: document.querySelector('#catalog-list-btn').getAttribute('aria-pressed'),
   }));
   check(
-    listState.mapHidden && !listState.listHidden && listState.links === 60,
-    `切换到列表没有显示 60 关课程列表（${listState.links}）`,
+    listState.mapHidden && !listState.listHidden && listState.links === 66,
+    `切换到列表没有显示 66 关课程列表（${listState.links}）`,
   );
   check(listState.mapPressed === 'false' && listState.listPressed === 'true', '视图切换按钮的选中状态没有更新');
   await page.click('#catalog-map-btn');
@@ -374,6 +374,44 @@ try {
     advInfo.title === '马的王车捉双' && advInfo.squares === 64 && advInfo.companionLine.length > 0,
     `进阶关卡加载异常：${JSON.stringify(advInfo)}`,
   );
+
+  // Verify notation multiple-choice lesson (choose-san).
+  await page.goto(base + '/?lesson=notation-piece', { waitUntil: 'networkidle0' });
+  await page.waitForSelector('#notation-choices button', { visible: true });
+  const choiceCount = await page.$$eval('#notation-choices button', (items) => items.length);
+  check(choiceCount === 4, `记谱选择题应有 4 个选项（${choiceCount}）`);
+  await page.click('#notation-choices button[data-choice="Bf3"]');
+  const wrongFeedback = await page.$eval('#feedback', (el) => el.textContent.trim());
+  check(wrongFeedback.includes('K 王'), `记谱选错棋子未给出针对性提示：${wrongFeedback}`);
+  await page.click('#notation-choices button[data-choice="Nf3"]');
+  const knightMoved = await page.$eval('#board [data-square="f3"]', (el) => Boolean(el.querySelector('.piece')));
+  check(knightMoved, '选择正确记谱 Nf3 后白马没有走到 f3');
+
+  // Verify in-lesson "看一遍" embedded rules-animation preview dialog.
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.goto(base + '/?lesson=rook-vertical', { waitUntil: 'networkidle0' });
+  await page.waitForSelector('#preview-button', { visible: true });
+  await page.click('#preview-button');
+  await page.waitForSelector('#lesson-preview-dialog[open]', { visible: true });
+  const frameHandle = await page.$('#lesson-preview-frame');
+  const previewFrame = await frameHandle.contentFrame();
+  await previewFrame.waitForFunction(() => document.querySelector('#title')?.textContent?.trim() === '车', {
+    timeout: 5000,
+  });
+  const previewSrc = await page.$eval('#lesson-preview-frame', (el) => el.getAttribute('src'));
+  check(previewSrc === 'rules-animation.html?chapter=2&embed=1', `关内预览地址不正确：${previewSrc}`);
+  await page.click('#lesson-preview-close');
+  const closedInfo = await page.evaluate(() => ({
+    open: document.querySelector('#lesson-preview-dialog').open,
+    src: document.querySelector('#lesson-preview-frame').getAttribute('src'),
+  }));
+  check(!closedInfo.open && closedInfo.src === 'about:blank', `关闭预览后未清空 iframe：${JSON.stringify(closedInfo)}`);
+  // Clear notation-piece test artifacts so subsequent daily-task and empty-error report checks start clean.
+  await page.evaluate(() => {
+    localStorage.removeItem('chess-kids-events-v1');
+    localStorage.removeItem('chess-kids-lesson-v1:notation-piece');
+    localStorage.removeItem('chess-kids-active-lesson');
+  });
 
   // Drag a rook with the mouse, then reset for the keyboard check.
   await page.setViewport({ width: 1024, height: 768 });

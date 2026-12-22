@@ -14,7 +14,7 @@ export const REGIONS = [
   { id: 'castle', knowledge: ['castling', 'draws'] },
   { id: 'workshop', knowledge: ['tactic-fork', 'tactic-pin', 'tactic-skewer', 'tactic-combo'] },
   { id: 'tower', knowledge: ['endgame-mate', 'endgame-promotion'] },
-  { id: 'camp', knowledge: ['opening-center', 'opening-develop', 'opening-safety'] },
+  { id: 'camp', knowledge: ['opening-center', 'opening-develop', 'opening-safety', 'notation'] },
 ];
 
 export function regionFor(course) {

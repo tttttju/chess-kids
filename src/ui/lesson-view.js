@@ -3,12 +3,15 @@
 import { lessons, pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { nextLesson } from '../lesson.js';
+import { previewChapterFor } from '../lesson-preview.js';
 import { $, setButtonContent, stopSpeaking } from './dom.js';
 import { gridButtons, renderBoardCoords, attachDrag, askPromotion, createBoardAnimator } from './board-view.js';
 import { selectCourse } from './lesson-nav.js';
 
 const board = $('#board');
 const promotionDialog = $('#promotion-dialog');
+const previewDialog = $('#lesson-preview-dialog');
+const previewFrame = $('#lesson-preview-frame');
 
 function squareLabel(square, occupant, isTarget, isClue, isLastMove) {
   const piece = occupant
@@ -29,8 +32,49 @@ export function createLessonView(ctx) {
     setButtonContent($('#hint-button'), 'hint', text.button.hint);
     $('#skip-button').textContent = text.button.skip;
     $('#claim-button').textContent = text.button.claimDraw;
+    setButtonContent($('#preview-button'), 'play', text.button.preview);
+    $('#lesson-preview-close').textContent = text.preview.close;
+    $('#lesson-preview-full').textContent = text.preview.openFull;
     setButtonContent($('#speak-button'), 'speak', text.button.speak);
     $('#speak-button').hidden = !('speechSynthesis' in window);
+  }
+
+  function closePreview() {
+    if (previewFrame) previewFrame.src = 'about:blank';
+    if (previewDialog?.open) previewDialog.close();
+  }
+
+  function openPreview() {
+    const chapter = previewChapterFor(ctx.state.session.course);
+    if (!chapter || !previewDialog || !previewFrame) return;
+    $('#lesson-preview-title').textContent = text.preview.title(chapter.title);
+    previewFrame.title = text.preview.frameTitle;
+    previewFrame.src = chapter.embedHref;
+    $('#lesson-preview-full').href = chapter.href;
+    previewDialog.showModal();
+  }
+
+  function renderNotationChoices(session) {
+    const box = $('#notation-choices');
+    if (!box) return;
+    const choices = session.notationChoices;
+    box.hidden = !choices.length;
+    if (!choices.length) {
+      box.replaceChildren();
+      return;
+    }
+    box.setAttribute('aria-label', text.notation.choicesLabel);
+    box.replaceChildren(
+      ...choices.map((choice) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary notation-choice';
+        button.dataset.choice = choice;
+        button.textContent = choice;
+        button.addEventListener('click', () => chooseNotation(choice));
+        return button;
+      }),
+    );
   }
 
   function renderPanel() {
@@ -63,6 +107,9 @@ export function createLessonView(ctx) {
     skipButton.hidden = !checking || session.solved;
     claimButton.hidden = !session.claimable;
     hintButton.disabled = !session.hintsAvailable || progress.hintLevel >= 3;
+    const previewButton = $('#preview-button');
+    if (previewButton) previewButton.hidden = !previewChapterFor(course);
+    renderNotationChoices(session);
     $('#progress').textContent =
       checking && !session.solved ? text.progress.checking : text.progress[status] || text.progress.practicing;
   }
@@ -78,7 +125,11 @@ export function createLessonView(ctx) {
     renderBoardCoords($('#lesson-ranks'), $('#lesson-files'), false);
     board.replaceChildren(
       ...gridButtons(session.board, {
-        selected: session.selected && !session.solved ? session.selected : null,
+        selected: session.previewMove
+          ? session.previewMove.from
+          : session.selected && !session.solved
+            ? session.selected
+            : null,
         targets: new Set(session.targetSquares),
         clues: new Set(session.clueSquares),
         lastMove: session.lastMove,
@@ -126,6 +177,22 @@ export function createLessonView(ctx) {
     announceLessonTap(before);
   }
 
+  function chooseNotation(choice) {
+    const session = ctx.state.session;
+    if (ctx.state.switching || ctx.state.frozen) return;
+    const before = {
+      solved: session.solved,
+      errors: session.record.errors,
+      key: session.board.key,
+      selected: session.selected,
+    };
+    session.chooseNotation(choice);
+    const newlySolved = session.solved && !before.solved;
+    const celebrateSquares = newlySolved ? [session.lastMove?.to].filter(Boolean) : [];
+    render({ celebrateSquares });
+    announceLessonTap(before);
+  }
+
   // The companion only reacts after the session has already decided the outcome.
   function announceLessonTap(before) {
     const session = ctx.state.session;
@@ -166,7 +233,11 @@ export function createLessonView(ctx) {
     const session = ctx.state.session;
     lessonDrag = attachDrag(board, {
       canStart: (square) =>
-        !ctx.state.frozen && !ctx.state.switching && !session.solved && session.board.pieceAt(square)?.color === 'w',
+        !ctx.state.frozen &&
+        !ctx.state.switching &&
+        !session.solved &&
+        !session.notationChoices.length &&
+        session.board.pieceAt(square)?.color === 'w',
       piece: (square) => session.board.pieceAt(square),
       version: () => session.record.moves.length,
       select: (square) => clickSquare(square),
@@ -237,6 +308,11 @@ export function createLessonView(ctx) {
       afterAction();
       ctx.showCompanion('lesson', 'lesson-restarted');
     });
+    $('#preview-button')?.addEventListener('click', openPreview);
+    $('#lesson-preview-close')?.addEventListener('click', closePreview);
+    previewDialog?.addEventListener('close', () => {
+      if (previewFrame) previewFrame.src = 'about:blank';
+    });
     $('#speak-button').addEventListener('click', () => {
       const session = ctx.state.session;
       stopSpeaking();
@@ -255,6 +331,7 @@ export function createLessonView(ctx) {
     },
     bindDrag,
     bindEvents,
+    closePreview,
     cancelDrag: () => lessonDrag?.cancel(),
   };
 }
