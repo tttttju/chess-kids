@@ -3,7 +3,7 @@
   "clips": [
     {
       "id": "6b64ecdc",
-      "file": "l001.m4a",
+      "file": "6b64ecdc.m4a",
       "seconds": 1.447,
       "textHash": "6b64ecdc",
       "text": "认识棋盘",
@@ -11,7 +11,7 @@
     },
     {
       "id": "67d74774",
-      "file": "l002.m4a",
+      "file": "67d74774.m4a",
       "seconds": 8.556,
       "textHash": "67d74774",
       "text": "竖线用字母命名，横排用数字命名。把白后走到 e5——e 线和第 5 横排交叉的格子。",
@@ -19,7 +19,7 @@
     },
     {
       "id": "e27f7be8",
-      "file": "l003.m4a",
+      "file": "e27f7be8.m4a",
       "seconds": 6.334,
       "textHash": "e27f7be8",
       "text": "观察：星星在哪条字母竖线和哪条数字横排的交点上？",
@@ -27,7 +27,7 @@
     },
     {
       "id": "1c789422",
-      "file": "l004.m4a",
+      "file": "1c789422.m4a",
       "seconds": 5.905,
       "textHash": "1c789422",
       "text": "线索：先找字母，再找数字，两线的交点就是星星。",
@@ -35,7 +35,7 @@
     },
     {
       "id": "a04137f4",
-      "file": "l005.m4a",
+      "file": "a04137f4.m4a",
       "seconds": 1.613,
       "textHash": "a04137f4",
       "text": "轮流行动",
@@ -43,7 +43,7 @@
     },
     {
       "id": "8fcc5c7a",
-      "file": "l006.m4a",
+      "file": "8fcc5c7a.m4a",
       "seconds": 11.614,
       "textHash": "8fcc5c7a",
       "text": "白棋先走，黑棋回应，然后又轮到白棋。先点白兵走到 e4，再让马一步步跳到 e5。",
@@ -51,7 +51,7 @@
     },
     {
       "id": "bafac7a3",
-      "file": "l007.m4a",
+      "file": "bafac7a3.m4a",
       "seconds": 3.352,
       "textHash": "bafac7a3",
       "text": "观察：现在轮到哪一方走棋？",
@@ -59,7 +59,7 @@
     },
     {
       "id": "a9d3c7c8",
-      "file": "l008.m4a",
+      "file": "a9d3c7c8.m4a",
       "seconds": 6.491,
       "textHash": "a9d3c7c8",
       "text": "线索：白棋走一步，黑棋走一步，星星要走好几步才到。",
@@ -67,7 +67,7 @@
     },
     {
       "id": "02f47746",
-      "file": "l009.m4a",
+      "file": "02f47746.m4a",
       "seconds": 1.948,
       "textHash": "02f47746",
       "text": "认识车的走法",
@@ -75,7 +75,7 @@
     },
     {
       "id": "81d9ba8a",
-      "file": "l010.m4a",
+      "file": "81d9ba8a.m4a",
       "seconds": 6.316,
       "textHash": "81d9ba8a",
       "text": "让白车走到有星星的格子。车可以沿横线或竖线移动。",
@@ -83,7 +83,7 @@
     },
     {
       "id": "0608b8d9",
-      "file": "l011.m4a",
+      "file": "0608b8d9.m4a",
       "seconds": 1.978,
       "textHash": "0608b8d9",
       "text": "车的横向移动",
@@ -91,7 +91,7 @@
     },
     {
       "id": "044b0d2b",
-      "file": "l012.m4a",
+      "file": "044b0d2b.m4a",
       "seconds": 3.485,
       "textHash": "044b0d2b",
       "text": "让白车沿横线走到星星所在的格子。",
@@ -99,7 +99,7 @@
     },
     {
       "id": "d2ceda9a",
-      "file": "l013.m4a",
+      "file": "d2ceda9a.m4a",
       "seconds": 1.146,
       "textHash": "d2ceda9a",
       "text": "车吃子",
@@ -107,7 +107,7 @@
     },
     {
       "id": "24e8eeca",
-      "file": "l014.m4a",
+      "file": "24e8eeca.m4a",
       "seconds": 10.462,
       "textHash": "24e8eeca",
       "text": "用白车吃掉有星星的黑棋子。车走到对方棋子所在的格子就是吃子，但不能跳过挡路的棋子。",
@@ -115,7 +115,7 @@
     },
     {
       "id": "cd09863b",
-      "file": "l015.m4a",
+      "file": "cd09863b.m4a",
       "seconds": 4.685,
       "textHash": "cd09863b",
       "text": "观察：白车和星星之间有没有棋子挡路？",
@@ -123,7 +123,7 @@
     },
     {
       "id": "27bb4d6a",
-      "file": "l016.m4a",
+      "file": "27bb4d6a.m4a",
       "seconds": 5.893,
       "textHash": "27bb4d6a",
       "text": "线索：找一找白车现在能走到、又没有被挡住的格子。",
@@ -131,7 +131,7 @@
     },
     {
       "id": "9b7eea81",
-      "file": "l017.m4a",
+      "file": "9b7eea81.m4a",
       "seconds": 1.892,
       "textHash": "9b7eea81",
       "text": "认识象的走法",
@@ -139,7 +139,7 @@
     },
     {
       "id": "b758d1ea",
-      "file": "l018.m4a",
+      "file": "b758d1ea.m4a",
       "seconds": 3.982,
       "textHash": "b758d1ea",
       "text": "让白象沿斜线走到星星所在的格子。",
@@ -147,7 +147,7 @@
     },
     {
       "id": "a6868557",
-      "file": "l019.m4a",
+      "file": "a6868557.m4a",
       "seconds": 1.203,
       "textHash": "a6868557",
       "text": "象吃子",
@@ -155,7 +155,7 @@
     },
     {
       "id": "38b2f349",
-      "file": "l020.m4a",
+      "file": "38b2f349.m4a",
       "seconds": 7.383,
       "textHash": "38b2f349",
       "text": "用白象吃掉星星上的黑棋子。象沿斜线走，不能跳过挡路的棋子。",
@@ -163,7 +163,7 @@
     },
     {
       "id": "46041a30",
-      "file": "l021.m4a",
+      "file": "46041a30.m4a",
       "seconds": 6.526,
       "textHash": "46041a30",
       "text": "观察：白象和星星在同一条斜线上吗？中间有没有棋子挡路？",
@@ -171,7 +171,7 @@
     },
     {
       "id": "8b1a81b1",
-      "file": "l022.m4a",
+      "file": "8b1a81b1.m4a",
       "seconds": 5.275,
       "textHash": "8b1a81b1",
       "text": "线索：另一枚黑棋不在白象的斜线上，别吃错。",
@@ -179,7 +179,7 @@
     },
     {
       "id": "9b7b43c0",
-      "file": "l023.m4a",
+      "file": "9b7b43c0.m4a",
       "seconds": 1.828,
       "textHash": "9b7b43c0",
       "text": "认识马的走法",
@@ -187,7 +187,7 @@
     },
     {
       "id": "2b3908a1",
-      "file": "l024.m4a",
+      "file": "2b3908a1.m4a",
       "seconds": 9.395,
       "textHash": "2b3908a1",
       "text": "让白马跳到星星所在的格子。马每次横走两格、竖走一格，或者横走一格、竖走两格。",
@@ -195,7 +195,7 @@
     },
     {
       "id": "84740589",
-      "file": "l025.m4a",
+      "file": "84740589.m4a",
       "seconds": 1.767,
       "textHash": "84740589",
       "text": "马跳过去吃子",
@@ -203,7 +203,7 @@
     },
     {
       "id": "f296d204",
-      "file": "l026.m4a",
+      "file": "f296d204.m4a",
       "seconds": 6.89,
       "textHash": "f296d204",
       "text": "用白马吃掉有星星的黑棋子。马可以跳过挡路的棋子，不用绕开。",
@@ -211,7 +211,7 @@
     },
     {
       "id": "ca8dbef4",
-      "file": "l027.m4a",
+      "file": "ca8dbef4.m4a",
       "seconds": 3.427,
       "textHash": "ca8dbef4",
       "text": "观察：星星在黑马身上吗？",
@@ -219,7 +219,7 @@
     },
     {
       "id": "1b4a780a",
-      "file": "l028.m4a",
+      "file": "1b4a780a.m4a",
       "seconds": 4.855,
       "textHash": "1b4a780a",
       "text": "线索：马走日字形，可以跳过前面的棋子。",
@@ -227,7 +227,7 @@
     },
     {
       "id": "0f5c525e",
-      "file": "l029.m4a",
+      "file": "0f5c525e.m4a",
       "seconds": 1.671,
       "textHash": "0f5c525e",
       "text": "认识后的走法",
@@ -235,7 +235,7 @@
     },
     {
       "id": "5c941108",
-      "file": "l030.m4a",
+      "file": "5c941108.m4a",
       "seconds": 6.122,
       "textHash": "5c941108",
       "text": "让白后沿横线、竖线或斜线走到星星所在的格子。",
@@ -243,7 +243,7 @@
     },
     {
       "id": "1150bef2",
-      "file": "l031.m4a",
+      "file": "1150bef2.m4a",
       "seconds": 1.282,
       "textHash": "1150bef2",
       "text": "后吃子",
@@ -251,7 +251,7 @@
     },
     {
       "id": "3808780e",
-      "file": "l032.m4a",
+      "file": "3808780e.m4a",
       "seconds": 9.252,
       "textHash": "3808780e",
       "text": "用白后吃掉星星上的黑棋子。后可以沿横线、竖线或斜线走，但不能跳过挡路的棋子。",
@@ -259,7 +259,7 @@
     },
     {
       "id": "1d44c2aa",
-      "file": "l033.m4a",
+      "file": "1d44c2aa.m4a",
       "seconds": 5.233,
       "textHash": "1d44c2aa",
       "text": "观察：星星和白后在同一条直线或斜线上吗？",
@@ -267,7 +267,7 @@
     },
     {
       "id": "0b470176",
-      "file": "l034.m4a",
+      "file": "0b470176.m4a",
       "seconds": 5.503,
       "textHash": "0b470176",
       "text": "线索：另一枚黑棋不在后能到达的线上，别吃错。",
@@ -275,7 +275,7 @@
     },
     {
       "id": "9e4f2237",
-      "file": "l035.m4a",
+      "file": "9e4f2237.m4a",
       "seconds": 1.768,
       "textHash": "9e4f2237",
       "text": "认识王的走法",
@@ -283,7 +283,7 @@
     },
     {
       "id": "a7c83a5e",
-      "file": "l036.m4a",
+      "file": "a7c83a5e.m4a",
       "seconds": 11.006,
       "textHash": "a7c83a5e",
       "text": "让白王走到星星所在的格子。王每次朝任意方向走一格；这只是走法练习，不判断王是否受到攻击。",
@@ -291,7 +291,7 @@
     },
     {
       "id": "72f8d1e1",
-      "file": "l037.m4a",
+      "file": "72f8d1e1.m4a",
       "seconds": 1.334,
       "textHash": "72f8d1e1",
       "text": "王吃子",
@@ -299,7 +299,7 @@
     },
     {
       "id": "90d60e44",
-      "file": "l038.m4a",
+      "file": "90d60e44.m4a",
       "seconds": 11.135,
       "textHash": "90d60e44",
       "text": "让白王吃掉星星上的黑棋子。王每次朝任意方向走一格；这只是走法练习，不判断王是否受到攻击。",
@@ -307,7 +307,7 @@
     },
     {
       "id": "6016ac2d",
-      "file": "l039.m4a",
+      "file": "6016ac2d.m4a",
       "seconds": 3.324,
       "textHash": "6016ac2d",
       "text": "观察：星星紧挨着白王吗？",
@@ -315,7 +315,7 @@
     },
     {
       "id": "4cc80bf8",
-      "file": "l040.m4a",
+      "file": "4cc80bf8.m4a",
       "seconds": 4.864,
       "textHash": "4cc80bf8",
       "text": "线索：王走到黑棋所在的格子就是吃子。",
@@ -323,7 +323,7 @@
     },
     {
       "id": "df0a1776",
-      "file": "l041.m4a",
+      "file": "df0a1776.m4a",
       "seconds": 1.775,
       "textHash": "df0a1776",
       "text": "认识兵的前进",
@@ -331,7 +331,7 @@
     },
     {
       "id": "409b423f",
-      "file": "l042.m4a",
+      "file": "409b423f.m4a",
       "seconds": 8.191,
       "textHash": "409b423f",
       "text": "让白兵向前走到星星所在的格子。兵前进时不斜着走；吃子时才斜着走。",
@@ -339,7 +339,7 @@
     },
     {
       "id": "3ff0603b",
-      "file": "l043.m4a",
+      "file": "3ff0603b.m4a",
       "seconds": 1.204,
       "textHash": "3ff0603b",
       "text": "兵吃子",
@@ -347,7 +347,7 @@
     },
     {
       "id": "1404746f",
-      "file": "l044.m4a",
+      "file": "1404746f.m4a",
       "seconds": 8.092,
       "textHash": "1404746f",
       "text": "用白兵吃掉斜前方有星星的黑棋子。兵前进时直着走，吃子时才斜着走。",
@@ -355,7 +355,7 @@
     },
     {
       "id": "e19ef6f2",
-      "file": "l045.m4a",
+      "file": "e19ef6f2.m4a",
       "seconds": 4.126,
       "textHash": "e19ef6f2",
       "text": "观察：黑棋子在白兵的斜前方吗？",
@@ -363,7 +363,7 @@
     },
     {
       "id": "e06d04fc",
-      "file": "l046.m4a",
+      "file": "e06d04fc.m4a",
       "seconds": 5.377,
       "textHash": "e06d04fc",
       "text": "线索：白兵只能吃掉斜前方一格的对方棋子。",
@@ -371,7 +371,7 @@
     },
     {
       "id": "3a9edfba",
-      "file": "l047.m4a",
+      "file": "3a9edfba.m4a",
       "seconds": 2.073,
       "textHash": "3a9edfba",
       "text": "谁在攻击国王",
@@ -379,7 +379,7 @@
     },
     {
       "id": "81218faf",
-      "file": "l048.m4a",
+      "file": "81218faf.m4a",
       "seconds": 7.843,
       "textHash": "81218faf",
       "text": "白王正被将军！没有星星提示——自己找出攻击白王的黑棋，吃掉它。",
@@ -387,7 +387,7 @@
     },
     {
       "id": "ea0332a0",
-      "file": "l049.m4a",
+      "file": "ea0332a0.m4a",
       "seconds": 5.034,
       "textHash": "ea0332a0",
       "text": "观察：白王被将军了！是哪一枚黑棋在攻击它？",
@@ -395,7 +395,7 @@
     },
     {
       "id": "996e0437",
-      "file": "l050.m4a",
+      "file": "996e0437.m4a",
       "seconds": 7.149,
       "textHash": "996e0437",
       "text": "线索：将军的黑棋一定打到了白王所在的线，找一找是车还是马。",
@@ -403,7 +403,7 @@
     },
     {
       "id": "41cd3cd5",
-      "file": "l051.m4a",
+      "file": "41cd3cd5.m4a",
       "seconds": 2.17,
       "textHash": "41cd3cd5",
       "text": "将军时保护国王",
@@ -411,7 +411,7 @@
     },
     {
       "id": "67a4994d",
-      "file": "l052.m4a",
+      "file": "67a4994d.m4a",
       "seconds": 8.361,
       "textHash": "67a4994d",
       "text": "黑车正在将军！移动白王，走到不受攻击的格子。王不会被吃掉，目标是将死对方的王。",
@@ -419,7 +419,7 @@
     },
     {
       "id": "1016f739",
-      "file": "l053.m4a",
+      "file": "1016f739.m4a",
       "seconds": 3.488,
       "textHash": "1016f739",
       "text": "观察：黑车沿哪条线攻击白王？",
@@ -427,7 +427,7 @@
     },
     {
       "id": "30cb5cbc",
-      "file": "l054.m4a",
+      "file": "30cb5cbc.m4a",
       "seconds": 5.069,
       "textHash": "30cb5cbc",
       "text": "线索：选择不在黑车攻击线上的相邻格子。",
@@ -435,7 +435,7 @@
     },
     {
       "id": "a063a749",
-      "file": "l055.m4a",
+      "file": "a063a749.m4a",
       "seconds": 2.094,
       "textHash": "a063a749",
       "text": "吃掉将军的棋子",
@@ -443,7 +443,7 @@
     },
     {
       "id": "a07d9d4e",
-      "file": "l056.m4a",
+      "file": "a07d9d4e.m4a",
       "seconds": 7.573,
       "textHash": "a07d9d4e",
       "text": "黑车正在将军！吃掉这辆黑车，白王就安全了。白后和白王都能吃它。",
@@ -451,7 +451,7 @@
     },
     {
       "id": "fc3ac85a",
-      "file": "l057.m4a",
+      "file": "fc3ac85a.m4a",
       "seconds": 4.288,
       "textHash": "fc3ac85a",
       "text": "观察：是哪一枚黑棋子在攻击白王？",
@@ -459,7 +459,7 @@
     },
     {
       "id": "46208678",
-      "file": "l058.m4a",
+      "file": "46208678.m4a",
       "seconds": 4.401,
       "textHash": "46208678",
       "text": "线索：找一找哪个白棋子能吃掉它。",
@@ -467,7 +467,7 @@
     },
     {
       "id": "72b5e4e2",
-      "file": "l059.m4a",
+      "file": "72b5e4e2.m4a",
       "seconds": 1.483,
       "textHash": "72b5e4e2",
       "text": "挡住将军",
@@ -475,7 +475,7 @@
     },
     {
       "id": "1827d4e4",
-      "file": "l060.m4a",
+      "file": "1827d4e4.m4a",
       "seconds": 7.338,
       "textHash": "1827d4e4",
       "text": "黑车正沿着这一列将军。把白象走到黑车和白王中间，挡住它的攻击。",
@@ -483,7 +483,7 @@
     },
     {
       "id": "fd1624d1",
-      "file": "l061.m4a",
+      "file": "fd1624d1.m4a",
       "seconds": 4.224,
       "textHash": "fd1624d1",
       "text": "观察：黑车沿着哪条线攻击白王？",
@@ -491,7 +491,7 @@
     },
     {
       "id": "320eff90",
-      "file": "l062.m4a",
+      "file": "320eff90.m4a",
       "seconds": 5.405,
       "textHash": "320eff90",
       "text": "线索：把白象走到这条线上，就能挡住它。",
@@ -499,7 +499,7 @@
     },
     {
       "id": "4ac0ed26",
-      "file": "l063.m4a",
+      "file": "4ac0ed26.m4a",
       "seconds": 2.455,
       "textHash": "4ac0ed26",
       "text": "吃掉没有保护的黑棋",
@@ -507,7 +507,7 @@
     },
     {
       "id": "362f8d51",
-      "file": "l064.m4a",
+      "file": "362f8d51.m4a",
       "seconds": 7.977,
       "textHash": "362f8d51",
       "text": "先看清哪些黑棋有人保护。吃掉没人保护的那一个，对方就吃不回来。",
@@ -515,7 +515,7 @@
     },
     {
       "id": "7440f9fd",
-      "file": "l065.m4a",
+      "file": "7440f9fd.m4a",
       "seconds": 6.241,
       "textHash": "7440f9fd",
       "text": "观察：如果你吃掉它，黑方有没有棋子能立刻吃回来？",
@@ -523,7 +523,7 @@
     },
     {
       "id": "1b685fab",
-      "file": "l066.m4a",
+      "file": "1b685fab.m4a",
       "seconds": 5.531,
       "textHash": "1b685fab",
       "text": "线索：看看目标旁边有没有别的黑棋子保护它。",
@@ -531,7 +531,7 @@
     },
     {
       "id": "ab44a184",
-      "file": "l067.m4a",
+      "file": "ab44a184.m4a",
       "seconds": 2.357,
       "textHash": "ab44a184",
       "text": "保护自己的棋子",
@@ -539,7 +539,7 @@
     },
     {
       "id": "cd72fe46",
-      "file": "l068.m4a",
+      "file": "cd72fe46.m4a",
       "seconds": 10.402,
       "textHash": "cd72fe46",
       "text": "黑方正盯着没有保护的白棋。把它走到安全的地方，或者让别的白棋保护它，别白白送子。",
@@ -547,7 +547,7 @@
     },
     {
       "id": "48e7fc1f",
-      "file": "l069.m4a",
+      "file": "48e7fc1f.m4a",
       "seconds": 4.851,
       "textHash": "48e7fc1f",
       "text": "观察：哪枚白棋正被攻击、又没有同伴保护？",
@@ -555,7 +555,7 @@
     },
     {
       "id": "3e4800ff",
-      "file": "l070.m4a",
+      "file": "3e4800ff.m4a",
       "seconds": 6.739,
       "textHash": "3e4800ff",
       "text": "线索：走开它，或者让另一枚白棋走到能吃回来的位置。",
@@ -563,7 +563,7 @@
     },
     {
       "id": "1e840340",
-      "file": "l071.m4a",
+      "file": "1e840340.m4a",
       "seconds": 2.303,
       "textHash": "1e840340",
       "text": "将死，不要逼和",
@@ -571,7 +571,7 @@
     },
     {
       "id": "faab3cea",
-      "file": "l072.m4a",
+      "file": "faab3cea.m4a",
       "seconds": 8.532,
       "textHash": "faab3cea",
       "text": "找到将死的一步。如果黑王没有被将军、却一步也不能走，那是逼和，不算赢。",
@@ -579,7 +579,7 @@
     },
     {
       "id": "f088a013",
-      "file": "l073.m4a",
+      "file": "f088a013.m4a",
       "seconds": 5,
       "textHash": "f088a013",
       "text": "观察：黑王被将军后，还有能逃的格子吗？",
@@ -587,7 +587,7 @@
     },
     {
       "id": "5e39d32e",
-      "file": "l074.m4a",
+      "file": "5e39d32e.m4a",
       "seconds": 5.075,
       "textHash": "5e39d32e",
       "text": "线索：把白后走到黑王旁边，让白王守住它。",
@@ -595,7 +595,7 @@
     },
     {
       "id": "fcb5ca59",
-      "file": "l075.m4a",
+      "file": "fcb5ca59.m4a",
       "seconds": 1.751,
       "textHash": "fcb5ca59",
       "text": "一步将死",
@@ -603,7 +603,7 @@
     },
     {
       "id": "ceffdd1f",
-      "file": "l076.m4a",
+      "file": "ceffdd1f.m4a",
       "seconds": 6.775,
       "textHash": "ceffdd1f",
       "text": "找一步将死：让黑王被将军，又无处可逃。把白后走到第 8 行试试。",
@@ -611,7 +611,7 @@
     },
     {
       "id": "dde04a3a",
-      "file": "l077.m4a",
+      "file": "dde04a3a.m4a",
       "seconds": 4.361,
       "textHash": "dde04a3a",
       "text": "观察：黑王身边还有哪些格子可以逃？",
@@ -619,7 +619,7 @@
     },
     {
       "id": "4f79926a",
-      "file": "l078.m4a",
+      "file": "4f79926a.m4a",
       "seconds": 6.588,
       "textHash": "4f79926a",
       "text": "线索：白王守着黑王旁边的格子，白后封住整条第 8 行。",
@@ -627,7 +627,7 @@
     },
     {
       "id": "55f66224",
-      "file": "l079.m4a",
+      "file": "55f66224.m4a",
       "seconds": 1.881,
       "textHash": "55f66224",
       "text": "一步将死·车",
@@ -635,7 +635,7 @@
     },
     {
       "id": "9c9be048",
-      "file": "l080.m4a",
+      "file": "9c9be048.m4a",
       "seconds": 8.691,
       "textHash": "9c9be048",
       "text": "用车找一步将死：黑王被将军，又被自己的兵挡住去路。把车走到第 8 横排。",
@@ -643,7 +643,7 @@
     },
     {
       "id": "9fa7eb3c",
-      "file": "l081.m4a",
+      "file": "9fa7eb3c.m4a",
       "seconds": 5.458,
       "textHash": "9fa7eb3c",
       "text": "观察：黑王身边的格子，哪些被它自己的兵挡住了？",
@@ -651,7 +651,7 @@
     },
     {
       "id": "c84f6110",
-      "file": "l082.m4a",
+      "file": "c84f6110.m4a",
       "seconds": 5.543,
       "textHash": "c84f6110",
       "text": "线索：车沿横线将军，白王守住逃跑的格子。",
@@ -659,7 +659,7 @@
     },
     {
       "id": "b87eb5d7",
-      "file": "l083.m4a",
+      "file": "b87eb5d7.m4a",
       "seconds": 1.233,
       "textHash": "b87eb5d7",
       "text": "兵升变",
@@ -667,7 +667,7 @@
     },
     {
       "id": "34a6935a",
-      "file": "l084.m4a",
+      "file": "34a6935a.m4a",
       "seconds": 9.209,
       "textHash": "34a6935a",
       "text": "白兵走到最后一格就能升变。先点白兵，再点星星，然后选一枚想变成的棋子。",
@@ -675,7 +675,7 @@
     },
     {
       "id": "e55f39e5",
-      "file": "l085.m4a",
+      "file": "e55f39e5.m4a",
       "seconds": 3.928,
       "textHash": "e55f39e5",
       "text": "观察：白兵离最后一格还有多远？",
@@ -683,7 +683,7 @@
     },
     {
       "id": "f075a3a1",
-      "file": "l086.m4a",
+      "file": "f075a3a1.m4a",
       "seconds": 6.89,
       "textHash": "f075a3a1",
       "text": "线索：白兵走到第 8 行时，会问你要升变成哪一枚棋子。",
@@ -691,7 +691,7 @@
     },
     {
       "id": "e82e326f",
-      "file": "l087.m4a",
+      "file": "e82e326f.m4a",
       "seconds": 1.313,
       "textHash": "e82e326f",
       "text": "吃过路兵",
@@ -699,7 +699,7 @@
     },
     {
       "id": "5467ac5a",
-      "file": "l088.m4a",
+      "file": "5467ac5a.m4a",
       "seconds": 8.605,
       "textHash": "5467ac5a",
       "text": "黑兵刚刚走了两格，停在白兵旁边。点白兵，再点它斜前方那格，就能吃过路兵。",
@@ -707,7 +707,7 @@
     },
     {
       "id": "cb16f836",
-      "file": "l089.m4a",
+      "file": "cb16f836.m4a",
       "seconds": 3.359,
       "textHash": "cb16f836",
       "text": "观察：白兵斜前方是哪一格？",
@@ -715,7 +715,7 @@
     },
     {
       "id": "8e4b29ba",
-      "file": "l090.m4a",
+      "file": "8e4b29ba.m4a",
       "seconds": 6.033,
       "textHash": "8e4b29ba",
       "text": "线索：吃过路兵时，白兵斜着走一格，黑兵被拿走。",
@@ -723,7 +723,7 @@
     },
     {
       "id": "e815ed1a",
-      "file": "l091.m4a",
+      "file": "e815ed1a.m4a",
       "seconds": 1.886,
       "textHash": "e815ed1a",
       "text": "过路兵的时机",
@@ -731,7 +731,7 @@
     },
     {
       "id": "38a61a48",
-      "file": "l092.m4a",
+      "file": "38a61a48.m4a",
       "seconds": 9.933,
       "textHash": "38a61a48",
       "text": "黑兵刚走两格，只有现在这一步能吃过路兵。也可以先走别的棋试试——但机会只有一次。",
@@ -739,7 +739,7 @@
     },
     {
       "id": "bc8af63d",
-      "file": "l093.m4a",
+      "file": "bc8af63d.m4a",
       "seconds": 4.161,
       "textHash": "bc8af63d",
       "text": "观察：吃过路兵的机会能保留几步？",
@@ -747,7 +747,7 @@
     },
     {
       "id": "bd401e52",
-      "file": "l094.m4a",
+      "file": "bd401e52.m4a",
       "seconds": 7.005,
       "textHash": "bd401e52",
       "text": "线索：只有紧接着的这一步能斜吃到它，走别的棋机会就没了。",
@@ -755,7 +755,7 @@
     },
     {
       "id": "25a3de28",
-      "file": "l095.m4a",
+      "file": "25a3de28.m4a",
       "seconds": 1.312,
       "textHash": "25a3de28",
       "text": "王车易位",
@@ -763,7 +763,7 @@
     },
     {
       "id": "00e21b49",
-      "file": "l096.m4a",
+      "file": "00e21b49.m4a",
       "seconds": 9.704,
       "textHash": "00e21b49",
       "text": "先点白王，再朝白车的方向数两格，点那里。白车会自动移到王刚跨过的格子。这算一步棋。",
@@ -771,7 +771,7 @@
     },
     {
       "id": "b29d7e61",
-      "file": "l097.m4a",
+      "file": "b29d7e61.m4a",
       "seconds": 3.17,
       "textHash": "b29d7e61",
       "text": "观察：白车在白王的哪一边？",
@@ -779,7 +779,7 @@
     },
     {
       "id": "b2e74967",
-      "file": "l098.m4a",
+      "file": "b2e74967.m4a",
       "seconds": 5.688,
       "textHash": "b2e74967",
       "text": "线索：易位时要点白王，让它朝车的方向走两格。",
@@ -787,7 +787,7 @@
     },
     {
       "id": "9bbbe321",
-      "file": "l099.m4a",
+      "file": "9bbbe321.m4a",
       "seconds": 2.466,
       "textHash": "9bbbe321",
       "text": "先解除攻击再易位",
@@ -795,7 +795,7 @@
     },
     {
       "id": "a2fe1692",
-      "file": "l100.m4a",
+      "file": "a2fe1692.m4a",
       "seconds": 8.567,
       "textHash": "a2fe1692",
       "text": "易位经过的格子正被黑车攻击，现在不能易位。先用白后吃掉它，再完成王车易位。",
@@ -803,7 +803,7 @@
     },
     {
       "id": "f999319c",
-      "file": "l101.m4a",
+      "file": "f999319c.m4a",
       "seconds": 5.33,
       "textHash": "f999319c",
       "text": "观察：易位要经过哪些格子？哪些正被黑车攻击？",
@@ -811,7 +811,7 @@
     },
     {
       "id": "8bb71ee2",
-      "file": "l102.m4a",
+      "file": "8bb71ee2.m4a",
       "seconds": 5.278,
       "textHash": "8bb71ee2",
       "text": "线索：先吃掉攻击线上的黑车，下一走再易位。",
@@ -819,7 +819,7 @@
     },
     {
       "id": "7008c834",
-      "file": "l103.m4a",
+      "file": "7008c834.m4a",
       "seconds": 2.091,
       "textHash": "7008c834",
       "text": "三次重复和棋",
@@ -827,7 +827,7 @@
     },
     {
       "id": "64245130",
-      "file": "l104.m4a",
+      "file": "64245130.m4a",
       "seconds": 10.712,
       "textHash": "64245130",
       "text": "同一个局面出现第三次时，可以申请和棋。来回移动白车，让局面重复三次，然后点\"申请和棋\"。",
@@ -835,7 +835,7 @@
     },
     {
       "id": "4f90691d",
-      "file": "l105.m4a",
+      "file": "4f90691d.m4a",
       "seconds": 4.142,
       "textHash": "4f90691d",
       "text": "观察：怎么让局面回到原来的样子？",
@@ -843,7 +843,7 @@
     },
     {
       "id": "bb7cdca5",
-      "file": "l106.m4a",
+      "file": "bb7cdca5.m4a",
       "seconds": 7.069,
       "textHash": "bb7cdca5",
       "text": "线索：白车来回走，黑王也来回走，重复三次就能申请和棋。",
@@ -851,7 +851,7 @@
     },
     {
       "id": "98a1462c",
-      "file": "l107.m4a",
+      "file": "98a1462c.m4a",
       "seconds": 1.792,
       "textHash": "98a1462c",
       "text": "五十步和棋",
@@ -859,7 +859,7 @@
     },
     {
       "id": "13e4e0c4",
-      "file": "l108.m4a",
+      "file": "13e4e0c4.m4a",
       "seconds": 8.915,
       "textHash": "13e4e0c4",
       "text": "双方已经五十回合没吃子、没动兵。走一步不吃子、也不动兵的棋，就能申请和棋。",
@@ -867,7 +867,7 @@
     },
     {
       "id": "acb0cb5f",
-      "file": "l109.m4a",
+      "file": "acb0cb5f.m4a",
       "seconds": 4.142,
       "textHash": "acb0cb5f",
       "text": "观察：吃子或动兵会让计数怎么变？",
@@ -875,7 +875,7 @@
     },
     {
       "id": "a4a08bfe",
-      "file": "l110.m4a",
+      "file": "a4a08bfe.m4a",
       "seconds": 4.919,
       "textHash": "a4a08bfe",
       "text": "线索：把车平移一步，不吃子也不动兵。",
@@ -883,7 +883,7 @@
     },
     {
       "id": "110e6a90",
-      "file": "l111.m4a",
+      "file": "110e6a90.m4a",
       "seconds": 1.871,
       "textHash": "110e6a90",
       "text": "子力不足判和",
@@ -891,7 +891,7 @@
     },
     {
       "id": "83ba6470",
-      "file": "l112.m4a",
+      "file": "83ba6470.m4a",
       "seconds": 6.954,
       "textHash": "83ba6470",
       "text": "吃掉黑方最后一枚棋子后，双方剩下的棋子都无法将死，直接判和。",
@@ -899,7 +899,7 @@
     },
     {
       "id": "3b1c5dee",
-      "file": "l113.m4a",
+      "file": "3b1c5dee.m4a",
       "seconds": 4.63,
       "textHash": "3b1c5dee",
       "text": "观察：吃掉它之后，双方还各剩什么棋子？",
@@ -907,7 +907,7 @@
     },
     {
       "id": "cf00288e",
-      "file": "l114.m4a",
+      "file": "cf00288e.m4a",
       "seconds": 5.288,
       "textHash": "cf00288e",
       "text": "线索：只剩单马或单象时，谁也无法将死。",
@@ -915,7 +915,7 @@
     },
     {
       "id": "c267c26b",
-      "file": "l115.m4a",
+      "file": "c267c26b.m4a",
       "seconds": 2.92,
       "textHash": "c267c26b",
       "text": "综合挑战·安全的吃子",
@@ -923,7 +923,7 @@
     },
     {
       "id": "25b726f4",
-      "file": "l116.m4a",
+      "file": "25b726f4.m4a",
       "seconds": 8.679,
       "textHash": "25b726f4",
       "text": "综合练习：黑棋有的有人保护，有的没有。找出吃得掉、又吃不回来的那一枚。",
@@ -931,7 +931,7 @@
     },
     {
       "id": "2c11fe8f",
-      "file": "l117.m4a",
+      "file": "2c11fe8f.m4a",
       "seconds": 5.358,
       "textHash": "2c11fe8f",
       "text": "观察：如果吃掉它，黑方能不能立刻吃回来？",
@@ -939,7 +939,7 @@
     },
     {
       "id": "5bca9ed7",
-      "file": "l118.m4a",
+      "file": "5bca9ed7.m4a",
       "seconds": 4.164,
       "textHash": "5bca9ed7",
       "text": "线索：数一数每枚黑棋旁边的同伴。",
@@ -947,7 +947,7 @@
     },
     {
       "id": "bbf5d4bd",
-      "file": "l119.m4a",
+      "file": "bbf5d4bd.m4a",
       "seconds": 2.33,
       "textHash": "bbf5d4bd",
       "text": "综合挑战·升变将死",
@@ -955,7 +955,7 @@
     },
     {
       "id": "aaf44644",
-      "file": "l120.m4a",
+      "file": "aaf44644.m4a",
       "seconds": 9.559,
       "textHash": "aaf44644",
       "text": "综合练习：推进白兵升变，并一步将死黑王。想一想升变成哪枚棋子既能将军、又让它无路可逃。",
@@ -963,7 +963,7 @@
     },
     {
       "id": "d28002a7",
-      "file": "l121.m4a",
+      "file": "d28002a7.m4a",
       "seconds": 4.556,
       "textHash": "d28002a7",
       "text": "观察：黑王被将军后，还有哪些格子可逃？",
@@ -971,15 +971,1087 @@
     },
     {
       "id": "1e5fb0ce",
-      "file": "l122.m4a",
+      "file": "1e5fb0ce.m4a",
       "seconds": 5.588,
       "textHash": "1e5fb0ce",
       "text": "线索：升变成后或车，让白王守住它旁边的格子。",
       "lessons": ["promotion-mate"]
     },
     {
+      "id": "e310b1a9",
+      "file": "e310b1a9.m4a",
+      "seconds": 2.161,
+      "textHash": "e310b1a9",
+      "text": "马的王车捉双",
+      "lessons": ["knight-fork-king"]
+    },
+    {
+      "id": "7f472044",
+      "file": "7f472044.m4a",
+      "seconds": 9.25,
+      "textHash": "7f472044",
+      "text": "找一个安全的位置跳马，同时攻击黑王和黑车。黑王必须躲开，白马就能赚到车。",
+      "lessons": ["knight-fork-king"]
+    },
+    {
+      "id": "7c14f07d",
+      "file": "7c14f07d.m4a",
+      "seconds": 6.47,
+      "textHash": "7c14f07d",
+      "text": "观察：黑王和黑车之间有哪些白马能一步跳到的格子？",
+      "lessons": ["knight-fork-king"]
+    },
+    {
+      "id": "195ef79f",
+      "file": "195ef79f.m4a",
+      "seconds": 7.47,
+      "textHash": "195ef79f",
+      "text": "线索：找一个走日字形同时打到王和车、又不会被吃掉的落点。",
+      "lessons": ["knight-fork-king"]
+    },
+    {
+      "id": "d8a5e84f",
+      "file": "d8a5e84f.m4a",
+      "seconds": 1.628,
+      "textHash": "d8a5e84f",
+      "text": "马捉王与后",
+      "lessons": ["knight-fork-queen"]
+    },
+    {
+      "id": "df90d22c",
+      "file": "df90d22c.m4a",
+      "seconds": 7.912,
+      "textHash": "df90d22c",
+      "text": "黑后威力很大，但最怕被马捉双。让白马跳到安全格，同时将军并攻击黑后。",
+      "lessons": ["knight-fork-queen"]
+    },
+    {
+      "id": "d529978a",
+      "file": "d529978a.m4a",
+      "seconds": 4.804,
+      "textHash": "d529978a",
+      "text": "观察：黑王和黑后之间刚好隔着什么距离？",
+      "lessons": ["knight-fork-queen"]
+    },
+    {
+      "id": "fb6d4b81",
+      "file": "fb6d4b81.m4a",
+      "seconds": 6.073,
+      "textHash": "fb6d4b81",
+      "text": "线索：跳到第 6 横排中间那个安全格，同时盯住王和后。",
+      "lessons": ["knight-fork-queen"]
+    },
+    {
+      "id": "005c56c3",
+      "file": "005c56c3.m4a",
+      "seconds": 1.917,
+      "textHash": "005c56c3",
+      "text": "后的远程捉双",
+      "lessons": ["queen-fork"]
+    },
+    {
+      "id": "6b698910",
+      "file": "6b698910.m4a",
+      "seconds": 9.659,
+      "textHash": "6b698910",
+      "text": "后也能像马一样捉双。把白后走到中心附近的安全格，同时将军并威胁角落的黑车。",
+      "lessons": ["queen-fork"]
+    },
+    {
+      "id": "487e317c",
+      "file": "487e317c.m4a",
+      "seconds": 5.847,
+      "textHash": "487e317c",
+      "text": "观察：有没有哪一条中心斜线同时通向黑王和黑车？",
+      "lessons": ["queen-fork"]
+    },
+    {
+      "id": "b0ecc175",
+      "file": "b0ecc175.m4a",
+      "seconds": 6.611,
+      "textHash": "b0ecc175",
+      "text": "线索：沿竖线往前推到第 5 横排，别直接冲到第 8 行送后。",
+      "lessons": ["queen-fork"]
+    },
+    {
+      "id": "8de6c79a",
+      "file": "8de6c79a.m4a",
+      "seconds": 1.652,
+      "textHash": "8de6c79a",
+      "text": "小兵的捉双",
+      "lessons": ["pawn-fork"]
+    },
+    {
+      "id": "0db5df3f",
+      "file": "0db5df3f.m4a",
+      "seconds": 7.223,
+      "textHash": "0db5df3f",
+      "text": "小兵也能立大功！向前推进一步白兵，同时攻击斜前方的两枚黑棋。",
+      "lessons": ["pawn-fork"]
+    },
+    {
+      "id": "27a06061",
+      "file": "27a06061.m4a",
+      "seconds": 6.032,
+      "textHash": "27a06061",
+      "text": "观察：两枚黑棋是不是站在同一横排、中间只隔了一格？",
+      "lessons": ["pawn-fork"]
+    },
+    {
+      "id": "3de489e1",
+      "file": "3de489e1.m4a",
+      "seconds": 4.825,
+      "textHash": "3de489e1",
+      "text": "线索：把白兵推到它们正中间的下方一格。",
+      "lessons": ["pawn-fork"]
+    },
+    {
+      "id": "873dcd3c",
+      "file": "873dcd3c.m4a",
+      "seconds": 1.547,
+      "textHash": "873dcd3c",
+      "text": "绝对牵制",
+      "lessons": ["pin-absolute"]
+    },
+    {
+      "id": "cb0a8df7",
+      "file": "cb0a8df7.m4a",
+      "seconds": 9.769,
+      "textHash": "cb0a8df7",
+      "text": "把黑棋牢牢钉在黑王前面！走动车或象，让黑棋不敢离开，因为一走黑王就会被将军。",
+      "lessons": ["pin-absolute"]
+    },
+    {
+      "id": "389b2770",
+      "file": "389b2770.m4a",
+      "seconds": 5.164,
+      "textHash": "389b2770",
+      "text": "观察：黑王和前面的黑棋在一条直线或斜线上吗？",
+      "lessons": ["pin-absolute"]
+    },
+    {
+      "id": "76f6fbd5",
+      "file": "76f6fbd5.m4a",
+      "seconds": 7.362,
+      "textHash": "76f6fbd5",
+      "text": "线索：走到同一条线上，并且确保有白王保护或对方吃不到你。",
+      "lessons": ["pin-absolute"]
+    },
+    {
+      "id": "2cc3cc11",
+      "file": "2cc3cc11.m4a",
+      "seconds": 1.69,
+      "textHash": "2cc3cc11",
+      "text": "相对牵制",
+      "lessons": ["pin-relative"]
+    },
+    {
+      "id": "a8ea1e6f",
+      "file": "a8ea1e6f.m4a",
+      "seconds": 8.81,
+      "textHash": "a8ea1e6f",
+      "text": "后面不是黑王而是黑后时，同样可以牵制。把白棋走到线上，钉住黑后前面的黑马。",
+      "lessons": ["pin-relative"]
+    },
+    {
+      "id": "fef249df",
+      "file": "fef249df.m4a",
+      "seconds": 6.491,
+      "textHash": "fef249df",
+      "text": "观察：哪条直线或斜线把黑马和它身后的黑后串在了一起？",
+      "lessons": ["pin-relative"]
+    },
+    {
+      "id": "4e9eeefc",
+      "file": "4e9eeefc.m4a",
+      "seconds": 7.145,
+      "textHash": "4e9eeefc",
+      "text": "线索：用象或车占住这条线，并且不要停在黑棋能白吃的格子上。",
+      "lessons": ["pin-relative"]
+    },
+    {
+      "id": "a1a4b1fe",
+      "file": "a1a4b1fe.m4a",
+      "seconds": 1.339,
+      "textHash": "a1a4b1fe",
+      "text": "国王串击",
+      "lessons": ["skewer-king"]
+    },
+    {
+      "id": "4f819489",
+      "file": "4f819489.m4a",
+      "seconds": 9.169,
+      "textHash": "4f819489",
+      "text": "串击就是“先打前面大的，再拿后面小的”。先将军逼黑王躲开，暴露出它身后的黑车。",
+      "lessons": ["skewer-king"]
+    },
+    {
+      "id": "60c663ba",
+      "file": "60c663ba.m4a",
+      "seconds": 4.171,
+      "textHash": "60c663ba",
+      "text": "观察：黑王是不是刚好挡在黑车的前面？",
+      "lessons": ["skewer-king"]
+    },
+    {
+      "id": "74e1a064",
+      "file": "74e1a064.m4a",
+      "seconds": 7.734,
+      "textHash": "74e1a064",
+      "text": "线索：从同一条斜线或横线上对黑王将军，别走到黑王能吃掉的地方。",
+      "lessons": ["skewer-king"]
+    },
+    {
+      "id": "ee51ddbf",
+      "file": "ee51ddbf.m4a",
+      "seconds": 1.766,
+      "textHash": "ee51ddbf",
+      "text": "重子串击",
+      "lessons": ["skewer-queen"]
+    },
+    {
+      "id": "8443b175",
+      "file": "8443b175.m4a",
+      "seconds": 8.421,
+      "textHash": "8443b175",
+      "text": "不只是王，黑后也可能被串击。先攻击黑后，迫使它躲开后露出后面的黑车。",
+      "lessons": ["skewer-queen"]
+    },
+    {
+      "id": "94a4e2c2",
+      "file": "94a4e2c2.m4a",
+      "seconds": 5.932,
+      "textHash": "94a4e2c2",
+      "text": "观察：黑后和黑车是不是排在同一列或同一斜线上？",
+      "lessons": ["skewer-queen"]
+    },
+    {
+      "id": "34a78a73",
+      "file": "34a78a73.m4a",
+      "seconds": 6.853,
+      "textHash": "34a78a73",
+      "text": "线索：把白车或白象移到这条线上，让同伴保护好自己。",
+      "lessons": ["skewer-queen"]
+    },
+    {
+      "id": "8d96db63",
+      "file": "8d96db63.m4a",
+      "seconds": 1.675,
+      "textHash": "8d96db63",
+      "text": "闪击战术",
+      "lessons": ["discovered-attack"]
+    },
+    {
+      "id": "58dc89e2",
+      "file": "58dc89e2.m4a",
+      "seconds": 9.199,
+      "textHash": "58dc89e2",
+      "text": "移开挡路的白马，让身后的同伴顺势亮出攻击！最好同时将军或再盯住另一枚黑棋。",
+      "lessons": ["discovered-attack"]
+    },
+    {
+      "id": "70d425e2",
+      "file": "70d425e2.m4a",
+      "seconds": 5.648,
+      "textHash": "70d425e2",
+      "text": "观察：白马移开后，身后的车或象会直指哪枚黑棋？",
+      "lessons": ["discovered-attack"]
+    },
+    {
+      "id": "d77b27f4",
+      "file": "d77b27f4.m4a",
+      "seconds": 6.91,
+      "textHash": "d77b27f4",
+      "text": "线索：跳到安全格去将军或威胁黑棋，同时把后方的路线让开。",
+      "lessons": ["discovered-attack"]
+    },
+    {
+      "id": "53e45428",
+      "file": "53e45428.m4a",
+      "seconds": 1.533,
+      "textHash": "53e45428",
+      "text": "消除保护",
+      "lessons": ["remove-defender"]
+    },
+    {
+      "id": "4624b3d7",
+      "file": "4624b3d7.m4a",
+      "seconds": 8.641,
+      "textHash": "4624b3d7",
+      "text": "黑车正被自己的同伴保护着。先用白象换掉那名守卫，下一招再安全吃掉黑车。",
+      "lessons": ["remove-defender"]
+    },
+    {
+      "id": "1a53e0f3",
+      "file": "1a53e0f3.m4a",
+      "seconds": 4.046,
+      "textHash": "1a53e0f3",
+      "text": "观察：是谁在保护中间那辆黑车？",
+      "lessons": ["remove-defender"]
+    },
+    {
+      "id": "cfe6f580",
+      "file": "cfe6f580.m4a",
+      "seconds": 7.573,
+      "textHash": "cfe6f580",
+      "text": "线索：先用白象吃掉保护黑车的黑马，等黑王吃回后再用白后吃车。",
+      "lessons": ["remove-defender"]
+    },
+    {
+      "id": "787de444",
+      "file": "787de444.m4a",
+      "seconds": 1.512,
+      "textHash": "787de444",
+      "text": "底线杀王",
+      "lessons": ["back-rank-mate"]
+    },
+    {
+      "id": "769b117b",
+      "file": "769b117b.m4a",
+      "seconds": 9.998,
+      "textHash": "769b117b",
+      "text": "黑王被自己的三枚小兵关在底线上。用白车杀到第 8 横排；如果有黑车守着，先用一辆交换。",
+      "lessons": ["back-rank-mate"]
+    },
+    {
+      "id": "77ebfc98",
+      "file": "77ebfc98.m4a",
+      "seconds": 5.046,
+      "textHash": "77ebfc98",
+      "text": "观察：黑王前面是不是被自己的兵堵住了？",
+      "lessons": ["back-rank-mate"]
+    },
+    {
+      "id": "f03db8fc",
+      "file": "f03db8fc.m4a",
+      "seconds": 8.237,
+      "textHash": "f03db8fc",
+      "text": "线索：把白车直冲 d8；如果黑车吃掉，还有第二辆白车接力将死。",
+      "lessons": ["back-rank-mate"]
+    },
+    {
+      "id": "5a331ecc",
+      "file": "5a331ecc.m4a",
+      "seconds": 1.492,
+      "textHash": "5a331ecc",
+      "text": "引离战术",
+      "lessons": ["deflection-mate"]
+    },
+    {
+      "id": "6ab6af57",
+      "file": "6ab6af57.m4a",
+      "seconds": 9.414,
+      "textHash": "6ab6af57",
+      "text": "黑车死守着底线，不让白车将死。先用白后把黑车引开，下一招再由白车完成底线杀。",
+      "lessons": ["deflection-mate"]
+    },
+    {
+      "id": "4d0a8e2e",
+      "file": "4d0a8e2e.m4a",
+      "seconds": 4.188,
+      "textHash": "4d0a8e2e",
+      "text": "观察：哪辆黑车挡住了白车冲上底线的路？",
+      "lessons": ["deflection-mate"]
+    },
+    {
+      "id": "82709e9f",
+      "file": "82709e9f.m4a",
+      "seconds": 7.458,
+      "textHash": "82709e9f",
+      "text": "线索：先用白后去威胁另一侧，把黑车拉走，白车就能底线将死。",
+      "lessons": ["deflection-mate"]
+    },
+    {
+      "id": "1ee0a15f",
+      "file": "1ee0a15f.m4a",
+      "seconds": 1.681,
+      "textHash": "1ee0a15f",
+      "text": "单后二步杀",
+      "lessons": ["queen-mate-corner"]
+    },
+    {
+      "id": "c4c2ffd3",
+      "file": "c4c2ffd3.m4a",
+      "seconds": 8.611,
+      "textHash": "c4c2ffd3",
+      "text": "白王已经守住了黑王外侧的格子。在两步内用白后把黑王逼到角落并完成将死。",
+      "lessons": ["queen-mate-corner"]
+    },
+    {
+      "id": "c83b16d6",
+      "file": "c83b16d6.m4a",
+      "seconds": 5.371,
+      "textHash": "c83b16d6",
+      "text": "观察：黑王现在只剩第 8 横排的哪两个格子能逃？",
+      "lessons": ["queen-mate-corner"]
+    },
+    {
+      "id": "4966c809",
+      "file": "4966c809.m4a",
+      "seconds": 7.633,
+      "textHash": "4966c809",
+      "text": "线索：先把白后送到第 7 行或第 2 行封住退路，下一步就能贴脸将死。",
+      "lessons": ["queen-mate-corner"]
+    },
+    {
+      "id": "bcbbdfe7",
+      "file": "bcbbdfe7.m4a",
+      "seconds": 1.991,
+      "textHash": "bcbbdfe7",
+      "text": "单后缩框杀",
+      "lessons": ["queen-box-mate"]
+    },
+    {
+      "id": "717641ff",
+      "file": "717641ff.m4a",
+      "seconds": 8.586,
+      "textHash": "717641ff",
+      "text": "和白王配合把黑王关在边线小格子里，注意别造成逼和，在两步内完成将死。",
+      "lessons": ["queen-box-mate"]
+    },
+    {
+      "id": "d2aeac07",
+      "file": "d2aeac07.m4a",
+      "seconds": 4.605,
+      "textHash": "d2aeac07",
+      "text": "观察：白王能往黑王对面再靠近一步吗？",
+      "lessons": ["queen-box-mate"]
+    },
+    {
+      "id": "b2b5007f",
+      "file": "b2b5007f.m4a",
+      "seconds": 7.473,
+      "textHash": "b2b5007f",
+      "text": "线索：让白王对上黑王、守住出口，下一步白后就能在底线将死。",
+      "lessons": ["queen-box-mate"]
+    },
+    {
+      "id": "30445da7",
+      "file": "30445da7.m4a",
+      "seconds": 1.867,
+      "textHash": "30445da7",
+      "text": "单车二步杀",
+      "lessons": ["rook-mate-two"]
+    },
+    {
+      "id": "9c84fd39",
+      "file": "9c84fd39.m4a",
+      "seconds": 9.863,
+      "textHash": "9c84fd39",
+      "text": "单车杀王需要白王站到黑王对面帮忙守格。先摆好位置，在两步内完成将死，别逼和。",
+      "lessons": ["rook-mate-two"]
+    },
+    {
+      "id": "a058c50f",
+      "file": "a058c50f.m4a",
+      "seconds": 6.965,
+      "textHash": "a058c50f",
+      "text": "观察：直接走车到 g7 会不会让黑王无路可走却没被将军？",
+      "lessons": ["rook-mate-two"]
+    },
+    {
+      "id": "d8b0d319",
+      "file": "d8b0d319.m4a",
+      "seconds": 7.414,
+      "textHash": "d8b0d319",
+      "text": "线索：先让白王往底线靠一步锁住出口，下一步白车再上角落将军。",
+      "lessons": ["rook-mate-two"]
+    },
+    {
+      "id": "5b2ee33b",
+      "file": "5b2ee33b.m4a",
+      "seconds": 1.804,
+      "textHash": "5b2ee33b",
+      "text": "单车逼边杀",
+      "lessons": ["rook-box-mate"]
+    },
+    {
+      "id": "a387a363",
+      "file": "a387a363.m4a",
+      "seconds": 8.895,
+      "textHash": "a387a363",
+      "text": "先用车封住第 2 横排并准备滑到底线，或者先调整白王位置，两步内将死黑王。",
+      "lessons": ["rook-box-mate"]
+    },
+    {
+      "id": "ab595ed4",
+      "file": "ab595ed4.m4a",
+      "seconds": 4.461,
+      "textHash": "ab595ed4",
+      "text": "观察：哪一条竖线能把黑王挤向角落？",
+      "lessons": ["rook-box-mate"]
+    },
+    {
+      "id": "279bdea4",
+      "file": "279bdea4.m4a",
+      "seconds": 6.944,
+      "textHash": "279bdea4",
+      "text": "线索：先将白车横移到靠近角落的一列，下一步直冲第 8 行将死。",
+      "lessons": ["rook-box-mate"]
+    },
+    {
+      "id": "04adf3dc",
+      "file": "04adf3dc.m4a",
+      "seconds": 1.653,
+      "textHash": "04adf3dc",
+      "text": "双车阶梯杀",
+      "lessons": ["ladder-mate"]
+    },
+    {
+      "id": "64914a11",
+      "file": "64914a11.m4a",
+      "seconds": 9.045,
+      "textHash": "64914a11",
+      "text": "两辆白车轮流上台阶，一步一步把黑王推上底线！在两步内完成经典的阶梯将死。",
+      "lessons": ["ladder-mate"]
+    },
+    {
+      "id": "c83ba3ee",
+      "file": "c83ba3ee.m4a",
+      "seconds": 5.259,
+      "textHash": "c83ba3ee",
+      "text": "观察：现在哪一辆白车负责封住黑王向下逃跑？",
+      "lessons": ["ladder-mate"]
+    },
+    {
+      "id": "7e884321",
+      "file": "7e884321.m4a",
+      "seconds": 7.405,
+      "textHash": "7e884321",
+      "text": "线索：让在下面那辆先升一格将黑王赶到第 8 行，另一辆接着上顶行。",
+      "lessons": ["ladder-mate"]
+    },
+    {
+      "id": "d5f18e3a",
+      "file": "d5f18e3a.m4a",
+      "seconds": 1.401,
+      "textHash": "d5f18e3a",
+      "text": "对王护兵",
+      "lessons": ["king-opposition"]
+    },
+    {
+      "id": "9febc24a",
+      "file": "9febc24a.m4a",
+      "seconds": 8.911,
+      "textHash": "9febc24a",
+      "text": "别急着推兵，先用白王占住升变格旁边的关键位置，三步内让白兵安全升变成后。",
+      "lessons": ["king-opposition"]
+    },
+    {
+      "id": "7468d270",
+      "file": "7468d270.m4a",
+      "seconds": 7.668,
+      "textHash": "7468d270",
+      "text": "观察：如果现在立刻推兵，黑王会不会跑到前面堵住甚至吃掉？",
+      "lessons": ["king-opposition"]
+    },
+    {
+      "id": "b13b496b",
+      "file": "b13b496b.m4a",
+      "seconds": 7.769,
+      "textHash": "b13b496b",
+      "text": "线索：先把白王往前走到第 7 横排护住升变格，再稳稳把兵送到底线。",
+      "lessons": ["king-opposition"]
+    },
+    {
+      "id": "a9998d20",
+      "file": "a9998d20.m4a",
+      "seconds": 2.075,
+      "textHash": "a9998d20",
+      "text": "兵的升变竞速",
+      "lessons": ["pawn-race"]
+    },
+    {
+      "id": "c1308016",
+      "file": "c1308016.m4a",
+      "seconds": 8.666,
+      "textHash": "c1308016",
+      "text": "黑王离得有点远，抓紧每一步！在两步内把白兵冲到第 8 行并安全升变成后。",
+      "lessons": ["pawn-race"]
+    },
+    {
+      "id": "b0100da8",
+      "file": "b0100da8.m4a",
+      "seconds": 3.634,
+      "textHash": "b0100da8",
+      "text": "观察：黑王追得上这条通路兵吗？",
+      "lessons": ["pawn-race"]
+    },
+    {
+      "id": "d0ceb581",
+      "file": "d0ceb581.m4a",
+      "seconds": 6.74,
+      "textHash": "d0ceb581",
+      "text": "线索：一步都别耽误，直接推进白兵，下一回合升变成后。",
+      "lessons": ["pawn-race"]
+    },
+    {
+      "id": "2c2d6efe",
+      "file": "2c2d6efe.m4a",
+      "seconds": 1.931,
+      "textHash": "2c2d6efe",
+      "text": "国王清路升变",
+      "lessons": ["king-escort-pawn"]
+    },
+    {
+      "id": "038a97a8",
+      "file": "038a97a8.m4a",
+      "seconds": 7.074,
+      "textHash": "038a97a8",
+      "text": "国王挡好身后的兵、卡住黑王的去路，在三步内护送白兵安全升变成后。",
+      "lessons": ["king-escort-pawn"]
+    },
+    {
+      "id": "1684f71d",
+      "file": "1684f71d.m4a",
+      "seconds": 4.845,
+      "textHash": "1684f71d",
+      "text": "观察：白王走到第 7 横排可以挡住哪一边？",
+      "lessons": ["king-escort-pawn"]
+    },
+    {
+      "id": "09f2e8c3",
+      "file": "09f2e8c3.m4a",
+      "seconds": 8.617,
+      "textHash": "09f2e8c3",
+      "text": "线索：先占领升变格旁的护送位，或者推兵占先手，注意别让黑王抢到前面。",
+      "lessons": ["king-escort-pawn"]
+    },
+    {
+      "id": "fd88db48",
+      "file": "fd88db48.m4a",
+      "seconds": 2.19,
+      "textHash": "fd88db48",
+      "text": "第一步占中心",
+      "lessons": ["opening-center-pawn"]
+    },
+    {
+      "id": "5c9c38f1",
+      "file": "5c9c38f1.m4a",
+      "seconds": 9.464,
+      "textHash": "5c9c38f1",
+      "text": "棋盘最中间的 d4、e4、d5、e5 就像高地。走出一步安全的好棋，占领或控制中心。",
+      "lessons": ["opening-center-pawn"]
+    },
+    {
+      "id": "a2a7c17d",
+      "file": "a2a7c17d.m4a",
+      "seconds": 7.69,
+      "textHash": "a2a7c17d",
+      "text": "观察：哪些兵或轻子能第一时间帮助中心四格（d4、e4、d5、e5）？",
+      "lessons": ["opening-center-pawn"]
+    },
+    {
+      "id": "9206e58e",
+      "file": "9206e58e.m4a",
+      "seconds": 7.03,
+      "textHash": "9206e58e",
+      "text": "线索：推进中心兵，或把马跳向中心方向，避免动边线小兵。",
+      "lessons": ["opening-center-pawn"]
+    },
+    {
+      "id": "022daa85",
+      "file": "022daa85.m4a",
+      "seconds": 1.938,
+      "textHash": "022daa85",
+      "text": "用轻子控中心",
+      "lessons": ["opening-center-control"]
+    },
+    {
+      "id": "1714da24",
+      "file": "1714da24.m4a",
+      "seconds": 9,
+      "textHash": "1714da24",
+      "text": "中心不仅靠兵站着，也可以用马和象从远处控制。走出一步既安全又瞄准中心的好棋。",
+      "lessons": ["opening-center-control"]
+    },
+    {
+      "id": "fad1ce98",
+      "file": "fad1ce98.m4a",
+      "seconds": 6.236,
+      "textHash": "fad1ce98",
+      "text": "观察：马从 b1 或 g1 跳到哪个格子，能盯住中心？",
+      "lessons": ["opening-center-control"]
+    },
+    {
+      "id": "b88eb894",
+      "file": "b88eb894.m4a",
+      "seconds": 7.454,
+      "textHash": "b88eb894",
+      "text": "线索：试试把马跳向中间（c3 或 f3），或者推进另一枚中心兵。",
+      "lessons": ["opening-center-control"]
+    },
+    {
+      "id": "d46cda4b",
+      "file": "d46cda4b.m4a",
+      "seconds": 1.598,
+      "textHash": "d46cda4b",
+      "text": "快出马和象",
+      "lessons": ["opening-develop-first"]
+    },
+    {
+      "id": "c669d699",
+      "file": "c669d699.m4a",
+      "seconds": 9.236,
+      "textHash": "c669d699",
+      "text": "开局时尽快把底线上的马和象请出来工作，注意别把马跳到边线上，也别太早出后。",
+      "lessons": ["opening-develop-first"]
+    },
+    {
+      "id": "6e5691f5",
+      "file": "6e5691f5.m4a",
+      "seconds": 4.67,
+      "textHash": "6e5691f5",
+      "text": "观察：底线上有哪些马和象还没出动？",
+      "lessons": ["opening-develop-first"]
+    },
+    {
+      "id": "e5e40f35",
+      "file": "e5e40f35.m4a",
+      "seconds": 7.125,
+      "textHash": "e5e40f35",
+      "text": "线索：挑一枚轻子安全走到靠中心的格子，别挡住没动过的中心兵。",
+      "lessons": ["opening-develop-first"]
+    },
+    {
+      "id": "e52352cf",
+      "file": "e52352cf.m4a",
+      "seconds": 1.911,
+      "textHash": "e52352cf",
+      "text": "别只走一枚棋",
+      "lessons": ["opening-no-repeat"]
+    },
+    {
+      "id": "7f44dc7c",
+      "file": "7f44dc7c.m4a",
+      "seconds": 8.237,
+      "textHash": "7f44dc7c",
+      "text": "已经有棋子走出去了，开局要让大家一起上场。选一枚还在底线上的马或象安全出动。",
+      "lessons": ["opening-no-repeat"]
+    },
+    {
+      "id": "beecbebc",
+      "file": "beecbebc.m4a",
+      "seconds": 5.999,
+      "textHash": "beecbebc",
+      "text": "观察：哪些轻子已经出动过，哪些还待在第 1 横排？",
+      "lessons": ["opening-no-repeat"]
+    },
+    {
+      "id": "f867d4bb",
+      "file": "f867d4bb.m4a",
+      "seconds": 7.223,
+      "textHash": "f867d4bb",
+      "text": "线索：让还在家里的马或象出发，不要重复走已经在场上的棋子。",
+      "lessons": ["opening-no-repeat"]
+    },
+    {
+      "id": "9ee72d64",
+      "file": "9ee72d64.m4a",
+      "seconds": 1.676,
+      "textHash": "9ee72d64",
+      "text": "给易位让路",
+      "lessons": ["opening-prepare-castle"]
+    },
+    {
+      "id": "ab155889",
+      "file": "ab155889.m4a",
+      "seconds": 9.24,
+      "textHash": "ab155889",
+      "text": "想尽早王车易位，得先把挡在王和车之间的轻子安全出动。清出一条安全的易位通道吧！",
+      "lessons": ["opening-prepare-castle"]
+    },
+    {
+      "id": "a87274f1",
+      "file": "a87274f1.m4a",
+      "seconds": 5.12,
+      "textHash": "a87274f1",
+      "text": "观察：王和王翼的车之间还有哪枚轻子挡着？",
+      "lessons": ["opening-prepare-castle"]
+    },
+    {
+      "id": "63e166c1",
+      "file": "63e166c1.m4a",
+      "seconds": 6.929,
+      "textHash": "63e166c1",
+      "text": "线索：把它安全移向中心或前线，下一两步就能完成王车易位。",
+      "lessons": ["opening-prepare-castle"]
+    },
+    {
+      "id": "b54fce02",
+      "file": "b54fce02.m4a",
+      "seconds": 1.801,
+      "textHash": "b54fce02",
+      "text": "尽早王车易位",
+      "lessons": ["opening-castle-early"]
+    },
+    {
+      "id": "b4fc009c",
+      "file": "b4fc009c.m4a",
+      "seconds": 10.153,
+      "textHash": "b4fc009c",
+      "text": "王和车之间的路已经清开了！趁现在完成王车易位，把白王送到安全的地方，也让车出动。",
+      "lessons": ["opening-castle-early"]
+    },
+    {
+      "id": "635ea1eb",
+      "file": "635ea1eb.m4a",
+      "seconds": 4.612,
+      "textHash": "635ea1eb",
+      "text": "观察：白王的右边还是左边已经清空了？",
+      "lessons": ["opening-castle-early"]
+    },
+    {
+      "id": "438d80e4",
+      "file": "438d80e4.m4a",
+      "seconds": 6.391,
+      "textHash": "438d80e4",
+      "text": "线索：点白王朝清空的一侧走两格，直接完成王车易位。",
+      "lessons": ["opening-castle-early"]
+    },
+    {
+      "id": "81d34b8a",
+      "file": "81d34b8a.m4a",
+      "seconds": 1.898,
+      "textHash": "81d34b8a",
+      "text": "认读棋盘坐标",
+      "lessons": ["notation-square"]
+    },
+    {
+      "id": "fa1038d6",
+      "file": "fa1038d6.m4a",
+      "seconds": 5.618,
+      "textHash": "fa1038d6",
+      "text": "兵的走法直接写落点格子。请按棋谱走出 e4。",
+      "lessons": ["notation-square"]
+    },
+    {
+      "id": "2dceecb1",
+      "file": "2dceecb1.m4a",
+      "seconds": 2.455,
+      "textHash": "2dceecb1",
+      "text": "请按棋谱走出 d4。",
+      "lessons": ["notation-square"]
+    },
+    {
+      "id": "a40df994",
+      "file": "a40df994.m4a",
+      "seconds": 6.087,
+      "textHash": "a40df994",
+      "text": "观察：棋盘下方的字母是竖线，左侧的数字是横排。",
+      "lessons": ["notation-square"]
+    },
+    {
+      "id": "e530efd7",
+      "file": "e530efd7.m4a",
+      "seconds": 6.267,
+      "textHash": "e530efd7",
+      "text": "线索：找到对应字母和数字交叉的格子，把兵推上去。",
+      "lessons": ["notation-square"]
+    },
+    {
+      "id": "eb6d0820",
+      "file": "eb6d0820.m4a",
+      "seconds": 2.021,
+      "textHash": "eb6d0820",
+      "text": "认读棋子记谱",
+      "lessons": ["notation-piece"]
+    },
+    {
+      "id": "93d67f1c",
+      "file": "93d67f1c.m4a",
+      "seconds": 8.272,
+      "textHash": "93d67f1c",
+      "text": "棋盘标出了白马从 g1 跳到 f3 的走法。选出这一步的正确记谱（N 代表马）。",
+      "lessons": ["notation-piece"]
+    },
+    {
+      "id": "c42f3c25",
+      "file": "c42f3c25.m4a",
+      "seconds": 7.517,
+      "textHash": "c42f3c25",
+      "text": "棋盘标出了白象走到 c4 的走法。选出这一步的正确记谱（B 代表象）。",
+      "lessons": ["notation-piece"]
+    },
+    {
+      "id": "719d006c",
+      "file": "719d006c.m4a",
+      "seconds": 4.926,
+      "textHash": "719d006c",
+      "text": "观察：移动的是哪一种棋子？它落到了哪个格子？",
+      "lessons": ["notation-piece"]
+    },
+    {
+      "id": "1dcd50b4",
+      "file": "1dcd50b4.m4a",
+      "seconds": 5.478,
+      "textHash": "1dcd50b4",
+      "text": "线索：K 王、Q 后、R 车、B 象、N 马，兵不写棋子字母。",
+      "lessons": ["notation-piece"]
+    },
+    {
+      "id": "cf1b7121",
+      "file": "cf1b7121.m4a",
+      "seconds": 2.36,
+      "textHash": "cf1b7121",
+      "text": "看棋谱走棋子",
+      "lessons": ["notation-play-piece"]
+    },
+    {
+      "id": "0540e2ba",
+      "file": "0540e2ba.m4a",
+      "seconds": 4.694,
+      "textHash": "0540e2ba",
+      "text": "B 代表象。看懂棋谱，在棋盘上走出 Bb5。",
+      "lessons": ["notation-play-piece"]
+    },
+    {
+      "id": "c6c69a3a",
+      "file": "c6c69a3a.m4a",
+      "seconds": 4.685,
+      "textHash": "c6c69a3a",
+      "text": "N 代表马。看懂棋谱，在棋盘上走出 Nc3。",
+      "lessons": ["notation-play-piece"]
+    },
+    {
+      "id": "d7ee0755",
+      "file": "d7ee0755.m4a",
+      "seconds": 4.206,
+      "textHash": "d7ee0755",
+      "text": "观察：开头的字母对应哪种白棋子？",
+      "lessons": ["notation-play-piece"]
+    },
+    {
+      "id": "76cdcc7b",
+      "file": "76cdcc7b.m4a",
+      "seconds": 5.633,
+      "textHash": "76cdcc7b",
+      "text": "线索：先点对应的象或马，再点记谱里的目标格。",
+      "lessons": ["notation-play-piece"]
+    },
+    {
+      "id": "7658d59d",
+      "file": "7658d59d.m4a",
+      "seconds": 1.751,
+      "textHash": "7658d59d",
+      "text": "看棋谱吃子",
+      "lessons": ["notation-capture"]
+    },
+    {
+      "id": "0769ad1d",
+      "file": "0769ad1d.m4a",
+      "seconds": 4.994,
+      "textHash": "0769ad1d",
+      "text": "「x」表示吃子，「+」表示将军。按棋谱走出 Bxf7+。",
+      "lessons": ["notation-capture"]
+    },
+    {
+      "id": "6f2834a5",
+      "file": "6f2834a5.m4a",
+      "seconds": 7.133,
+      "textHash": "6f2834a5",
+      "text": "兵吃子时先写出发的竖线字母，再加 x 和目标格。按棋谱走出 exd5。",
+      "lessons": ["notation-capture"]
+    },
+    {
+      "id": "b40bc034",
+      "file": "b40bc034.m4a",
+      "seconds": 5.014,
+      "textHash": "b40bc034",
+      "text": "观察：记谱里的「x」后面写着要吃掉的格子。",
+      "lessons": ["notation-capture"]
+    },
+    {
+      "id": "a8ed636f",
+      "file": "a8ed636f.m4a",
+      "seconds": 5.304,
+      "textHash": "a8ed636f",
+      "text": "线索：用对应的棋子走到那个格子吃掉黑棋。",
+      "lessons": ["notation-capture"]
+    },
+    {
+      "id": "10506a66",
+      "file": "10506a66.m4a",
+      "seconds": 2.165,
+      "textHash": "10506a66",
+      "text": "特殊走法记谱",
+      "lessons": ["notation-special"]
+    },
+    {
+      "id": "20cd1aba",
+      "file": "20cd1aba.m4a",
+      "seconds": 6.448,
+      "textHash": "20cd1aba",
+      "text": "白王向王翼走两格完成短易位。选出王翼易位的正确记谱。",
+      "lessons": ["notation-special"]
+    },
+    {
+      "id": "4f03a287",
+      "file": "4f03a287.m4a",
+      "seconds": 5.833,
+      "textHash": "4f03a287",
+      "text": "白兵走到 a8 升变成后。选出这步升变的正确记谱。",
+      "lessons": ["notation-special"]
+    },
+    {
+      "id": "8464b675",
+      "file": "8464b675.m4a",
+      "seconds": 7.079,
+      "textHash": "8464b675",
+      "text": "观察：短易位只有两个 O，兵升变要用「=」写出变身后的棋子。",
+      "lessons": ["notation-special"]
+    },
+    {
+      "id": "c1584a78",
+      "file": "c1584a78.m4a",
+      "seconds": 5.603,
+      "textHash": "c1584a78",
+      "text": "线索：对照棋盘上标出的起止格选出正确记谱。",
+      "lessons": ["notation-special"]
+    },
+    {
+      "id": "f054a459",
+      "file": "f054a459.m4a",
+      "seconds": 1.918,
+      "textHash": "f054a459",
+      "text": "读两步棋谱",
+      "lessons": ["notation-sequence"]
+    },
+    {
+      "id": "1f9a1a24",
+      "file": "1f9a1a24.m4a",
+      "seconds": 8.662,
+      "textHash": "1f9a1a24",
+      "text": "照着两步棋谱下：1. e4 e5  2. Nf3。先走 e4，黑方走 e5 后，再走 Nf3。",
+      "lessons": ["notation-sequence"]
+    },
+    {
+      "id": "0f15d958",
+      "file": "0f15d958.m4a",
+      "seconds": 8.746,
+      "textHash": "0f15d958",
+      "text": "照着两步棋谱下：1. d4 d5  2. Nc3。先走 d4，黑方走 d5 后，再走 Nc3。",
+      "lessons": ["notation-sequence"]
+    },
+    {
+      "id": "95280df6",
+      "file": "95280df6.m4a",
+      "seconds": 5.209,
+      "textHash": "95280df6",
+      "text": "观察：每一回合里先是白方一步，再是黑方一步。",
+      "lessons": ["notation-sequence"]
+    },
+    {
+      "id": "206330da",
+      "file": "206330da.m4a",
+      "seconds": 5.883,
+      "textHash": "206330da",
+      "text": "线索：第一步先推中心兵，等黑兵回应后再出动马。",
+      "lessons": ["notation-sequence"]
+    },
+    {
       "id": "f1db3a18",
-      "file": "l123.m4a",
+      "file": "f1db3a18.m4a",
       "seconds": 4.3,
       "textHash": "f1db3a18",
       "text": "观察：白车和目标在同一条直线上吗？",
@@ -987,7 +2059,7 @@
     },
     {
       "id": "8bcc5572",
-      "file": "l124.m4a",
+      "file": "8bcc5572.m4a",
       "seconds": 6.194,
       "textHash": "8bcc5572",
       "text": "线索：找一找和白车同行或同列、又没有被挡住的格子。",
@@ -995,7 +2067,7 @@
     },
     {
       "id": "4aff00ca",
-      "file": "l125.m4a",
+      "file": "4aff00ca.m4a",
       "seconds": 6.662,
       "textHash": "4aff00ca",
       "text": "车只能沿横线或竖线移动，不能跳过其他棋子，再试一次。",
@@ -1003,7 +2075,7 @@
     },
     {
       "id": "e2315699",
-      "file": "l126.m4a",
+      "file": "e2315699.m4a",
       "seconds": 0.595,
       "textHash": "e2315699",
       "text": "车",
@@ -1011,7 +2083,7 @@
     },
     {
       "id": "ee24f8c1",
-      "file": "l127.m4a",
+      "file": "ee24f8c1.m4a",
       "seconds": 4.096,
       "textHash": "ee24f8c1",
       "text": "观察：白象和目标在同一条斜线上吗？",
@@ -1019,7 +2091,7 @@
     },
     {
       "id": "ad657260",
-      "file": "l128.m4a",
+      "file": "ad657260.m4a",
       "seconds": 5.518,
       "textHash": "ad657260",
       "text": "线索：象每走一格，横向和纵向各移动一格。",
@@ -1027,7 +2099,7 @@
     },
     {
       "id": "227b021a",
-      "file": "l129.m4a",
+      "file": "227b021a.m4a",
       "seconds": 6.082,
       "textHash": "227b021a",
       "text": "象只能沿斜线移动，不能跳过其他棋子，再试一次。",
@@ -1035,7 +2107,7 @@
     },
     {
       "id": "e32fc52c",
-      "file": "l130.m4a",
+      "file": "e32fc52c.m4a",
       "seconds": 0.578,
       "textHash": "e32fc52c",
       "text": "象",
@@ -1043,7 +2115,7 @@
     },
     {
       "id": "3d3d785c",
-      "file": "l131.m4a",
+      "file": "3d3d785c.m4a",
       "seconds": 3.989,
       "textHash": "3d3d785c",
       "text": "观察：目标与白马之间相差几格？",
@@ -1051,7 +2123,7 @@
     },
     {
       "id": "077382b9",
-      "file": "l132.m4a",
+      "file": "077382b9.m4a",
       "seconds": 5.957,
       "textHash": "077382b9",
       "text": "线索：马横竖分别走一格和两格，形成日字形。",
@@ -1059,7 +2131,7 @@
     },
     {
       "id": "944e4d3e",
-      "file": "l133.m4a",
+      "file": "944e4d3e.m4a",
       "seconds": 4.61,
       "textHash": "944e4d3e",
       "text": "马每次走两格再拐一格，试试日字形。",
@@ -1067,7 +2139,7 @@
     },
     {
       "id": "e8200f0b",
-      "file": "l134.m4a",
+      "file": "e8200f0b.m4a",
       "seconds": 0.585,
       "textHash": "e8200f0b",
       "text": "马",
@@ -1075,7 +2147,7 @@
     },
     {
       "id": "ffbbb23c",
-      "file": "l135.m4a",
+      "file": "ffbbb23c.m4a",
       "seconds": 6.727,
       "textHash": "ffbbb23c",
       "text": "观察：白后和目标是否在同一行、同一列或同一条斜线上？",
@@ -1083,7 +2155,7 @@
     },
     {
       "id": "a7a53a2c",
-      "file": "l136.m4a",
+      "file": "a7a53a2c.m4a",
       "seconds": 6.202,
       "textHash": "a7a53a2c",
       "text": "线索：后可以像车一样走直线，也可以像象一样走斜线。",
@@ -1091,7 +2163,7 @@
     },
     {
       "id": "72a005fd",
-      "file": "l137.m4a",
+      "file": "72a005fd.m4a",
       "seconds": 7.628,
       "textHash": "72a005fd",
       "text": "后可以沿横线、竖线或斜线移动，但不能跳过其他棋子，再试一次。",
@@ -1099,7 +2171,7 @@
     },
     {
       "id": "0b51aa91",
-      "file": "l138.m4a",
+      "file": "0b51aa91.m4a",
       "seconds": 0.485,
       "textHash": "0b51aa91",
       "text": "后",
@@ -1107,7 +2179,7 @@
     },
     {
       "id": "4dd4b124",
-      "file": "l139.m4a",
+      "file": "4dd4b124.m4a",
       "seconds": 3.588,
       "textHash": "4dd4b124",
       "text": "观察：目标是否紧挨着白王？",
@@ -1115,7 +2187,7 @@
     },
     {
       "id": "1307736e",
-      "file": "l140.m4a",
+      "file": "1307736e.m4a",
       "seconds": 3.906,
       "textHash": "1307736e",
       "text": "线索：王可以向任何方向走一格。",
@@ -1123,7 +2195,7 @@
     },
     {
       "id": "6274136f",
-      "file": "l141.m4a",
+      "file": "6274136f.m4a",
       "seconds": 5.054,
       "textHash": "6274136f",
       "text": "王每次只能朝任意方向走一格，再试一次。",
@@ -1131,7 +2203,7 @@
     },
     {
       "id": "8e8b24ca",
-      "file": "l142.m4a",
+      "file": "8e8b24ca.m4a",
       "seconds": 0.579,
       "textHash": "8e8b24ca",
       "text": "王",
@@ -1139,7 +2211,7 @@
     },
     {
       "id": "a04f40e9",
-      "file": "l143.m4a",
+      "file": "a04f40e9.m4a",
       "seconds": 3.388,
       "textHash": "a04f40e9",
       "text": "观察：目标在白兵的前方吗？",
@@ -1147,7 +2219,7 @@
     },
     {
       "id": "e706d573",
-      "file": "l144.m4a",
+      "file": "e706d573.m4a",
       "seconds": 5.96,
       "textHash": "e706d573",
       "text": "线索：白兵向上前进，从起始格可以走一格或两格。",
@@ -1155,7 +2227,7 @@
     },
     {
       "id": "a79e1f62",
-      "file": "l145.m4a",
+      "file": "a79e1f62.m4a",
       "seconds": 7.505,
       "textHash": "a79e1f62",
       "text": "白兵向前走一格，从起点也可以前进两格；只有吃子时才斜着走。",
@@ -1163,7 +2235,7 @@
     },
     {
       "id": "f0563910",
-      "file": "l146.m4a",
+      "file": "f0563910.m4a",
       "seconds": 0.421,
       "textHash": "f0563910",
       "text": "兵",
@@ -1171,7 +2243,7 @@
     },
     {
       "id": "41719224",
-      "file": "l147.m4a",
+      "file": "41719224.m4a",
       "seconds": 1.749,
       "textHash": "41719224",
       "text": "棋盘与格子",
@@ -1179,7 +2251,7 @@
     },
     {
       "id": "6bd295e0",
-      "file": "l148.m4a",
+      "file": "6bd295e0.m4a",
       "seconds": 1.712,
       "textHash": "6bd295e0",
       "text": "车的走法",
@@ -1187,7 +2259,7 @@
     },
     {
       "id": "af88c16c",
-      "file": "l149.m4a",
+      "file": "af88c16c.m4a",
       "seconds": 1.938,
       "textHash": "af88c16c",
       "text": "车吃子与阻挡",
@@ -1195,7 +2267,7 @@
     },
     {
       "id": "f3fbdd37",
-      "file": "l150.m4a",
+      "file": "f3fbdd37.m4a",
       "seconds": 1.423,
       "textHash": "f3fbdd37",
       "text": "象的走法",
@@ -1203,7 +2275,7 @@
     },
     {
       "id": "3cd3cde6",
-      "file": "l151.m4a",
+      "file": "3cd3cde6.m4a",
       "seconds": 1.342,
       "textHash": "3cd3cde6",
       "text": "马的走法",
@@ -1211,7 +2283,7 @@
     },
     {
       "id": "8f93d128",
-      "file": "l152.m4a",
+      "file": "8f93d128.m4a",
       "seconds": 1.233,
       "textHash": "8f93d128",
       "text": "后的走法",
@@ -1219,7 +2291,7 @@
     },
     {
       "id": "d3130f81",
-      "file": "l153.m4a",
+      "file": "d3130f81.m4a",
       "seconds": 1.442,
       "textHash": "d3130f81",
       "text": "王的走法",
@@ -1227,7 +2299,7 @@
     },
     {
       "id": "5aeb48e8",
-      "file": "l154.m4a",
+      "file": "5aeb48e8.m4a",
       "seconds": 1.293,
       "textHash": "5aeb48e8",
       "text": "兵的前进",
@@ -1235,7 +2307,7 @@
     },
     {
       "id": "ca3fea75",
-      "file": "l155.m4a",
+      "file": "ca3fea75.m4a",
       "seconds": 2.23,
       "textHash": "ca3fea75",
       "text": "兵吃子与吃过路兵",
@@ -1243,7 +2315,7 @@
     },
     {
       "id": "fab56da1",
-      "file": "l156.m4a",
+      "file": "fab56da1.m4a",
       "seconds": 1.468,
       "textHash": "fab56da1",
       "text": "吃子与保护",
@@ -1251,7 +2323,7 @@
     },
     {
       "id": "37fe7d5f",
-      "file": "l157.m4a",
+      "file": "37fe7d5f.m4a",
       "seconds": 0.834,
       "textHash": "37fe7d5f",
       "text": "应将",
@@ -1259,7 +2331,7 @@
     },
     {
       "id": "a84cf6a6",
-      "file": "l158.m4a",
+      "file": "a84cf6a6.m4a",
       "seconds": 1.058,
       "textHash": "a84cf6a6",
       "text": "将死",
@@ -1267,7 +2339,7 @@
     },
     {
       "id": "e0e71680",
-      "file": "l159.m4a",
+      "file": "e0e71680.m4a",
       "seconds": 1.766,
       "textHash": "e0e71680",
       "text": "将死与逼和",
@@ -1275,15 +2347,95 @@
     },
     {
       "id": "93bf4b6f",
-      "file": "l160.m4a",
+      "file": "93bf4b6f.m4a",
       "seconds": 1.494,
       "textHash": "93bf4b6f",
       "text": "和棋规则",
       "lessons": ["shared"]
     },
     {
+      "id": "8e19fa9d",
+      "file": "8e19fa9d.m4a",
+      "seconds": 1.468,
+      "textHash": "8e19fa9d",
+      "text": "捉双战术",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "53aa7603",
+      "file": "53aa7603.m4a",
+      "seconds": 1.602,
+      "textHash": "53aa7603",
+      "text": "牵制战术",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "ef8fdd2b",
+      "file": "ef8fdd2b.m4a",
+      "seconds": 2.016,
+      "textHash": "ef8fdd2b",
+      "text": "串击与闪击",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "e57d2514",
+      "file": "e57d2514.m4a",
+      "seconds": 1.547,
+      "textHash": "e57d2514",
+      "text": "战术组合",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "181575f9",
+      "file": "181575f9.m4a",
+      "seconds": 1.9,
+      "textHash": "181575f9",
+      "text": "基础杀王残局",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "039ce7f0",
+      "file": "039ce7f0.m4a",
+      "seconds": 1.961,
+      "textHash": "039ce7f0",
+      "text": "兵的升变残局",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "bff818f7",
+      "file": "bff818f7.m4a",
+      "seconds": 1.797,
+      "textHash": "bff818f7",
+      "text": "开局占中心",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "4e1836b4",
+      "file": "4e1836b4.m4a",
+      "seconds": 1.577,
+      "textHash": "4e1836b4",
+      "text": "出动轻子",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "9b17a0eb",
+      "file": "9b17a0eb.m4a",
+      "seconds": 1.84,
+      "textHash": "9b17a0eb",
+      "text": "开局王安全",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "69c49858",
+      "file": "69c49858.m4a",
+      "seconds": 1.427,
+      "textHash": "69c49858",
+      "text": "读懂棋谱",
+      "lessons": ["shared"]
+    },
+    {
       "id": "f5fec9c4",
-      "file": "l161.m4a",
+      "file": "f5fec9c4.m4a",
       "seconds": 4.156,
       "textHash": "f5fec9c4",
       "text": "先点一个白棋子，再点要去的格子。",
@@ -1291,7 +2443,7 @@
     },
     {
       "id": "0fce4a8a",
-      "file": "l162.m4a",
+      "file": "0fce4a8a.m4a",
       "seconds": 2.565,
       "textHash": "0fce4a8a",
       "text": "你已经完成这个任务！",
@@ -1299,7 +2451,7 @@
     },
     {
       "id": "1a74d878",
-      "file": "l163.m4a",
+      "file": "1a74d878.m4a",
       "seconds": 2.924,
       "textHash": "1a74d878",
       "text": "太棒了！你完成了任务。",
@@ -1307,7 +2459,7 @@
     },
     {
       "id": "b1c3ad41",
-      "file": "l164.m4a",
+      "file": "b1c3ad41.m4a",
       "seconds": 4.875,
       "textHash": "b1c3ad41",
       "text": "任务已完成，可以重新开始或进入下一关。",
@@ -1315,7 +2467,7 @@
     },
     {
       "id": "cf1a3220",
-      "file": "l165.m4a",
+      "file": "cf1a3220.m4a",
       "seconds": 2.905,
       "textHash": "cf1a3220",
       "text": "走得对！继续完成任务。",
@@ -1323,7 +2475,7 @@
     },
     {
       "id": "1a3c92cf",
-      "file": "l166.m4a",
+      "file": "1a3c92cf.m4a",
       "seconds": 7.563,
       "textHash": "1a3c92cf",
       "text": "这一步符合棋子的走法，但走了以后就完不成本题了，换一步试试。",
@@ -1331,7 +2483,7 @@
     },
     {
       "id": "a3bed650",
-      "file": "l167.m4a",
+      "file": "a3bed650.m4a",
       "seconds": 5.291,
       "textHash": "a3bed650",
       "text": "可以这样走，但还没有完成任务，再想一想。",
@@ -1339,7 +2491,7 @@
     },
     {
       "id": "1bd4b426",
-      "file": "l168.m4a",
+      "file": "1bd4b426.m4a",
       "seconds": 10.062,
       "textHash": "1bd4b426",
       "text": "黑王没有受到将军，也没有别的走法，这叫逼和，不算赢。换一步，找真正的将死。",
@@ -1347,7 +2499,7 @@
     },
     {
       "id": "a27ef5cb",
-      "file": "l169.m4a",
+      "file": "a27ef5cb.m4a",
       "seconds": 5.758,
       "textHash": "a27ef5cb",
       "text": "可以这样走，但会离开本题的路线，换一步试试。",
@@ -1355,7 +2507,7 @@
     },
     {
       "id": "4805fc57",
-      "file": "l170.m4a",
+      "file": "4805fc57.m4a",
       "seconds": 4.131,
       "textHash": "4805fc57",
       "text": "王或车一旦动过，就不能再易位了。",
@@ -1363,7 +2515,7 @@
     },
     {
       "id": "b838cba9",
-      "file": "l171.m4a",
+      "file": "b838cba9.m4a",
       "seconds": 4.291,
       "textHash": "b838cba9",
       "text": "正在被将军时不能易位，先解决将军。",
@@ -1371,7 +2523,7 @@
     },
     {
       "id": "feba0fcd",
-      "file": "l172.m4a",
+      "file": "feba0fcd.m4a",
       "seconds": 5.937,
       "textHash": "feba0fcd",
       "text": "易位要经过的格子正被黑棋攻击，先解决攻击再易位。",
@@ -1379,7 +2531,7 @@
     },
     {
       "id": "4192144a",
-      "file": "l173.m4a",
+      "file": "4192144a.m4a",
       "seconds": 9.05,
       "textHash": "4192144a",
       "text": "吃过路兵只有黑兵刚走两格后的那一步机会，现在已经错过了，点重新开始再试。",
@@ -1387,7 +2539,7 @@
     },
     {
       "id": "be0a3394",
-      "file": "l174.m4a",
+      "file": "be0a3394.m4a",
       "seconds": 3.782,
       "textHash": "be0a3394",
       "text": "这一步不符合规则，再观察一下。",
@@ -1395,7 +2547,7 @@
     },
     {
       "id": "1a701180",
-      "file": "l175.m4a",
+      "file": "1a701180.m4a",
       "seconds": 2.49,
       "textHash": "1a701180",
       "text": "新题目来了，加油！",
@@ -1403,7 +2555,7 @@
     },
     {
       "id": "2c9455b0",
-      "file": "l176.m4a",
+      "file": "2c9455b0.m4a",
       "seconds": 3.567,
       "textHash": "2c9455b0",
       "text": "独立挑战通过！这一关已掌握。",
@@ -1411,7 +2563,7 @@
     },
     {
       "id": "d3298363",
-      "file": "l177.m4a",
+      "file": "d3298363.m4a",
       "seconds": 5.777,
       "textHash": "d3298363",
       "text": "完成了！这次挑战中走错过，下次争取一次成功。",
@@ -1419,7 +2571,7 @@
     },
     {
       "id": "6bb7f484",
-      "file": "l178.m4a",
+      "file": "6bb7f484.m4a",
       "seconds": 2.692,
       "textHash": "6bb7f484",
       "text": "好的，之后再来挑战。",
@@ -1427,15 +2579,215 @@
     },
     {
       "id": "8a5d55ae",
-      "file": "l179.m4a",
+      "file": "8a5d55ae.m4a",
       "seconds": 2.828,
       "textHash": "8a5d55ae",
       "text": "准备好了，再试一次吧！",
       "lessons": ["shared"]
     },
     {
+      "id": "e2bc6619",
+      "file": "e2bc6619.m4a",
+      "seconds": 8.711,
+      "textHash": "e2bc6619",
+      "text": "这一步会让你的棋子立刻被对方占便宜吃掉，换一个既安全又能发起战术的位置。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "f64d131d",
+      "file": "f64d131d.m4a",
+      "seconds": 7.778,
+      "textHash": "f64d131d",
+      "text": "这一步还没有同时攻击到两枚有威胁的黑棋，找一个能一石二鸟的格子。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "89518bdb",
+      "file": "89518bdb.m4a",
+      "seconds": 8.542,
+      "textHash": "89518bdb",
+      "text": "这一步还没有把前面的黑棋牵制在后方重要棋子或黑王的直斜线上，再观察一下。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "ea72ec1a",
+      "file": "ea72ec1a.m4a",
+      "seconds": 9.151,
+      "textHash": "ea72ec1a",
+      "text": "这一步还没有形成串击：先攻击前面的黑王或重子，让它躲开后暴露后面的黑棋。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "6e052268",
+      "file": "6e052268.m4a",
+      "seconds": 8.047,
+      "textHash": "6e052268",
+      "text": "这一步还没有让身后的同伴顺势亮出攻击，观察哪枚同伴正被你挡在后面。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "24ab015e",
+      "file": "24ab015e.m4a",
+      "seconds": 8.022,
+      "textHash": "24ab015e",
+      "text": "这一步虽然合法，但不能在限定步数内稳赢，换一步更紧凑的走法试试。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "f99597b8",
+      "file": "f99597b8.m4a",
+      "seconds": 6.007,
+      "textHash": "f99597b8",
+      "text": "兵升变后立刻会被黑棋吃掉，先保护好升变格再前进。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "dc3fa117",
+      "file": "dc3fa117.m4a",
+      "seconds": 6.376,
+      "textHash": "dc3fa117",
+      "text": "这一步会让棋子被对方白吃，开局出子也要先看好安全。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "2ab2e092",
+      "file": "2ab2e092.m4a",
+      "seconds": 9.384,
+      "textHash": "2ab2e092",
+      "text": "这一步没有帮到棋盘中心（d4、e4、d5、e5），试试推进中心兵或让马、象控制中心。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "12a06b3a",
+      "file": "12a06b3a.m4a",
+      "seconds": 7.109,
+      "textHash": "12a06b3a",
+      "text": "开局太早把后走出来容易被对方的轻子追赶，先把马和象出动吧。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "8038e5fb",
+      "file": "8038e5fb.m4a",
+      "seconds": 7.109,
+      "textHash": "8038e5fb",
+      "text": "这枚棋子已经出动过了，开局尽量让还在底线的同伴也出来帮忙。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "9ed907c5",
+      "file": "9ed907c5.m4a",
+      "seconds": 6.446,
+      "textHash": "9ed907c5",
+      "text": "马跳到边线上能控制的格子太少，尽量让马往棋盘中间跳。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "fd384c3f",
+      "file": "fd384c3f.m4a",
+      "seconds": 7.763,
+      "textHash": "fd384c3f",
+      "text": "这样走会挡住还没动过的中心兵，让后面的象出不来，换个位置试试。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "04a5d068",
+      "file": "04a5d068.m4a",
+      "seconds": 6.057,
+      "textHash": "04a5d068",
+      "text": "这一关练习出动马和象，找找底线上还没出发的轻子。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "b5615f27",
+      "file": "b5615f27.m4a",
+      "seconds": 8.396,
+      "textHash": "b5615f27",
+      "text": "先保护国王：可以立刻王车易位，或者把挡在王和车之间的轻子安全出动。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "f0579386",
+      "file": "f0579386.m4a",
+      "seconds": 9.704,
+      "textHash": "f0579386",
+      "text": "记谱开头的字母代表棋子（K 王、Q 后、R 车、B 象、N 马，没有字母是兵），换一枚棋子试试。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "1a015bd7",
+      "file": "1a015bd7.m4a",
+      "seconds": 6.413,
+      "textHash": "1a015bd7",
+      "text": "棋子选对了！再核对一下字母竖线和数字横排的交叉格。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "e011fc4c",
+      "file": "e011fc4c.m4a",
+      "seconds": 5.673,
+      "textHash": "e011fc4c",
+      "text": "记谱里的「x」表示吃子，这一步需要吃掉对方棋子。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "d35b6fdd",
+      "file": "d35b6fdd.m4a",
+      "seconds": 7.444,
+      "textHash": "d35b6fdd",
+      "text": "O-O 是短易位、O-O-O 是长易位，请点白王向车的方向走两格。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "2b72f7e9",
+      "file": "2b72f7e9.m4a",
+      "seconds": 8.385,
+      "textHash": "2b72f7e9",
+      "text": "记谱「=」后面的字母代表要升变成的棋子（Q 后、R 车、B 象、N 马），再核对一下。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "283f78cc",
+      "file": "283f78cc.m4a",
+      "seconds": 4.979,
+      "textHash": "283f78cc",
+      "text": "请点击右侧按钮，选出这一步对应的记谱。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "92164ea1",
+      "file": "92164ea1.m4a",
+      "seconds": 10.891,
+      "textHash": "92164ea1",
+      "text": "看看棋盘上移动的是哪一枚棋子：K 王、Q 后、R 车、B 象、N 马，兵不写棋子字母。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "787d024f",
+      "file": "787d024f.m4a",
+      "seconds": 5.749,
+      "textHash": "787d024f",
+      "text": "棋子字母对了，再核对一下落点格子的字母和数字。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "de32ac3b",
+      "file": "de32ac3b.m4a",
+      "seconds": 8.571,
+      "textHash": "de32ac3b",
+      "text": "易位记作 O-O（短易位）或 O-O-O（长易位），兵升变在格子后加 =Q 等棋子字母。",
+      "lessons": ["shared"]
+    },
+    {
+      "id": "c771fca6",
+      "file": "c771fca6.m4a",
+      "seconds": 6.881,
+      "textHash": "c771fca6",
+      "text": "这个记谱和棋盘上标出的走法不一样，再对照棋子和落点看看。",
+      "lessons": ["shared"]
+    },
+    {
       "id": "d32ade4c",
-      "file": "l180.m4a",
+      "file": "d32ade4c.m4a",
       "seconds": 3.289,
       "textHash": "d32ade4c",
       "text": "点击目标格，移动白车。",
@@ -1443,7 +2795,7 @@
     },
     {
       "id": "e831be74",
-      "file": "l181.m4a",
+      "file": "e831be74.m4a",
       "seconds": 3.64,
       "textHash": "e831be74",
       "text": "选好了白车，再点要去的格子。",
@@ -1451,7 +2803,7 @@
     },
     {
       "id": "8a153191",
-      "file": "l182.m4a",
+      "file": "8a153191.m4a",
       "seconds": 3.992,
       "textHash": "8a153191",
       "text": "白车现在不能走，换一枚棋子试试。",
@@ -1459,7 +2811,7 @@
     },
     {
       "id": "3e5a3287",
-      "file": "l183.m4a",
+      "file": "3e5a3287.m4a",
       "seconds": 3.003,
       "textHash": "3e5a3287",
       "text": "点击目标格，移动白象。",
@@ -1467,7 +2819,7 @@
     },
     {
       "id": "aa9d58d3",
-      "file": "l184.m4a",
+      "file": "aa9d58d3.m4a",
       "seconds": 3.677,
       "textHash": "aa9d58d3",
       "text": "选好了白象，再点要去的格子。",
@@ -1475,7 +2827,7 @@
     },
     {
       "id": "d8689c9c",
-      "file": "l185.m4a",
+      "file": "d8689c9c.m4a",
       "seconds": 4.082,
       "textHash": "d8689c9c",
       "text": "白象现在不能走，换一枚棋子试试。",
@@ -1483,7 +2835,7 @@
     },
     {
       "id": "ea81ee0e",
-      "file": "l186.m4a",
+      "file": "ea81ee0e.m4a",
       "seconds": 2.933,
       "textHash": "ea81ee0e",
       "text": "点击目标格，移动白马。",
@@ -1491,7 +2843,7 @@
     },
     {
       "id": "87108ffe",
-      "file": "l187.m4a",
+      "file": "87108ffe.m4a",
       "seconds": 3.595,
       "textHash": "87108ffe",
       "text": "选好了白马，再点要去的格子。",
@@ -1499,7 +2851,7 @@
     },
     {
       "id": "5971465b",
-      "file": "l188.m4a",
+      "file": "5971465b.m4a",
       "seconds": 3.993,
       "textHash": "5971465b",
       "text": "白马现在不能走，换一枚棋子试试。",
@@ -1507,7 +2859,7 @@
     },
     {
       "id": "1c60fbb4",
-      "file": "l189.m4a",
+      "file": "1c60fbb4.m4a",
       "seconds": 3.074,
       "textHash": "1c60fbb4",
       "text": "点击目标格，移动白后。",
@@ -1515,7 +2867,7 @@
     },
     {
       "id": "d688ac3c",
-      "file": "l190.m4a",
+      "file": "d688ac3c.m4a",
       "seconds": 3.605,
       "textHash": "d688ac3c",
       "text": "选好了白后，再点要去的格子。",
@@ -1523,7 +2875,7 @@
     },
     {
       "id": "a8fd90b9",
-      "file": "l191.m4a",
+      "file": "a8fd90b9.m4a",
       "seconds": 4.058,
       "textHash": "a8fd90b9",
       "text": "白后现在不能走，换一枚棋子试试。",
@@ -1531,7 +2883,7 @@
     },
     {
       "id": "3d71708d",
-      "file": "l192.m4a",
+      "file": "3d71708d.m4a",
       "seconds": 3.204,
       "textHash": "3d71708d",
       "text": "点击目标格，移动白王。",
@@ -1539,7 +2891,7 @@
     },
     {
       "id": "6b382549",
-      "file": "l193.m4a",
+      "file": "6b382549.m4a",
       "seconds": 3.669,
       "textHash": "6b382549",
       "text": "选好了白王，再点要去的格子。",
@@ -1547,7 +2899,7 @@
     },
     {
       "id": "9396d0f2",
-      "file": "l194.m4a",
+      "file": "9396d0f2.m4a",
       "seconds": 3.946,
       "textHash": "9396d0f2",
       "text": "白王现在不能走，换一枚棋子试试。",
@@ -1555,7 +2907,7 @@
     },
     {
       "id": "71eff473",
-      "file": "l195.m4a",
+      "file": "71eff473.m4a",
       "seconds": 3.023,
       "textHash": "71eff473",
       "text": "点击目标格，移动白兵。",
@@ -1563,7 +2915,7 @@
     },
     {
       "id": "5c2f954f",
-      "file": "l196.m4a",
+      "file": "5c2f954f.m4a",
       "seconds": 3.514,
       "textHash": "5c2f954f",
       "text": "选好了白兵，再点要去的格子。",
@@ -1571,7 +2923,7 @@
     },
     {
       "id": "54465240",
-      "file": "l197.m4a",
+      "file": "54465240.m4a",
       "seconds": 4.028,
       "textHash": "54465240",
       "text": "白兵现在不能走，换一枚棋子试试。",
@@ -1579,7 +2931,7 @@
     },
     {
       "id": "85350ccd",
-      "file": "l198.m4a",
+      "file": "85350ccd.m4a",
       "seconds": 4.071,
       "textHash": "85350ccd",
       "text": "五十回合的机会到了！点\"申请和棋\"。",
@@ -1587,7 +2939,7 @@
     },
     {
       "id": "7c0e0def",
-      "file": "l199.m4a",
+      "file": "7c0e0def.m4a",
       "seconds": 4.83,
       "textHash": "7c0e0def",
       "text": "同样的局面第三次出现了！点\"申请和棋\"。",
@@ -1595,7 +2947,7 @@
     },
     {
       "id": "0b1c2a05",
-      "file": "l200.m4a",
+      "file": "0b1c2a05.m4a",
       "seconds": 4.882,
       "textHash": "0b1c2a05",
       "text": "这次找不到能完成任务的走法，请重新开始。",
@@ -1603,7 +2955,7 @@
     },
     {
       "id": "dce20c86",
-      "file": "l201.m4a",
+      "file": "dce20c86.m4a",
       "seconds": 2.421,
       "textHash": "dce20c86",
       "text": "电脑正在思考…",
@@ -1611,7 +2963,7 @@
     },
     {
       "id": "8b2e33d6",
-      "file": "l202.m4a",
+      "file": "8b2e33d6.m4a",
       "seconds": 1.507,
       "textHash": "8b2e33d6",
       "text": "轮到你走棋。",
@@ -1619,7 +2971,7 @@
     },
     {
       "id": "c1c57739",
-      "file": "l203.m4a",
+      "file": "c1c57739.m4a",
       "seconds": 3.059,
       "textHash": "c1c57739",
       "text": "等电脑走完，再轮到你。",
@@ -1627,7 +2979,7 @@
     },
     {
       "id": "dd19b026",
-      "file": "l204.m4a",
+      "file": "dd19b026.m4a",
       "seconds": 4.171,
       "textHash": "dd19b026",
       "text": "先点自己的棋子，再点要去的格子。",
@@ -1635,7 +2987,7 @@
     },
     {
       "id": "58d71d84",
-      "file": "l205.m4a",
+      "file": "58d71d84.m4a",
       "seconds": 3.399,
       "textHash": "58d71d84",
       "text": "这一步不符合规则，再看看。",
@@ -1643,7 +2995,7 @@
     },
     {
       "id": "1f596f20",
-      "file": "l206.m4a",
+      "file": "1f596f20.m4a",
       "seconds": 6.576,
       "textHash": "1f596f20",
       "text": "这一步会让对方白吃你的棋子。再点一次确认，或者换一步。",
@@ -1651,7 +3003,7 @@
     },
     {
       "id": "db7da99d",
-      "file": "l207.m4a",
+      "file": "db7da99d.m4a",
       "seconds": 2.365,
       "textHash": "db7da99d",
       "text": "这一局已经结束了。",
@@ -1659,7 +3011,7 @@
     },
     {
       "id": "b3dd3dde",
-      "file": "l208.m4a",
+      "file": "b3dd3dde.m4a",
       "seconds": 2.626,
       "textHash": "b3dd3dde",
       "text": "这一档辅助不能悔棋。",
@@ -1667,7 +3019,7 @@
     },
     {
       "id": "fe547141",
-      "file": "l209.m4a",
+      "file": "fe547141.m4a",
       "seconds": 2.501,
       "textHash": "fe547141",
       "text": "已经退回你上一步之前。",
@@ -1675,7 +3027,7 @@
     },
     {
       "id": "cfb5af8b",
-      "file": "l210.m4a",
+      "file": "cfb5af8b.m4a",
       "seconds": 3.842,
       "textHash": "cfb5af8b",
       "text": "本局提前结束。下一局继续加油！",
@@ -1683,7 +3035,7 @@
     },
     {
       "id": "6fb3935e",
-      "file": "l211.m4a",
+      "file": "6fb3935e.m4a",
       "seconds": 4.924,
       "textHash": "6fb3935e",
       "text": "局面符合规则允许的和棋条件，本局和棋。",
@@ -1691,7 +3043,7 @@
     },
     {
       "id": "4b3adf99",
-      "file": "l212.m4a",
+      "file": "4b3adf99.m4a",
       "seconds": 7.276,
       "textHash": "4b3adf99",
       "text": "电脑申请和棋：局面重复了三次或已走满五十回合，本局和棋。",
@@ -1699,7 +3051,7 @@
     },
     {
       "id": "0480474d",
-      "file": "l213.m4a",
+      "file": "0480474d.m4a",
       "seconds": 5.808,
       "textHash": "0480474d",
       "text": "电脑没有走出合法的棋。可以重试，或者结束这一局。",
@@ -1707,7 +3059,7 @@
     },
     {
       "id": "ec7ce3ba",
-      "file": "l214.m4a",
+      "file": "ec7ce3ba.m4a",
       "seconds": 4.111,
       "textHash": "ec7ce3ba",
       "text": "蓝圈标出的是这枚棋子可以走的格子。",
@@ -1715,7 +3067,7 @@
     },
     {
       "id": "a9626d1d",
-      "file": "l215.m4a",
+      "file": "a9626d1d.m4a",
       "seconds": 7.428,
       "textHash": "a9626d1d",
       "text": "你的王正在被将军。移开王、挡住攻击，或者吃掉将军的棋子。",
@@ -1723,7 +3075,7 @@
     },
     {
       "id": "ab4ca4dd",
-      "file": "l216.m4a",
+      "file": "ab4ca4dd.m4a",
       "seconds": 6.466,
       "textHash": "ab4ca4dd",
       "text": "找一找：有没有一个没有被保护的棋子，可以安全吃掉？",
@@ -1731,7 +3083,7 @@
     },
     {
       "id": "dc7121c2",
-      "file": "l217.m4a",
+      "file": "dc7121c2.m4a",
       "seconds": 6.7,
       "textHash": "dc7121c2",
       "text": "观察一下：对方上一步想做什么？你的棋子是不是都有人保护？",
@@ -1739,7 +3091,7 @@
     },
     {
       "id": "90ba6b43",
-      "file": "l218.m4a",
+      "file": "90ba6b43.m4a",
       "seconds": 2.615,
       "textHash": "90ba6b43",
       "text": "你将死了电脑，赢了！",
@@ -1747,7 +3099,7 @@
     },
     {
       "id": "05a6eb34",
-      "file": "l219.m4a",
+      "file": "05a6eb34.m4a",
       "seconds": 5.16,
       "textHash": "05a6eb34",
       "text": "电脑将死了你。再看一眼棋盘，下次就能发现。",
@@ -1755,7 +3107,7 @@
     },
     {
       "id": "9876eafb",
-      "file": "l220.m4a",
+      "file": "9876eafb.m4a",
       "seconds": 4.132,
       "textHash": "9876eafb",
       "text": "逼和：没有一方被将死，本局和棋。",
@@ -1763,7 +3115,7 @@
     },
     {
       "id": "be513e7c",
-      "file": "l221.m4a",
+      "file": "be513e7c.m4a",
       "seconds": 4.585,
       "textHash": "be513e7c",
       "text": "双方都只剩无法将死的子力，本局和棋。",
@@ -1771,7 +3123,7 @@
     },
     {
       "id": "26200608",
-      "file": "l222.m4a",
+      "file": "26200608.m4a",
       "seconds": 6.047,
       "textHash": "26200608",
       "text": "已经连续七十五回合没有吃子或动兵，本局自动和棋。",
@@ -1779,7 +3131,7 @@
     },
     {
       "id": "1fc4e0de",
-      "file": "l223.m4a",
+      "file": "1fc4e0de.m4a",
       "seconds": 4.77,
       "textHash": "1fc4e0de",
       "text": "同样的局面出现了五次，本局自动和棋。",
@@ -1787,7 +3139,7 @@
     },
     {
       "id": "853d1909",
-      "file": "l224.m4a",
+      "file": "853d1909.m4a",
       "seconds": 3.419,
       "textHash": "853d1909",
       "text": "有一方申请和棋，本局和棋。",
@@ -1795,7 +3147,7 @@
     },
     {
       "id": "d293dfbf",
-      "file": "l225.m4a",
+      "file": "d293dfbf.m4a",
       "seconds": 3.857,
       "textHash": "d293dfbf",
       "text": "这枚白车现在不能走，换一枚试试。",
@@ -1803,7 +3155,7 @@
     },
     {
       "id": "bb843e86",
-      "file": "l226.m4a",
+      "file": "bb843e86.m4a",
       "seconds": 4.09,
       "textHash": "bb843e86",
       "text": "这枚白象现在不能走，换一枚试试。",
@@ -1811,7 +3163,7 @@
     },
     {
       "id": "744d67b5",
-      "file": "l227.m4a",
+      "file": "744d67b5.m4a",
       "seconds": 4.016,
       "textHash": "744d67b5",
       "text": "这枚白马现在不能走，换一枚试试。",
@@ -1819,7 +3171,7 @@
     },
     {
       "id": "c49671e7",
-      "file": "l228.m4a",
+      "file": "c49671e7.m4a",
       "seconds": 3.979,
       "textHash": "c49671e7",
       "text": "这枚白后现在不能走，换一枚试试。",
@@ -1827,7 +3179,7 @@
     },
     {
       "id": "de0e44b0",
-      "file": "l229.m4a",
+      "file": "de0e44b0.m4a",
       "seconds": 3.936,
       "textHash": "de0e44b0",
       "text": "这枚白王现在不能走，换一枚试试。",
@@ -1835,7 +3187,7 @@
     },
     {
       "id": "74c69952",
-      "file": "l230.m4a",
+      "file": "74c69952.m4a",
       "seconds": 4.007,
       "textHash": "74c69952",
       "text": "这枚白兵现在不能走，换一枚试试。",
@@ -1843,7 +3195,7 @@
     },
     {
       "id": "5ca639b0",
-      "file": "l231.m4a",
+      "file": "5ca639b0.m4a",
       "seconds": 3.651,
       "textHash": "5ca639b0",
       "text": "选好了黑车，再点要去的格子。",
@@ -1851,7 +3203,7 @@
     },
     {
       "id": "5dab19c3",
-      "file": "l232.m4a",
+      "file": "5dab19c3.m4a",
       "seconds": 4.067,
       "textHash": "5dab19c3",
       "text": "这枚黑车现在不能走，换一枚试试。",
@@ -1859,7 +3211,7 @@
     },
     {
       "id": "f19b2d07",
-      "file": "l233.m4a",
+      "file": "f19b2d07.m4a",
       "seconds": 3.724,
       "textHash": "f19b2d07",
       "text": "选好了黑象，再点要去的格子。",
@@ -1867,7 +3219,7 @@
     },
     {
       "id": "41062ed2",
-      "file": "l234.m4a",
+      "file": "41062ed2.m4a",
       "seconds": 4.021,
       "textHash": "41062ed2",
       "text": "这枚黑象现在不能走，换一枚试试。",
@@ -1875,7 +3227,7 @@
     },
     {
       "id": "a9a17b7a",
-      "file": "l235.m4a",
+      "file": "a9a17b7a.m4a",
       "seconds": 3.647,
       "textHash": "a9a17b7a",
       "text": "选好了黑马，再点要去的格子。",
@@ -1883,7 +3235,7 @@
     },
     {
       "id": "dd6bdf99",
-      "file": "l236.m4a",
+      "file": "dd6bdf99.m4a",
       "seconds": 4.067,
       "textHash": "dd6bdf99",
       "text": "这枚黑马现在不能走，换一枚试试。",
@@ -1891,7 +3243,7 @@
     },
     {
       "id": "33220248",
-      "file": "l237.m4a",
+      "file": "33220248.m4a",
       "seconds": 3.587,
       "textHash": "33220248",
       "text": "选好了黑后，再点要去的格子。",
@@ -1899,7 +3251,7 @@
     },
     {
       "id": "c9b5e1ab",
-      "file": "l238.m4a",
+      "file": "c9b5e1ab.m4a",
       "seconds": 4.007,
       "textHash": "c9b5e1ab",
       "text": "这枚黑后现在不能走，换一枚试试。",
@@ -1907,7 +3259,7 @@
     },
     {
       "id": "d44f0a1d",
-      "file": "l239.m4a",
+      "file": "d44f0a1d.m4a",
       "seconds": 3.493,
       "textHash": "d44f0a1d",
       "text": "选好了黑王，再点要去的格子。",
@@ -1915,7 +3267,7 @@
     },
     {
       "id": "41001e3c",
-      "file": "l240.m4a",
+      "file": "41001e3c.m4a",
       "seconds": 3.996,
       "textHash": "41001e3c",
       "text": "这枚黑王现在不能走，换一枚试试。",
@@ -1923,7 +3275,7 @@
     },
     {
       "id": "f3b81f6b",
-      "file": "l241.m4a",
+      "file": "f3b81f6b.m4a",
       "seconds": 3.639,
       "textHash": "f3b81f6b",
       "text": "选好了黑兵，再点要去的格子。",
@@ -1931,7 +3283,7 @@
     },
     {
       "id": "cd099006",
-      "file": "l242.m4a",
+      "file": "cd099006.m4a",
       "seconds": 3.688,
       "textHash": "cd099006",
       "text": "这枚黑兵现在不能走，换一枚试试。",

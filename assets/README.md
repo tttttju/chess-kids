@@ -43,7 +43,7 @@
 
 ## 关卡讲义配音 `audio/lecture/`
 
-- 242 段女童声配音（与豆豆、规则动画同一基准音）：覆盖 `src/courses.js` 全部 164 个中文字符串（去重后 160 条）及主站「读给我听」所需的固定反馈与陪练朗读片段（82 条），由 `scripts/lecture-strings.mjs` 统一推导。
+- 411 段女童声配音（与豆豆、规则动画同一基准音）：覆盖 `src/courses.js` 全部 308 个中文字符串（66 关标题/说明/检查说明/提示、28 个知识点名与棋子文案等）及主站「读给我听」所需的固定反馈与陪练朗读片段，由 `scripts/lecture-strings.mjs` 统一推导（去重后 411 条）。
 - 原始 WAV 只在本机 `docs/design/2026-12-22-lecture-sources/`（已 gitignore）；下载与转码用 `node scripts/process-lecture.mjs <批次.json>`，清单用 `npm run lecture:manifest` 重建。
-- 规格：`l001.m4a`…`l242.m4a`，AAC 单声道 64 kbps。清单 `manifest.json` 记录每段 `id`（文本哈希）、`file`、`seconds`、`text`、`lessons`（所属关卡 id 或 `shared`）。
+- 规格：`<textHash>.m4a`（按文本哈希内容寻址命名），AAC 单声道 64 kbps，共约 18.2 MB。清单 `manifest.json` 记录每段 `id`（文本哈希，与文件名前缀一致）、`file`、`seconds`、`text`、`lessons`（所属关卡 id 或 `shared`）。
 - 加载策略：进关只预加载 `lessons` 含当前关 id 的片段（单关约 100–200 KB），共享反馈片段按需流式播放。带坐标/数字的动态模板（如电脑走子说明、示范路径）不预生成配音，朗读时跳过该段、界面照常显示文字，不再回退 `speechSynthesis`。

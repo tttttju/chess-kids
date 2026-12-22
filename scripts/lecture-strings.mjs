@@ -4,9 +4,10 @@ import { textHash } from '../src/voice-player.js';
 
 export const LECTURE_SHARED_GROUP = 'shared';
 
-// 第三期配音文本全集（纯数据，不读写文件，供构建脚本与覆盖测试共用）：
-// - courses.js 全部 164 个中文字符串（标题 34、知识点名 18、棋子名 6、说明 34、
-//   棋子提示 12、关卡提示 54、棋子错误说明 6），按原文去重后 160 条；
+// 讲义配音文本全集（纯数据，不读写文件，供构建脚本与覆盖测试共用；文件名取文本哈希，插课不错位）：
+// - courses.js 全部 308 个中文字符串（66 关含 check.instruction 的标题、说明、检查说明、
+//   提示，以及知识点名与棋子名等）；
+// - 文件名取文本哈希 <textHash>.m4a（而非 l001 顺序号），中途插课不会串音；
 // - 主站「读给我听」用到的固定反馈与陪练朗读片段（text.feedback 固定文案与六种
 //   棋子名变体、claimReady 两种文案、text.practice 状态/反馈/提示/结果固定文案
 //   与 selectPiece/cannotMove 的 12 种「白/黑 + 棋子名」变体）。
@@ -18,7 +19,7 @@ export function lectureItems() {
     if (typeof str !== 'string' || !/[一-鿿]/.test(str)) return;
     let item = byText.get(str);
     if (!item) {
-      item = { key: `l${String(byText.size + 1).padStart(3, '0')}`, text: str, groups: [] };
+      item = { text: str, groups: [] };
       byText.set(str, item);
     }
     if (group && !item.groups.includes(group)) item.groups.push(group);
@@ -27,6 +28,7 @@ export function lectureItems() {
   for (const lesson of lessons) {
     add(lesson.title, lesson.id);
     add(lesson.instruction, lesson.id);
+    add(lesson.check?.instruction, lesson.id);
     (lesson.hints || []).forEach((line) => add(line, lesson.id));
   }
   for (const piece of Object.values(pieces)) {
@@ -79,11 +81,14 @@ export function lectureItems() {
     }
   }
 
-  return [...byText.values()].map((item) => ({
-    key: item.key,
-    id: textHash(item.text),
-    file: `${item.key}.m4a`,
-    text: item.text,
-    lessons: item.groups,
-  }));
+  return [...byText.values()].map((item) => {
+    const id = textHash(item.text);
+    return {
+      key: id,
+      id,
+      file: `${id}.m4a`,
+      text: item.text,
+      lessons: item.groups,
+    };
+  });
 }

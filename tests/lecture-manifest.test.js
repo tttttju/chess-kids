@@ -24,9 +24,9 @@ function allCourseCjkStrings() {
   return found;
 }
 
-test('courses.js 的 164 条中文文案逐条有对应配音', () => {
+test('courses.js 的全部 308 条中文文案逐条有对应配音', () => {
   const strings = allCourseCjkStrings();
-  assert.equal(strings.length, 164);
+  assert.equal(strings.length, 308);
   for (const line of strings) {
     const clip = byId.get(textHash(line));
     assert.ok(clip, `缺少配音：${line}`);

@@ -215,3 +215,10 @@
 - **彻底移除主站 `speechSynthesis`**：`src/` 下 `speechSynthesis`/`SpeechSynthesisUtterance` 引用为 0。`src/ui/dom.js` 的 `stopSpeaking()` 改为调用 `app.js` 通过 `setStopSpeakingHandler` 注册的取消回调（供重开陪练等原有停读时机复用）。偏好 `chess-kids-feedback-v1` 新增 `autoRead`（旧数据补 `true`，非布尔值判 `damaged`），档案导出/导入白名单自动携带。
 
 验证：`npm test` **318 项全部通过**（较第二期 +11：新增 `tests/lecture-voice.test.js` 6 项——片段映射、按序朗读与跳过未录动态片段、播放中 toggle 停止、自动朗读默认开与开关关闭不读、未解锁前不读且解锁补读一次、换关/离页停止与同关重路由不重读；`tests/lecture-manifest.test.js` 4 项——164 条 courses 文案全有配音覆盖、清单哈希/时长/体积与无哈希冲突、固定反馈与陪练片段覆盖、单关预加载 2–8 段且 <320 KB；`tests/feedback.test.js` 新增 `autoRead` 持久化与损坏判定 1 项；另 `tests/voice-player.test.js` 覆盖数组分组匹配与倍速透传当前音频）；`npm run lint`、`npm run format:check` 通过；`npm run verify:ui` 新增并实跑通过：主站 `speechSynthesis.speak` 零调用间谍断言、陪练 `#practice-speak` 播放 `轮到你走棋。` 对应配音文件、关卡 `#how-to` 首次手势解锁后补读当前关说明（`rookInstruction` 对应文件）、`#speak-button` 点击开始/再点停止（`aria-pressed` 切换）、`#auto-read-toggle` 关闭落盘与刷新恢复、hash 离开再回本关不自动朗读、讲义 m4a 全部拦截时手动朗读零 `pageerror` 且不调用 `speechSynthesis`。儿童试听（坐标字母读音抽查、长说明语速耐心度、音色一致性、12 种音效盲听比例）仍需真实儿童参与者。
+
+### 13.1 与阶段 3/4（66 关课程）合并后的扩容与文件名寻址（2026-12-22）
+
+- 远端在推送前合入了阶段 3/4：课程从 34 关扩到 66 关（新增记谱课、战术/开局进阶关），每关带独立 `check.instruction` 的共 6 关，`courses.js` 中文字符串从 164 条增至 **308 条**。
+- 原 `l001.m4a` 顺序编号在课程中间插课后会发生文本与文件串号，因此统一改为**内容寻址文件名 `<textHash>.m4a`**（与清单 `id` 一致），原有 242 段文件按旧清单 `clip.id` 直接重命名零重录复用；新补录 169 段（128 条新关标题/说明/提示、35 条新知识点与共享文案、6 条 `check.instruction` 检查说明）。
+- 合并后讲义配音共 **411 段唯一文本**，合计 **18.2 MB**（AAC 64 kbps 单声道）；单关预加载 2–5 段、最大 **271 KB**（`notation-sequence`），仍低于 320 KB 上限。
+- 合并后测试基线：`npm test` **334 项全部通过**（顺带将 `tests/lesson.test.js` 残局求解与 `tests/puzzle-generator.test.js` 100 题生成的墙钟上限放宽至 1500ms / 15000ms，避免 `node --test` 并行 Stockfish 测试抢 CPU 引发假失败）。
