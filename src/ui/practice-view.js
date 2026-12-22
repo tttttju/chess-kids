@@ -85,7 +85,8 @@ export function createPracticeView(ctx) {
     $('#practice-last-highlights-title').textContent = text.practice.highlights.title;
     $('#practice-last-title').textContent = text.practice.history.lastTitle;
     setButtonContent(practiceSpeakButton, 'speak', text.button.speak);
-    practiceSpeakButton.hidden = !('speechSynthesis' in window);
+    practiceSpeakButton.hidden = false;
+    syncSpeakButton();
   }
 
   function practiceResultEvent() {
@@ -437,13 +438,8 @@ export function createPracticeView(ctx) {
     });
     practiceSpeakButton.addEventListener('click', () => {
       const practice = ctx.state.practice;
-      stopSpeaking();
       const message = practice.feedback === practice.resultText ? '' : practice.feedback;
-      const utterance = new SpeechSynthesisUtterance(
-        [practice.statusText, message, practice.hintText].filter(Boolean).join(' '),
-      );
-      utterance.lang = 'zh-CN';
-      speechSynthesis.speak(utterance);
+      ctx.state.lecture?.toggle([practice.statusText, message, practice.hintText]);
     });
     $('#practice-claim').addEventListener('click', () => {
       ctx.state.practice.claimDraw();
@@ -495,9 +491,16 @@ export function createPracticeView(ctx) {
     });
   }
 
+  function syncSpeakButton() {
+    const speaking = Boolean(ctx.state.lecture?.speaking);
+    setButtonContent(practiceSpeakButton, 'speak', speaking ? text.button.stopSpeak : text.button.speak);
+    practiceSpeakButton.setAttribute('aria-pressed', speaking ? 'true' : 'false');
+  }
+
   return {
     fillText,
     render: renderPractice,
+    syncSpeakButton,
     onChange,
     resetFocus: resetPracticeFocus,
     bindDrag,

@@ -101,25 +101,29 @@ try {
   const page = await browser.newPage();
   page.on('dialog', (dialog) => dialog.accept());
   await page.evaluateOnNewDocument(() => {
-    window.__spoken = [];
-    const synth = {
-      cancel() {},
-      speak(utterance) {
-        window.__spoken.push(utterance.text);
-      },
+    window.__audioPlays = [];
+    window.__speechSynthCalls = 0;
+    const OriginalAudio = window.Audio;
+    window.Audio = function (src) {
+      const audio = new OriginalAudio(src);
+      const play = audio.play.bind(audio);
+      audio.play = () => {
+        window.__audioPlays.push(String(src));
+        return play();
+      };
+      return audio;
     };
     try {
-      Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-        value: class {
-          constructor(text) {
-            this.text = text;
-          }
-        },
-        configurable: true,
-      });
+      const synth = window.speechSynthesis;
+      if (synth) {
+        const speak = synth.speak.bind(synth);
+        synth.speak = (utterance) => {
+          window.__speechSynthCalls += 1;
+          return speak(utterance);
+        };
+      }
     } catch {
-      /* the browser refused the stub; the speech check below will report it */
+      /* best-effort */
     }
   });
   const errors = [];
@@ -772,6 +776,10 @@ try {
 
   // Companion voice: first gesture unlock speaks a line, switch and voice
   // volume persist, and blocked voice files never break the lesson.
+  const lectureManifest = JSON.parse(await readFile(join(root, 'assets/audio/lecture/manifest.json'), 'utf8'));
+  const yourTurnFile = lectureManifest.clips.find((c) => c.text === '轮到你走棋。')?.file;
+  const rookInstructionFile = lectureManifest.clips.find((c) => c.text.includes('车可以沿横线或竖线移动'))?.file;
+  check(Boolean(yourTurnFile && rookInstructionFile), '清单缺少讲义验证所需片段');
   const contextCV = await browser.createBrowserContext();
   const pageCV = await contextCV.newPage();
   const cvErrors = [];
@@ -815,11 +823,12 @@ try {
   // 关闭豆豆语音后不再创建配音播放。
   await pageCV.click('#companion-voice-toggle');
   await pageCV.goto(base + '/?lesson=rook-vertical#board', { waitUntil: 'networkidle0' });
-  const playsBefore = await pageCV.evaluate(() => window.__voicePlays.length);
+  const companionPlays = () => window.__voicePlays.filter((src) => src.includes('assets/audio/companion/')).length;
+  const playsBefore = await pageCV.evaluate(companionPlays);
   await pageCV.click('#board [data-square="a1"]');
   await pageCV.click('#board [data-square="a3"]');
   await new Promise((resolve) => setTimeout(resolve, 300));
-  check((await pageCV.evaluate(() => window.__voicePlays.length)) === playsBefore, '关闭豆豆语音后仍创建配音播放');
+  check((await pageCV.evaluate(companionPlays)) === playsBefore, '关闭豆豆语音后仍播放豆豆配音');
   await pageCV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
   await pageCV.click('#companion-voice-toggle');
   // 配音文件全部不可用：关卡照常可走，页面零报错。
@@ -834,6 +843,113 @@ try {
   await pageCV.waitForFunction(() => document.querySelector('#board [data-square="a3"] .piece'), { timeout: 10000 });
   check(!cvErrors.length, `豆豆配音不可用时页面报错：${cvErrors.join('; ')}`);
   await contextCV.close();
+
+  // Lecture voice: auto-read waits for gesture, unlock auto-reads once, speak
+  // button toggles stop/start, autoRead preference persists, 404 stays silent.
+  const contextLV = await browser.createBrowserContext();
+  const pageLV = await contextLV.newPage();
+  const lvErrors = [];
+  pageLV.on('pageerror', (error) => lvErrors.push(error.message));
+  await pageLV.evaluateOnNewDocument(() => {
+    window.__audioPlays = [];
+    window.__speechSynthCalls = 0;
+    const OriginalAudio = window.Audio;
+    window.Audio = function (src) {
+      const audio = new OriginalAudio(src);
+      const play = audio.play.bind(audio);
+      audio.play = () => {
+        window.__audioPlays.push(String(src));
+        return play();
+      };
+      return audio;
+    };
+    try {
+      const synth = window.speechSynthesis;
+      if (synth) {
+        const speak = synth.speak.bind(synth);
+        synth.speak = (utterance) => {
+          window.__speechSynthCalls += 1;
+          return speak(utterance);
+        };
+      }
+    } catch {
+      /* best-effort */
+    }
+  });
+  await pageLV.goto(base + '/?lesson=rook-vertical#board', { waitUntil: 'networkidle0' });
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  check(
+    (await pageLV.evaluate(() => window.__audioPlays.filter((s) => s.includes('audio/lecture/')).length)) === 0,
+    '首次手势解锁前不应自动播放讲义语音',
+  );
+  // 点「怎么玩」既触发首次解锁（不移动棋子、不触发豆豆打断），自动朗读本关说明。
+  await pageLV.click('#how-to');
+  await pageLV.waitForFunction(
+    (file) => window.__audioPlays.some((src) => src.endsWith(file)),
+    { timeout: 10000 },
+    rookInstructionFile,
+  );
+  await pageLV.waitForFunction(() => document.querySelector('#speak-button')?.getAttribute('aria-pressed') === 'true', {
+    timeout: 5000,
+  });
+  // 再点一次即停
+  await pageLV.click('#speak-button');
+  await pageLV.waitForFunction(
+    () => document.querySelector('#speak-button')?.getAttribute('aria-pressed') === 'false',
+    {
+      timeout: 5000,
+    },
+  );
+  // 再点开始
+  await pageLV.evaluate(() => {
+    window.__audioPlays.length = 0;
+  });
+  await pageLV.click('#speak-button');
+  await pageLV.waitForFunction(
+    (file) => window.__audioPlays.some((src) => src.endsWith(file)),
+    { timeout: 10000 },
+    rookInstructionFile,
+  );
+  await pageLV.click('#speak-button');
+  // 成长页关闭自动朗读并验证落盘与刷新恢复
+  await pageLV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageLV.click('#auto-read-toggle');
+  const arSaved = await pageLV.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null'));
+  check(arSaved?.autoRead === false, `自动朗读开关没有保存：${JSON.stringify(arSaved)}`);
+  await pageLV.reload({ waitUntil: 'networkidle0' });
+  check(!(await pageLV.$eval('#auto-read-toggle', (el) => el.checked)), '刷新后自动朗读开关没有恢复关闭');
+  // 回到关卡：先点「怎么玩」解锁，再通过 hash 离开并回到本关——关闭时不自动朗读
+  await pageLV.goto(base + '/?lesson=rook-vertical#board', { waitUntil: 'networkidle0' });
+  await pageLV.click('#how-to');
+  await pageLV.evaluate(() => {
+    window.__audioPlays.length = 0;
+  });
+  await pageLV.evaluate(() => {
+    location.hash = '#courses';
+  });
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  await pageLV.evaluate(() => {
+    location.hash = '#board';
+  });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  check(
+    (await pageLV.evaluate(
+      (file) => window.__audioPlays.filter((s) => s.endsWith(file)).length,
+      rookInstructionFile,
+    )) === 0,
+    '关闭自动朗读后回到关卡仍自动朗读了说明',
+  );
+  // 配音文件全部 404 时手动朗读也不报错、不调用 speechSynthesis
+  await pageLV.setRequestInterception(true);
+  pageLV.on('request', (request) => {
+    if (request.url().includes('/assets/audio/lecture/') && request.url().endsWith('.m4a')) request.abort();
+    else request.continue();
+  });
+  await pageLV.click('#speak-button');
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  check((await pageLV.evaluate(() => window.__speechSynthCalls)) === 0, '讲义朗读回退调用了 speechSynthesis');
+  check(!lvErrors.length, `讲义配音不可用时页面报错：${lvErrors.join('; ')}`);
+  await contextLV.close();
 
   const smallGrowth = await targetAudit(page);
   check(!smallGrowth.length, `成长页控件小于 44×44px：${JSON.stringify(smallGrowth)}`);
@@ -888,9 +1004,18 @@ try {
   check(speakVisible, '陪练页没有显示朗读按钮');
   const smallGamePanel = await targetAudit(page);
   check(!smallGamePanel.length, `对局面板控件小于 44×44px：${JSON.stringify(smallGamePanel)}`);
+  check(Boolean(yourTurnFile), '清单里缺少「轮到你走棋。」配音');
+  await page.evaluate(() => {
+    window.__audioPlays.length = 0;
+  });
   await page.click('#practice-speak');
-  const spoken = await page.evaluate(() => window.__spoken.join(' '));
-  check(spoken.includes('轮到你'), `陪练朗读没有读出回合状态：${spoken}`);
+  await page.waitForFunction(
+    (file) => window.__audioPlays.some((src) => src.endsWith('/' + file) || src.endsWith(file)),
+    { timeout: 10000 },
+    yourTurnFile,
+  );
+  const speechCallsSoFar = await page.evaluate(() => window.__speechSynthCalls);
+  check(speechCallsSoFar === 0, `主站仍调用了 speechSynthesis（${speechCallsSoFar} 次）`);
   const practiceSvgAudit = await page.evaluate(() => ({
     svgPieces: document.querySelectorAll('#practice-board .piece svg.piece-svg').length,
     unicodePieces: /[\u2654-\u265F]/.test(document.querySelector('#practice-board')?.textContent || ''),

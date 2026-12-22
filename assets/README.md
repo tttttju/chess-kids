@@ -40,3 +40,10 @@
 - 生产管线见 `docs/design/2026-12-22-sound-voice-upgrade-design.md` 第二期：以 `docs/design/2026-12-18-voice-sources/baseline-girl.wav` 为音色参考逐条生成，`afconvert` 转码；原始 WAV 只在本机留存于 `docs/design/2026-12-22-companion-sources/`（已被 `.gitignore` 忽略，不入库）。
 - 规格：`c01.m4a`…`c35.m4a`，AAC 单声道 64 kbps，合计约 1.1 MB；主站按需创建播放，不阻塞操作。
 - `manifest.json` 记录每段的 id、时长与台词文本哈希，由 `npm run companion:manifest` 重建；改台词后须重录对应段并重建，测试核对覆盖与哈希。带数字亮点的输棋台词只朗读「前缀 + 夸奖」两个固定片段，数字亮点显示在屏幕上。
+
+## 关卡讲义配音 `audio/lecture/`
+
+- 242 段女童声配音（与豆豆、规则动画同一基准音）：覆盖 `src/courses.js` 全部 164 个中文字符串（去重后 160 条）及主站「读给我听」所需的固定反馈与陪练朗读片段（82 条），由 `scripts/lecture-strings.mjs` 统一推导。
+- 原始 WAV 只在本机 `docs/design/2026-12-22-lecture-sources/`（已 gitignore）；下载与转码用 `node scripts/process-lecture.mjs <批次.json>`，清单用 `npm run lecture:manifest` 重建。
+- 规格：`l001.m4a`…`l242.m4a`，AAC 单声道 64 kbps。清单 `manifest.json` 记录每段 `id`（文本哈希）、`file`、`seconds`、`text`、`lessons`（所属关卡 id 或 `shared`）。
+- 加载策略：进关只预加载 `lessons` 含当前关 id 的片段（单关约 100–200 KB），共享反馈片段按需流式播放。带坐标/数字的动态模板（如电脑走子说明、示范路径）不预生成配音，朗读时跳过该段、界面照常显示文字，不再回退 `speechSynthesis`。

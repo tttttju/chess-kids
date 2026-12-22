@@ -12,7 +12,7 @@
 
 ## 项目现状
 
-- **已实现**：34 个互动关卡与间隔复测、三档电脑陪练、Stockfish 走子与复盘建议、双人联机、对局历史和本局亮点、陪练角色「小兵豆豆」、闯关地图「微缩王国」、本机学习事件流 / 每日小任务 / 家长周报、12 种事件音效与音量档、豆豆语音（女童声台词配音）、动效开关、本机朗读、规则动画与配音、古典博物棋书一期 / 二期界面、本机小棋手档案（切换、编辑、删除、自定义头像、单档 JSON 备份与恢复、多标签页占用保护与故障降级）。
+- **已实现**：34 个互动关卡与间隔复测、三档电脑陪练、Stockfish 走子与复盘建议、双人联机、对局历史和本局亮点、陪练角色「小兵豆豆」、闯关地图「微缩王国」、本机学习事件流 / 每日小任务 / 家长周报、12 种事件音效与音量档、豆豆语音（女童声台词配音）、关卡讲义配音与自动朗读（同一女童声、不再用系统朗读）、动效开关、规则动画与配音、古典博物棋书一期 / 二期界面、本机小棋手档案（切换、编辑、删除、自定义头像、单档 JSON 备份与恢复、多标签页占用保护与故障降级）。
 - **待真实设备 / 参与者验证**：儿童试玩与阅读反馈（含每日小任务与家长周报的儿童试玩基线）、真实平板触屏手感、两台真实设备的联机与 `wss://` 转发服务、规则动画配音儿童试听、家庭多档案试玩与家长独立备份恢复。
 - **仍为设计或提案**：后续课程扩展与自适应练习、账号同步等。详见 [`docs/progress.md`](docs/progress.md)。
 
@@ -73,6 +73,7 @@ npm run voice:manifest # 规则动画配音清单：从讲义原文与 m4a 时�
 npm run sfx:process   # 事件音效后期：把本机原始 WAV 剪静音、归一化并转码到 assets/audio/sfx/（需 macOS afconvert）
 npm run sfx:manifest  # 事件音效清单：按事件归组并读取时长，重建 assets/audio/sfx/manifest.json（需 macOS afinfo）
 npm run companion:manifest # 豆豆配音清单：从台词原文与 m4a 时长重建 assets/audio/companion/manifest.json（需 macOS afinfo）
+npm run lecture:manifest  # 讲义配音清单：核对 assets/audio/lecture/ 文件并用 afinfo 时长重建 manifest.json（需 macOS afinfo）
 npm run fonts          # 标题字体子集：从 text.js/courses.js 的展示标题字符集重建 assets/fonts/zcool-xiaowei-title.woff2（需 Python fontTools；FONT_SOURCE 指向 ZCOOL XiaoWei 的 OFL 原始字体）
 ```
 
@@ -130,6 +131,7 @@ GitHub Pages 只发布静态页面；本机棋手档案与联机状态都不保�
 - `src/companion.js`：陪练角色「小兵豆豆」的事件到表情 / 台词映射与固定轮换，纯逻辑不操作页面。
 - `src/map.js`：闯关地图的地区定义、关卡归属（`regionFor`）和站点模型（`buildMap`），不含 DOM。
 - `src/voice-player.js`：通用配音播放器（读完再走、按序朗读、打断、暂停、看门狗、静默降级），注入音频工厂与时钟；`src/animation-voice.js` 是规则动画页的课号/段落号适配器。
+- `src/lecture-voice.js`：讲义朗读协调器（「读给我听」再点即停、自动朗读说明去重与首次手势补读、按关懒加载预加载）；主站不再调用 `speechSynthesis`。
 - `src/feedback.js`：12 种事件音效（预生成样本，首次手势后解码；变体/力度/速率随机），音量三档与配音避让；样本不可用时退回 WebAudio 合成音，再不可用静默返回。含动画开关判断。
 - `src/online.js`、`src/match.js`：联机 WebSocket 封装，以及单端对局状态、同步、重开、认输和和棋；不包含 DOM。
 - `server/relay.js`：双人联机转发服务，只管理房间、角色、步数并转发消息，不验证棋局、不保存状态。

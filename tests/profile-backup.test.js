@@ -97,7 +97,15 @@ const snapshotData = () => ({
     ],
   },
   preferences: { side: 'b', assistance: 'try', level: 2 },
-  feedback: { version: 1, sound: false, motion: true, sfxVolume: 'mid', voiceVolume: 'mid', companionVoice: true },
+  feedback: {
+    version: 1,
+    sound: false,
+    motion: true,
+    sfxVolume: 'mid',
+    voiceVolume: 'mid',
+    companionVoice: true,
+    autoRead: true,
+  },
 });
 
 const snapshotJson = (data = snapshotData(), profile = { name: '小雨', avatar: 'knight' }) =>
@@ -167,6 +175,7 @@ test('单档导出包含课程、当前课程、对局、历史分析与亮点�
     sfxVolume: 'mid',
     voiceVolume: 'mid',
     companionVoice: true,
+    autoRead: true,
   });
   const text = JSON.stringify(snapshot);
   assert.equal(text.includes('ws://relay.example'), false);

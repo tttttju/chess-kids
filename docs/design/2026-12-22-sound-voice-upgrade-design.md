@@ -1,7 +1,7 @@
 # 声效与语音升级方案
 
 日期：2026-12-22
-状态：第一期、第二期已实现（2026-12-22，见第 11、12 节实现记录）；第三期（讲义朗读）未实施。第 10 节两项默认值仍待儿童试听确认。
+状态：第一期、第二期、第三期均已实现（2026-12-22，见第 11、12、13 节实现记录）。第 10 节默认值已由用户确认采用；儿童试听（坐标读音、语速与音色接受度、音效盲听）仍待真实参与者验证。
 
 关联文档：[`2026-12-10-ten-x-upgrade-design.md`](2026-12-10-ten-x-upgrade-design.md)（十倍升级总提案）、[`2026-12-17-companion-map-design.md`](2026-12-17-companion-map-design.md)（第 4 节即时反馈与「音频故障不打断」原则）、[`2026-12-18-rules-animation-voice-design.md`](2026-12-18-rules-animation-voice-design.md)（已验证的配音管线）；模块边界遵循 `AGENTS.md`。
 
@@ -172,7 +172,7 @@
 ## 10. 待确认的默认值
 
 1. 豆豆的声音默认与讲解员同一女童声（语气更活泼），不另做角色声线；儿童试听后若出戏再单独制作。
-2. 「自动朗读说明」默认开。
+2. 「自动朗读说明」默认开（2026-12-22 用户确认采用）。
 
 ## 11. 第一期实现记录（2026-12-22）
 
@@ -201,3 +201,17 @@
 - **清单**：`npm run companion:manifest` 从 `text.companion` + `text.companionSegments` + `tasks.allDone` 推导条目（`c01…c35`），记录文本哈希；`tests/companion-voice.test.js` 核对覆盖、哈希与文件。
 
 验证：`npm test` 307 项通过（新增 `tests/voice-player.test.js` 10 项、`tests/companion-voice.test.js` 2 项）；lint、format:check 通过；`npm run verify:ui` 新增：关卡走子后豆豆发声（唯一可动棋子已自动选中，走子才触发台词）、豆豆语音开关与配音音量落盘恢复、关闭后不创建配音播放、配音文件全部拦截时关卡照常可走且页面零报错。儿童试听（音色一致性、活泼度、是否嫌吵）待做。
+
+## 13. 第三期实现记录（2026-12-22）
+
+与方案 §5.2 的差异和落地细节：
+
+- **242 段而非 164 个文件**：`courses.js` 的中文字符串恰为 164 条（标题 34、知识点名 18、棋子名 6、说明 34、棋子提示 12、关卡提示 54、棋子错误说明 6），按原文去重后 160 条。由于「读给我听」按「说明 → 反馈 → 提示」连续播放、陪练页朗读状态/反馈/提示，且本期要求全站不再调用 `speechSynthesis`，额外预生成 82 条唯一固定片段（`text.feedback` 固定文案、六种棋子名的 welcome/selected/pieceStuck 变体、`claimReady` 两种、`text.demo.none`、17 条 `text.practice` 固定文案与 8 个结果文案、`selectPiece`/`cannotMove` 的「白/黑+棋子名」12 种变体）。合计 **242 段唯一文本**（约 4215 字，`textHash` 零冲突），由 `scripts/lecture-strings.mjs` 统一导出供生成、清单与测试共用。
+- **动态模板不预生成**（对原方案的明确取舍）：含具体坐标的走子描述（如 `engineMoved`）、示范路径、`hintAttack` 带格名提示等动态模板不生成配音；朗读到无配音片段时**跳过该片段**（界面照常显示文字，后续有配音片段继续朗读），不回退 `speechSynthesis`，保证全站只有同一女童声线。因此长句中若含坐标句，例如 `l002`（`…把白后走到 e5——…` 整句已预生成）可直接整句播；运行期临时拼出的坐标反馈则跳过未录片段。
+- **生成与实测体积**：沿用规则动画基准音（`baseline-girl.wav` 重新上传为 `@音频1`）`audio_to_audio_plus` 参考生成，提示词统一要求「温柔亲切的小女孩、扮演教小朋友下棋的小老师、语速适中偏慢」；单字棋子名用「清晰地说出棋子名称」避免单字拉长。`afconvert` 转 AAC 单声道 64 kbps 得 242 个 m4a（`l001.m4a`–`l242.m4a`），合计约 **10.5 MB**（平均约 43 KB/段）。全部 242 段原始 WAV 做 20 ms 窗 RMS/峰值体检，无空音、低音量或截断异常。原始 WAV 与 URL 账本留在 gitignore 的 `docs/design/2026-12-22-lecture-sources/`，`npm run lecture:manifest` 生成带 `id`（文本哈希）、`seconds`、`textHash`、`text`、`lessons` 的 `manifest.json`。
+- **按关懒加载与播放器改动**：每段配音带 `lessons` 归属数组（关卡自己的标题/说明/提示归入该关 id；棋子提示/错误/棋子名/知识点名/固定反馈归入 `shared`）。`prepare(courseId)` 只预加载归属含该关 id 的 2–4 段（实测单关最大 216 KB，`defend-piece`），120 段纯 `shared` 片段不预加载、播放时按需创建临时 Audio，播完释放引用（不累积进 `prepared`）。`VoicePlayer` 增加 `clip.group` 数组匹配、`onActive` 状态同步与 `setRate` 作用于当前播放音频。
+- **协调器 `src/lecture-voice.js`**：纯逻辑 `LectureReader`，负责文本哈希查片段、去重、跳过未录片段、`toggle`（播放中再点即停）、按关路由重置与自动朗读。`lastAutoKey` 保证同一关停留期间重渲染不重复自动朗读；切关/离开关卡/隐藏页面取消当前播放。
+- **「读给我听」与自动朗读接线**：关卡 `#speak-button` 与陪练 `#practice-speak` 始终显示，带 `aria-pressed` 与文字状态（播放中显示「停止朗读」）。自动朗读 `autoRead` 默认 `true`，成长页反馈设置区新增「自动朗读说明」复选框；**首次手势前绝不发声**，首次 `unlock()` 时若正处关卡页补读当前说明一次。讲义与豆豆互斥：讲义开始播放时停豆豆，豆豆触发正式新台词时停讲义（选中棋子的轻气泡在讲义播放中只亮文字、不打断也不插话）；进入关卡将自动朗读时取消豆豆欢迎语，避免双声叠音。「配音音量」三档同时作用于豆豆与讲义，仅在豆豆语音与自动朗读都关闭时禁用（手动「读给我听」仍可用）。
+- **彻底移除主站 `speechSynthesis`**：`src/` 下 `speechSynthesis`/`SpeechSynthesisUtterance` 引用为 0。`src/ui/dom.js` 的 `stopSpeaking()` 改为调用 `app.js` 通过 `setStopSpeakingHandler` 注册的取消回调（供重开陪练等原有停读时机复用）。偏好 `chess-kids-feedback-v1` 新增 `autoRead`（旧数据补 `true`，非布尔值判 `damaged`），档案导出/导入白名单自动携带。
+
+验证：`npm test` **318 项全部通过**（较第二期 +11：新增 `tests/lecture-voice.test.js` 6 项——片段映射、按序朗读与跳过未录动态片段、播放中 toggle 停止、自动朗读默认开与开关关闭不读、未解锁前不读且解锁补读一次、换关/离页停止与同关重路由不重读；`tests/lecture-manifest.test.js` 4 项——164 条 courses 文案全有配音覆盖、清单哈希/时长/体积与无哈希冲突、固定反馈与陪练片段覆盖、单关预加载 2–8 段且 <320 KB；`tests/feedback.test.js` 新增 `autoRead` 持久化与损坏判定 1 项；另 `tests/voice-player.test.js` 覆盖数组分组匹配与倍速透传当前音频）；`npm run lint`、`npm run format:check` 通过；`npm run verify:ui` 新增并实跑通过：主站 `speechSynthesis.speak` 零调用间谍断言、陪练 `#practice-speak` 播放 `轮到你走棋。` 对应配音文件、关卡 `#how-to` 首次手势解锁后补读当前关说明（`rookInstruction` 对应文件）、`#speak-button` 点击开始/再点停止（`aria-pressed` 切换）、`#auto-read-toggle` 关闭落盘与刷新恢复、hash 离开再回本关不自动朗读、讲义 m4a 全部拦截时手动朗读零 `pageerror` 且不调用 `speechSynthesis`。儿童试听（坐标字母读音抽查、长说明语速耐心度、音色一致性、12 种音效盲听比例）仍需真实儿童参与者。

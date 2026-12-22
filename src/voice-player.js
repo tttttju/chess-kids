@@ -68,6 +68,7 @@ export class VoicePlayer {
   setRate(rate) {
     this.rate = rate;
     for (const audio of this.prepared.values()) this._applyRate(audio);
+    if (this.current) this._applyRate(this.current.audio);
   }
 
   // 音量（0–1）：数值或取值函数；refreshVolume 把它应用到已建音频上。
@@ -128,7 +129,8 @@ export class VoicePlayer {
     this.prepared.clear();
     if (!this.enabled || typeof this.audioFactory !== 'function') return;
     for (const clip of this.clips.values()) {
-      if (clip.group !== group) continue;
+      const inGroup = Array.isArray(clip.group) ? clip.group.includes(group) : clip.group === group;
+      if (!inGroup) continue;
       try {
         const audio = this.audioFactory(this.baseUrl + clip.file);
         if (!audio) continue;
@@ -237,12 +239,12 @@ export class VoicePlayer {
         next();
         return;
       }
-      this.prepared.set(clip.file, audio);
     }
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
+      // 非预加载的临时音频不进 this.prepared，播完随 cur 释放，不累积。
       this.timers.clearTimeout(cur.timer);
       audio.removeEventListener?.('ended', finish);
       audio.removeEventListener?.('error', finish);

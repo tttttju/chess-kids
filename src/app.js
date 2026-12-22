@@ -23,7 +23,8 @@ import { ProfileSession } from './profile-session.js';
 import { CompanionSpeaker } from './companion.js';
 import { Feedback } from './feedback.js';
 import { VoicePlayer, textHash } from './voice-player.js';
-import { $, stopSpeaking } from './ui/dom.js';
+import { $, stopSpeaking, setStopSpeakingHandler } from './ui/dom.js';
+import { LectureReader } from './lecture-voice.js';
 import { createOverviewView } from './ui/overview-view.js';
 import { createLessonView, promotionDialog } from './ui/lesson-view.js';
 import { createPracticeView } from './ui/practice-view.js';
@@ -66,7 +67,7 @@ function recordEvent(kind, fields = {}) {
   return appendEvent(state.storage, { kind, t: Date.now(), ...fields });
 }
 
-function showCompanion(which, kind, facts) {
+function showCompanion(which, kind, facts, speakVoice = true) {
   const speaker = which === 'lesson' ? lessonCompanion : practiceCompanion;
   const reaction = speaker.react(kind, facts);
   if (!reaction) return;
@@ -76,9 +77,16 @@ function showCompanion(which, kind, facts) {
   $(prefix + '-line').textContent = reaction.line;
   // Selection bubbles get a soft tap; moves and outcomes have their own cues.
   if (kind === 'lesson-select' || kind === 'practice-select') state.feedback?.play('tap');
+  // 豆豆开口时停掉正在播的讲义朗读，保证全站同时只有一条人声；
+  // 但选中棋子的轻气泡在讲义播放中只亮文字、不插话（避免首次点棋子打断刚解锁的说明朗读）。
+  const lectureSpeaking = Boolean(state.lecture?.speaking);
+  const isSelectBubble = kind === 'lesson-select' || kind === 'practice-select';
+  const voiceWillSpeak = Boolean(state.voice && speakVoice && state.voice.enabled && state.voice.unlocked);
+  if (isSelectBubble && lectureSpeaking) return;
+  if (voiceWillSpeak && lectureSpeaking) state.lecture.cancel();
   // 豆豆开口：事件即播、新事件打断旧语音、绝不阻塞操作。带数字亮点的输棋
   // 台词只读固定片段（前缀 + 夸奖），亮点数字显示在屏幕上不朗读。
-  if (state.voice) {
+  if (state.voice && speakVoice) {
     if (kind === 'practice-lose' && facts?.highlights?.length) {
       state.voice.say([textHash(text.companionSegments.prefix), textHash(text.companionSegments.praise)]);
     } else {
@@ -222,6 +230,8 @@ function initBusiness() {
       feedbackDirty = !saveFeedbackPreferences(state.storage, prefs);
       state.voice?.setEnabled(prefs.companionVoice);
       state.voice?.refreshVolume();
+      state.lecture?.setAutoRead(prefs.autoRead);
+      state.lecturePlayer?.refreshVolume();
     },
   });
   // 豆豆语音：与规则动画同一女童声线，事件即播。配音播放时压低音效 6 dB。
@@ -242,11 +252,33 @@ function initBusiness() {
       }
     })
     .catch(() => {});
+  // 第三期：讲义朗读（同一女童声线）。自动朗读与豆豆语音共用配音音量；
+  // 豆豆开口即停讲义，讲义开播即停豆豆。按关卡 group 懒加载预加载当前关片段。
+  const lecturePlayer = new VoicePlayer({
+    baseUrl: 'assets/audio/lecture/',
+    audioFactory: (src) => new Audio(src),
+    volume: () => state.feedback.voiceGainValue,
+    onActive: (active) => {
+      views.lesson?.syncSpeakButton?.();
+      views.practice?.syncSpeakButton?.();
+      if (active) state.voice?.cancel();
+    },
+  });
+  state.lecturePlayer = lecturePlayer;
+  state.lecture = new LectureReader({ player: lecturePlayer, autoRead: state.feedback.prefs.autoRead });
+  setStopSpeakingHandler(() => state.lecture?.cancel());
+  fetch('assets/audio/lecture/manifest.json')
+    .then((response) => (response.ok ? response.json() : null))
+    .then((manifest) => {
+      if (manifest?.version === 1 && Array.isArray(manifest.clips)) state.lecture?.setClips(manifest.clips);
+    })
+    .catch(() => {});
   // Autoplay policy: decode the sound samples only after the first real gesture.
   // Before that (or on any failure) play() falls back to the synthesized tones.
   const unlockFeedback = () => {
     state.feedback?.unlock();
     state.voice?.unlock();
+    state.lecture?.unlock();
   };
   window.addEventListener('pointerdown', unlockFeedback, { once: true });
   window.addEventListener('keydown', unlockFeedback, { once: true });
@@ -344,7 +376,10 @@ function showPage() {
       link.setAttribute('aria-current', view === 'lesson' || view === 'drill' ? 'location' : 'page');
     } else link.removeAttribute('aria-current');
   }
-  if (view !== 'lesson') views.lesson.cancelDrag();
+  if (view !== 'lesson') {
+    views.lesson.cancelDrag();
+    state.lecture?.onRoute({ onLesson: false });
+  }
   if (view !== 'drill') views.drill.cancelDrag();
   if (view !== 'practice') {
     views.practice.cancelDrag();
@@ -382,6 +417,16 @@ function showPage() {
       if (view === 'catalog') views.overview.resetMapScroll();
       views.overview.render();
     }
+  }
+  if (view === 'lesson') {
+    // 先 onRoute 决定自动朗读：若即将自动朗读说明，豆豆开场白只显示不发声，避免叠声。
+    const willAutoRead = Boolean(state.lecture?.autoRead && state.lecture?.player.unlocked);
+    state.lecture?.onRoute({
+      onLesson: true,
+      courseId: state.session.course.id,
+      instruction: state.session.instruction,
+    });
+    if (willAutoRead) state.voice?.cancel();
   }
   const title = view === 'lesson' ? state.session.course.title : text.pages[view];
   document.title = `${title} · ${text.pages.brand}`;

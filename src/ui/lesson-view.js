@@ -5,7 +5,7 @@ import { text } from '../text.js?v=editorial-v4';
 import { nextLesson } from '../lesson.js';
 import { previewChapterFor } from '../lesson-preview.js';
 import { sfxForMove } from '../feedback.js';
-import { $, setButtonContent, stopSpeaking } from './dom.js';
+import { $, setButtonContent } from './dom.js';
 import { gridButtons, renderBoardCoords, attachDrag, askPromotion, createBoardAnimator } from './board-view.js';
 import { selectCourse } from './lesson-nav.js';
 
@@ -37,7 +37,7 @@ export function createLessonView(ctx) {
     $('#lesson-preview-close').textContent = text.preview.close;
     $('#lesson-preview-full').textContent = text.preview.openFull;
     setButtonContent($('#speak-button'), 'speak', text.button.speak);
-    $('#speak-button').hidden = !('speechSynthesis' in window);
+    $('#speak-button').hidden = false;
   }
 
   function closePreview() {
@@ -83,6 +83,7 @@ export function createLessonView(ctx) {
     const { progress, course, status } = session;
     $('#lesson-title').textContent = course.title;
     $('#instruction').textContent = session.instruction;
+    syncSpeakButton();
     $('#caption').textContent = text.mode[course.mode].caption;
     $('#task-heading').textContent = text.mode[course.mode].heading;
     $('#hint-text').textContent = session.hintText;
@@ -324,17 +325,24 @@ export function createLessonView(ctx) {
       if (previewFrame) previewFrame.src = 'about:blank';
     });
     $('#speak-button').addEventListener('click', () => {
-      const session = ctx.state.session;
-      stopSpeaking();
-      const utterance = new SpeechSynthesisUtterance(`${session.instruction} ${session.feedback} ${session.hintText}`);
-      utterance.lang = 'zh-CN';
-      speechSynthesis.speak(utterance);
+      ctx.state.lecture?.toggle([
+        ctx.state.session.instruction,
+        ctx.state.session.feedback,
+        ctx.state.session.hintText,
+      ]);
     });
+  }
+
+  function syncSpeakButton() {
+    const speaking = Boolean(ctx.state.lecture?.speaking);
+    setButtonContent($('#speak-button'), 'speak', speaking ? text.button.stopSpeak : text.button.speak);
+    $('#speak-button').setAttribute('aria-pressed', speaking ? 'true' : 'false');
   }
 
   return {
     fillText,
     render,
+    syncSpeakButton,
     focusSquare,
     setInitialFocus: (square) => {
       focusedSquare = square;

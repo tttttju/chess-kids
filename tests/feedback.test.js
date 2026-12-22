@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Feedback, tonesFor, TONES, SFX_KINDS, VOLUME_LEVELS, sfxForMove, normalizeVolume } from '../src/feedback.js';
-import { loadFeedbackPreferences, saveFeedbackPreferences } from '../src/storage.js';
+import { loadFeedbackPreferences, saveFeedbackPreferences, parseFeedbackRaw } from '../src/storage.js';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sfxDir = path.join(root, 'assets', 'audio', 'sfx');
@@ -210,7 +210,14 @@ test('动画开关与系统的减少动画设置共同生效', () => {
   assert.equal(feedback.motionEnabled, true);
   feedback.setMotion(false);
   assert.equal(feedback.motionEnabled, false);
-  assert.deepEqual(saved, { sound: true, motion: false, sfxVolume: 'mid', voiceVolume: 'mid', companionVoice: true });
+  assert.deepEqual(saved, {
+    sound: true,
+    motion: false,
+    sfxVolume: 'mid',
+    voiceVolume: 'mid',
+    companionVoice: true,
+    autoRead: true,
+  });
   const reduced = new Feedback({ prefs: { sound: true, motion: true }, reducedMotion: true });
   assert.equal(reduced.motionEnabled, false);
 });
@@ -223,6 +230,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     sfxVolume: 'mid',
     voiceVolume: 'mid',
     companionVoice: true,
+    autoRead: true,
   });
   assert.equal(saveFeedbackPreferences(storage, { sound: false, motion: true, sfxVolume: 'low' }), true);
   assert.deepEqual(loadFeedbackPreferences(storage), {
@@ -231,6 +239,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     sfxVolume: 'low',
     voiceVolume: 'mid',
     companionVoice: true,
+    autoRead: true,
   });
   // 旧版本数据没有音量字段：按中档补齐，不视为损坏。
   storage.setItem('chess-kids-feedback-v1', JSON.stringify({ version: 1, sound: true, motion: false }));
@@ -240,6 +249,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     sfxVolume: 'mid',
     voiceVolume: 'mid',
     companionVoice: true,
+    autoRead: true,
   });
   storage.setItem('chess-kids-feedback-v1', JSON.stringify({ version: 1, sound: true, motion: true, sfxVolume: 'x' }));
   assert.deepEqual(loadFeedbackPreferences(storage), {
@@ -248,6 +258,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     sfxVolume: 'mid',
     voiceVolume: 'mid',
     companionVoice: true,
+    autoRead: true,
   });
   storage.setItem('chess-kids-feedback-v1', '{broken');
   assert.equal(loadFeedbackPreferences(storage).sound, true);
@@ -272,4 +283,24 @@ test('样本清单覆盖全部事件：文件存在、时长为正、单文件�
   assert.equal(manifest.events.move.length, 3);
   assert.equal(manifest.events.capture.length, 2);
   assert.ok(files >= 15);
+});
+
+test('autoRead 偏好默认开、可保存关闭并经解析恢复，非布尔值视为损坏', () => {
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => memory.set(key, value),
+  };
+  assert.equal(loadFeedbackPreferences(storage).autoRead, true);
+  const feedback = new Feedback({ prefs: loadFeedbackPreferences(storage) });
+  let latest = null;
+  feedback.onChange = (prefs) => {
+    latest = prefs;
+  };
+  feedback.setAutoRead(false);
+  assert.equal(latest.autoRead, false);
+  assert.equal(saveFeedbackPreferences(storage, latest), true);
+  assert.equal(loadFeedbackPreferences(storage).autoRead, false);
+  storage.setItem('chess-kids-feedback-v1', JSON.stringify({ version: 1, sound: true, motion: true, autoRead: 'yes' }));
+  assert.equal(parseFeedbackRaw(storage.getItem('chess-kids-feedback-v1')).status, 'damaged');
 });

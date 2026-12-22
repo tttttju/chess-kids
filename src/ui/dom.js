@@ -49,8 +49,14 @@ export function downloadJson(filename, data) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+let stopSpeakingHandler = () => {};
+
+export function setStopSpeakingHandler(handler) {
+  stopSpeakingHandler = typeof handler === 'function' ? handler : () => {};
+}
+
 export function stopSpeaking() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  stopSpeakingHandler();
 }
 
 export function formatDateTime(value) {

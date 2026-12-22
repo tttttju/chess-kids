@@ -66,10 +66,12 @@ export function createOverviewView(ctx) {
     $('#sound-label').textContent = text.pages.soundLabel(feedback.soundEnabled);
     $('#motion-label').textContent = text.pages.motionLabel(feedback.prefs.motion);
     $('#companion-voice-label').textContent = text.pages.companionVoiceLabel(feedback.prefs.companionVoice);
+    $('#auto-read-toggle').checked = feedback.prefs.autoRead;
+    $('#auto-read-label').textContent = text.pages.autoReadLabel(feedback.prefs.autoRead);
     $('#sfx-volume').value = feedback.prefs.sfxVolume;
     $('#sfx-volume').disabled = !feedback.soundEnabled;
     $('#voice-volume').value = feedback.prefs.voiceVolume;
-    $('#voice-volume').disabled = !feedback.prefs.companionVoice;
+    $('#voice-volume').disabled = !feedback.prefs.companionVoice && !feedback.prefs.autoRead;
     document.documentElement.classList.toggle('reduce-motion', !feedback.motionEnabled);
   }
 
@@ -552,6 +554,10 @@ export function createOverviewView(ctx) {
       ctx.state.feedback.setVoiceVolume(event.target.value);
       syncFeedbackControls();
       ctx.state.voice?.say(textHash(text.companion.lessonWelcome[0]));
+    });
+    $('#auto-read-toggle').addEventListener('change', (event) => {
+      ctx.state.feedback.setAutoRead(event.target.checked);
+      syncFeedbackControls();
     });
     $('#motion-toggle').addEventListener('change', (event) => {
       ctx.state.feedback.setMotion(event.target.checked);

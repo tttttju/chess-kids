@@ -289,7 +289,14 @@ export function savePreferences(storage, settings) {
 // (side, assistance, level) never overwrites them. Volume tiers were added with
 // the sample-based sounds; records without them (older exports) default to mid.
 const VOLUME_LEVELS = ['low', 'mid', 'high'];
-const DEFAULT_FEEDBACK = { sound: true, motion: true, sfxVolume: 'mid', voiceVolume: 'mid', companionVoice: true };
+const DEFAULT_FEEDBACK = {
+  sound: true,
+  motion: true,
+  sfxVolume: 'mid',
+  voiceVolume: 'mid',
+  companionVoice: true,
+  autoRead: true,
+};
 
 export function parseFeedbackRaw(raw) {
   if (raw == null) return { status: 'missing' };
@@ -304,7 +311,8 @@ export function parseFeedbackRaw(raw) {
       typeof data.motion === 'boolean' &&
       (data.sfxVolume === undefined || VOLUME_LEVELS.includes(data.sfxVolume)) &&
       (data.voiceVolume === undefined || VOLUME_LEVELS.includes(data.voiceVolume)) &&
-      (data.companionVoice === undefined || typeof data.companionVoice === 'boolean')
+      (data.companionVoice === undefined || typeof data.companionVoice === 'boolean') &&
+      (data.autoRead === undefined || typeof data.autoRead === 'boolean')
     ) {
       return {
         status: 'ok',
@@ -315,6 +323,7 @@ export function parseFeedbackRaw(raw) {
           sfxVolume: data.sfxVolume ?? 'mid',
           voiceVolume: data.voiceVolume ?? 'mid',
           companionVoice: data.companionVoice ?? true,
+          autoRead: data.autoRead ?? true,
         },
       };
     }
@@ -334,6 +343,7 @@ export function loadFeedbackPreferences(storage) {
           sfxVolume: parsed.data.sfxVolume,
           voiceVolume: parsed.data.voiceVolume,
           companionVoice: parsed.data.companionVoice,
+          autoRead: parsed.data.autoRead,
         }
       : { ...DEFAULT_FEEDBACK };
   } catch {
@@ -352,6 +362,7 @@ export function saveFeedbackPreferences(storage, prefs) {
         sfxVolume: VOLUME_LEVELS.includes(prefs?.sfxVolume) ? prefs.sfxVolume : 'mid',
         voiceVolume: VOLUME_LEVELS.includes(prefs?.voiceVolume) ? prefs.voiceVolume : 'mid',
         companionVoice: prefs?.companionVoice !== false,
+        autoRead: prefs?.autoRead !== false,
       }),
     );
     return true;
