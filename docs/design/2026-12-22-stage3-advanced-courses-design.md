@@ -1,7 +1,7 @@
 # 阶段 3 进阶课程设计（微缩王国·进阶卷 MVP 与目标求解器可行性验证）
 
 日期：2026-12-22
-状态：可行性门禁已验证通过，待按本方案实施进阶卷 26 关课程与地图素材。
+状态：MVP 已实现（2026-12-22）：已完成 3 类新目标求解器、进阶三卷 26 关课程（总计 60 关 / 9 个地区）及 3 张新地区插画；`notation` 记谱课程、`puzzle-generator.js` 与关内「看一遍」讲解页留待第二期。
 
 关联文档：[`2026-12-10-ten-x-upgrade-design.md`](2026-12-10-ten-x-upgrade-design.md) 第 4.2 节；[`2026-12-19-maturity-roadmap-design.md`](2026-12-19-maturity-roadmap-design.md) 第 6.2 节；总体计划与进展见 [`docs/progress.md`](../progress.md)。模块边界遵循 `AGENTS.md`。
 
@@ -82,9 +82,11 @@
 - **`replay()` 严格校验**：`endgame-win` 重放按步交替验证白方棋步与 `chooseEndgameReply()` 生成的确定性黑方应着，拒绝篡改应着、未配对的非终局白棋步以及通关后的多余棋步；同时兼容现有 `src/profile-backup.js`（单档导入校验直接复用 `replay()`）。
 - **克隆约束**：`RulesGame.clone()` 不保留走法历史，因此 `attempt()`、`solve()`、`clueSquares()` 均在克隆前从活棋盘读取 `board.game.history().length`。
 
-## 4. 进阶三卷 26 关大纲与地图 9 地区规划（待后续实施）
+## 4. 进阶三卷 26 关大纲与地图 9 地区规划（MVP 已实现）
 
-现有 34 关与 6 地区（`src/courses.js`、`src/map.js`）在可行性门禁阶段保持不动；正式上线进阶卷时按以下结构扩展：
+已在 `src/courses.js`、`src/map.js` 与 `assets/map/` 落地进阶三卷 26 关与 3 个新地区（总计 **60 关 / 27 个知识点 / 9 个地区**），并同步扩展以下配置：
+
+- **两项求解器微调**：`evaluatePrinciple()` 在 `king-safety` 分支下若当前局面已可直接易位（`canCastleNow`），则要求直接完成易位；`solveEndgame()` 对白方候选走法使用 `PROMO_ORDER`（`q > r > n > b`），确保升变示范优先展示升后。
 
 ### 4.1 卷别与关卡规划
 
@@ -94,11 +96,11 @@
 | **卷 VIII · 残局高塔**（`tower`） | 8 | `endgame-mate`、`endgame-promotion` | 单后逼王与 2 步杀、单车逼王与 2 步杀、对王占关键格、兵升变支持与竞速 |
 | **卷 IX · 开局营地**（`camp`） | 6 | `opening-center`、`opening-develop`、`opening-safety` | 争占中心、双马/双象出动、避免阻挡中心兵与边线跳马、避免过早出后、尽早易位 |
 
-### 4.2 视觉素材、字体子集与验证调整
+### 4.2 视觉素材、字体子集与验证调整（已完成）
 
-- 新增地区插画 `assets/map/region-7.webp`、`region-8.webp`、`region-9.webp`（延续「微缩王国」风格，同步 MIT 许可记录）。
-- `src/text.js` 中 `volumeTag` 扩展至 `VII–IX`（`Ⅶ Ⅷ Ⅸ`），并同步更新 `scripts/build-font-subset.mjs` 中的罗马数字列表与 `src/styles/base.css`、`rules-animation.html` 的 `unicode-range`；执行 `npm run fonts` 时确认 `assets/fonts/zcool-xiaowei-title.woff2` 仍不超过 **45 KB** 预算（当前为 30.8 KB，余量约 14 KB）。
-- `tests/map.test.js`、`scripts/verify-ui.mjs` 同步更新为 9 地区 / 60 关，并核对 1024px 与窄屏下各地区站点列数均衡、无孤行尾行。
+- 已新增地区插画 `assets/map/region-7.webp`（战术工坊，24.6 KB）、`assets/map/region-8.webp`（残局高塔，9.9 KB）、`assets/map/region-9.webp`（开局营地，19.6 KB），规格 720×240 WebP，延续「微缩王国」风格并在 `assets/README.md` 记录 MIT 归属。
+- `src/text.js` 中 `volumeTag` 与 `src/ui/overview-view.js` 中 `ROMAN_VOLUMES` 已扩展至 `VII–IX`（`Ⅶ Ⅷ Ⅸ`），并同步更新 `scripts/build-font-subset.mjs` 与 `src/styles/base.css`、`rules-animation.html` 的 `unicode-range`（`U+2160-2168`）；运行 `npm run fonts` 重建后 `assets/fonts/zcool-xiaowei-title.woff2` 为 **40.5 KB**（202 字，仍在 45 KB 预算内）。
+- 首页进度轨 `.journey-rail` 调整为桌面 9 列、860px 及以下 3×3 网格；`tests/map.test.js`、`tests/lesson.test.js`、`scripts/verify-ui.mjs` 均已更新为 9 地区 / 60 关。
 
 ## 5. 可行性门禁实测结果（2026-12-22）
 

@@ -15,6 +15,8 @@
 - 以概念图 B 为参考去掉站点按钮，得到竖版底图，再按六个地区自下而上裁切：
   - `region-1.webp` 棋盘草地、`region-2.webp` 车塔村庄、`region-3.webp` 小马围场
   - `region-4.webp` 象塔书山、`region-5.webp` 花园小径、`region-6.webp` 山顶城堡
+- 阶段 3 进阶三卷参考 `region-4.webp` 与 `region-6.webp` 同风格单独生成（720×240 WebP）：
+  - `region-7.webp` 战术工坊、`region-8.webp` 残局高塔、`region-9.webp` 开局营地
 - 规格：720 像素宽 WebP，约 10–34 KB/张。
 
 概念图原图只保留在 `docs/design/2026-12-17-concepts/` 作为评审记录，不进入发布目录。

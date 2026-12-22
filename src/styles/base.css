@@ -39,7 +39,7 @@
   font-weight: 400;
   font-display: swap;
   src: url('../../assets/fonts/zcool-xiaowei-title.woff2') format('woff2');
-  unicode-range: U+002F, U+0030-0039, U+00B7, U+2160-2165, U+4E00-9FFF, U+FF0C, U+FF1F;
+  unicode-range: U+002F, U+0030-0039, U+00B7, U+2160-2168, U+4E00-9FFF, U+FF0C, U+FF1F;
 }
 
 * {

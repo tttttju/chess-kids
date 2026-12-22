@@ -6,7 +6,7 @@ import { freshProgress, completeAttempt, lessonStatus, recommendLesson, localDay
 
 const freshRecords = () => lessons.map(() => ({ progress: freshProgress(), started: false, phase: 'practice' }));
 
-test('六个地区合起来覆盖全部知识点，每关只归入一个地区', () => {
+test('九个地区合起来覆盖全部知识点，每关只归入一个地区', () => {
   const covered = new Set(REGIONS.flatMap((region) => region.knowledge));
   for (const point of knowledge) assert.ok(covered.has(point.id), `知识点 ${point.id} 没有归属地区`);
   for (const region of REGIONS) {
@@ -17,10 +17,10 @@ test('六个地区合起来覆盖全部知识点，每关只归入一个地区',
       );
     }
   }
-  assert.equal(REGIONS.length, 6);
+  assert.equal(REGIONS.length, 9);
 });
 
-test('34 关每关恰好一个站点，顺序与课程一致', () => {
+test('60 关每关恰好一个站点，顺序与课程一致', () => {
   const map = buildMap(lessons, freshRecords());
   assert.equal(map.stations.length, lessons.length);
   assert.deepEqual(map.stations.map((station) => station.id).sort(), lessons.map((course) => course.id).sort());

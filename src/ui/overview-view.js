@@ -18,7 +18,7 @@ import { dailyTasks } from '../rewards.js';
 import { $, element, historyResult, historyDate, setButtonContent } from './dom.js';
 import { lessonHref, needsRetest } from './lesson-nav.js';
 
-const ROMAN_VOLUMES = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const ROMAN_VOLUMES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 export function createOverviewView(ctx) {
   let catalogMode = 'map';

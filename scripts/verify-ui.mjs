@@ -269,7 +269,7 @@ try {
   });
   console.log(`字体加载记录（在线）：${JSON.stringify(fontState)}`);
 
-  // Catalog map: six regions, 34 stations, one highlighted next station;
+  // Catalog map: nine regions, 60 stations, one highlighted next station;
   // list toggle, keyboard Enter opens the station, and the lesson companion speaks.
   await page.setViewport({ width: 1024, height: 768 });
   await page.goto(base + '/#courses', { waitUntil: 'networkidle0' });
@@ -284,12 +284,12 @@ try {
       getComputedStyle(item).getPropertyValue('--region-image').trim(),
     ),
   }));
-  check(!mapInfo.hidden && mapInfo.regions === 6, `课程目录默认地图应显示 6 个地区（${mapInfo.regions}）`);
-  check(mapInfo.stations === 34, `闯关地图站点数不是 34（${mapInfo.stations}）`);
+  check(!mapInfo.hidden && mapInfo.regions === 9, `课程目录默认地图应显示 9 个地区（${mapInfo.regions}）`);
+  check(mapInfo.stations === 60, `闯关地图站点数不是 60（${mapInfo.stations}）`);
   check(mapInfo.next === 1 && mapInfo.current === 'step', '闯关地图没有标出一个下一站');
   check(mapInfo.note.includes('下一站'), `地图顶部没有显示下一站提示：${mapInfo.note}`);
   check(
-    mapInfo.backgrounds.length === 6 && mapInfo.backgrounds.every((value) => value.includes('/assets/map/region-')),
+    mapInfo.backgrounds.length === 9 && mapInfo.backgrounds.every((value) => value.includes('/assets/map/region-')),
     `地区背景图地址没有指向 assets/map：${JSON.stringify(mapInfo.backgrounds)}`,
   );
   await page.screenshot({ path: join(shots, 'catalog-map.png') });
@@ -339,8 +339,8 @@ try {
     listPressed: document.querySelector('#catalog-list-btn').getAttribute('aria-pressed'),
   }));
   check(
-    listState.mapHidden && !listState.listHidden && listState.links === 34,
-    `切换到列表没有显示 34 关课程列表（${listState.links}）`,
+    listState.mapHidden && !listState.listHidden && listState.links === 60,
+    `切换到列表没有显示 60 关课程列表（${listState.links}）`,
   );
   check(listState.mapPressed === 'false' && listState.listPressed === 'true', '视图切换按钮的选中状态没有更新');
   await page.click('#catalog-map-btn');
@@ -361,6 +361,19 @@ try {
   check(lessonCompanion.line.length > 0, '关卡里没有显示小兵台词');
   check(/^assets\/companion\/[a-z]+\.webp$/.test(lessonCompanion.src), `关卡角色图路径不正确：${lessonCompanion.src}`);
   check(Boolean(lessonCompanion.mood), '关卡角色没有表情状态');
+
+  // Verify an advanced Stage 3 lesson loads cleanly with board and companion.
+  await page.goto(base + '/?lesson=knight-fork-king', { waitUntil: 'networkidle0' });
+  await page.waitForSelector('#board [data-square]', { visible: true });
+  const advInfo = await page.evaluate(() => ({
+    title: document.querySelector('#lesson-title').textContent.trim(),
+    squares: document.querySelectorAll('#board [data-square]').length,
+    companionLine: document.querySelector('#lesson-companion-line').textContent.trim(),
+  }));
+  check(
+    advInfo.title === '马的王车捉双' && advInfo.squares === 64 && advInfo.companionLine.length > 0,
+    `进阶关卡加载异常：${JSON.stringify(advInfo)}`,
+  );
 
   // Drag a rook with the mouse, then reset for the keyboard check.
   await page.setViewport({ width: 1024, height: 768 });

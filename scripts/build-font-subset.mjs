@@ -41,7 +41,7 @@ export function collectDisplayStrings() {
     '逼和',
     '和棋',
     // Roman numerals and basic separators used inside display-size lines
-    'ⅠⅡⅢⅣⅤⅥ0123456789/·',
+    'ⅠⅡⅢⅣⅤⅥⅦⅧⅨ0123456789/·',
   ];
 }
 

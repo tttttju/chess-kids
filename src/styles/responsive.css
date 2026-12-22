@@ -35,6 +35,15 @@
   .demo-frame {
     width: 185px;
   }
+
+  .journey-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 0.4rem;
+  }
+
+  .journey-rail::before {
+    display: none;
+  }
 }
 
 @media (max-width: 740px) {
@@ -59,15 +68,6 @@
   .main-nav a {
     font-size: 0.86rem;
     padding: 0.25rem;
-  }
-
-  .journey-rail {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem 0.4rem;
-  }
-
-  .journey-rail::before {
-    display: none;
   }
 
   .lesson-list,

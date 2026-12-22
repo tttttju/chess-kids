@@ -245,6 +245,8 @@ function evaluatePrinciple(goal, board, move, context = {}) {
     }
     case 'king-safety': {
       if (/[kq]/.test(move.flags || '')) return { met: true, reason: null };
+      const canCastleNow = context.before?.allMoves().some((item) => /[kq]/.test(item.flags || ''));
+      if (canCastleNow) return { met: false, reason: 'principleKingSafety' };
       const rights = context.before?.fen?.split(' ')[2] || '';
       const clearsK = rights.includes('K') && (move.from === 'f1' || move.from === 'g1');
       const clearsQ = rights.includes('Q') && (move.from === 'b1' || move.from === 'c1' || move.from === 'd1');
@@ -377,6 +379,12 @@ function chooseEndgameReply(board, goal, remainingWhiteMoves, tt = new Map()) {
   return { forced: Boolean(bestReply), reply: bestReply, dist: bestDist };
 }
 
+const PROMO_ORDER = { q: 0, r: 1, n: 2, b: 3 };
+const whiteMoveCmp = (a, b) =>
+  a.from.localeCompare(b.from) ||
+  a.to.localeCompare(b.to) ||
+  (PROMO_ORDER[a.promotion] ?? 9) - (PROMO_ORDER[b.promotion] ?? 9);
+
 function solveEndgame(board, goal, remainingWhiteMoves) {
   const target = goal.target || 'checkmate';
   const probe = board.clone();
@@ -385,7 +393,7 @@ function solveEndgame(board, goal, remainingWhiteMoves) {
   let rem = remainingWhiteMoves;
   while (rem > 0) {
     const scratch = new RulesGame(probe.fen).game;
-    const moves = scratch.moves({ verbose: true }).sort((a, b) => uciOf(a).localeCompare(uciOf(b)));
+    const moves = scratch.moves({ verbose: true }).sort(whiteMoveCmp);
     let best = null;
     for (const candidate of moves) {
       const played = scratch.move(candidate);

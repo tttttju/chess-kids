@@ -93,15 +93,27 @@ test('每关的练习和独立挑战都能完成，示范每一步合法', () =>
       const board = createBoard(course, phase);
       const path = solve(course, board, course[phase].goal);
       assert.ok(path, `${course.id} ${phase}`);
-      if (course[phase].script) {
-        // 演练关：按路线落子，黑方回应由 attempt 自动补齐。
+      if (course[phase].script || course[phase].goal.type === 'endgame-win') {
+        // 演练关与残局关：按路线落子，黑方回应由 attempt 自动补齐。
         const probe = createBoard(course, phase);
+        const played = [];
         let result;
-        for (const move of path) result = attempt(course, probe, course[phase].goal, move.from, move.to);
+        for (const move of path) {
+          result = attempt(course, probe, course[phase].goal, move.from, move.to, move.promotion);
+          played.push({ from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) });
+          if (result.reply) {
+            played.push({
+              from: result.reply.from,
+              to: result.reply.to,
+              ...(result.reply.promotion ? { promotion: result.reply.promotion } : {}),
+            });
+          }
+        }
         if (course[phase].goal.type === 'claim-draw') {
           assert.equal(claimReady(course[phase].goal, probe), true, `${course.id} ${phase}`);
         } else {
           assert.equal(result.status, 'solved', `${course.id} ${phase}`);
+          assert.equal(replay(course, phase, played).solved, true, `${course.id} ${phase} replay`);
         }
       } else {
         const { solved } = replay(
