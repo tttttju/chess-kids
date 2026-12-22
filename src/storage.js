@@ -289,7 +289,7 @@ export function savePreferences(storage, settings) {
 // (side, assistance, level) never overwrites them. Volume tiers were added with
 // the sample-based sounds; records without them (older exports) default to mid.
 const VOLUME_LEVELS = ['low', 'mid', 'high'];
-const DEFAULT_FEEDBACK = { sound: true, motion: true, sfxVolume: 'mid', voiceVolume: 'mid' };
+const DEFAULT_FEEDBACK = { sound: true, motion: true, sfxVolume: 'mid', voiceVolume: 'mid', companionVoice: true };
 
 export function parseFeedbackRaw(raw) {
   if (raw == null) return { status: 'missing' };
@@ -303,7 +303,8 @@ export function parseFeedbackRaw(raw) {
       typeof data.sound === 'boolean' &&
       typeof data.motion === 'boolean' &&
       (data.sfxVolume === undefined || VOLUME_LEVELS.includes(data.sfxVolume)) &&
-      (data.voiceVolume === undefined || VOLUME_LEVELS.includes(data.voiceVolume))
+      (data.voiceVolume === undefined || VOLUME_LEVELS.includes(data.voiceVolume)) &&
+      (data.companionVoice === undefined || typeof data.companionVoice === 'boolean')
     ) {
       return {
         status: 'ok',
@@ -313,6 +314,7 @@ export function parseFeedbackRaw(raw) {
           motion: data.motion,
           sfxVolume: data.sfxVolume ?? 'mid',
           voiceVolume: data.voiceVolume ?? 'mid',
+          companionVoice: data.companionVoice ?? true,
         },
       };
     }
@@ -331,6 +333,7 @@ export function loadFeedbackPreferences(storage) {
           motion: parsed.data.motion,
           sfxVolume: parsed.data.sfxVolume,
           voiceVolume: parsed.data.voiceVolume,
+          companionVoice: parsed.data.companionVoice,
         }
       : { ...DEFAULT_FEEDBACK };
   } catch {
@@ -348,6 +351,7 @@ export function saveFeedbackPreferences(storage, prefs) {
         motion: prefs?.motion !== false,
         sfxVolume: VOLUME_LEVELS.includes(prefs?.sfxVolume) ? prefs.sfxVolume : 'mid',
         voiceVolume: VOLUME_LEVELS.includes(prefs?.voiceVolume) ? prefs.voiceVolume : 'mid',
+        companionVoice: prefs?.companionVoice !== false,
       }),
     );
     return true;

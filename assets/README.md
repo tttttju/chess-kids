@@ -34,3 +34,9 @@
 - 生产管线见 `docs/design/2026-12-22-sound-voice-upgrade-design.md`：文生音频产出 44.1 kHz 立体声 WAV，经 `npm run sfx:process` 剪静音、归一化并转码；原始 WAV 只在本机留存于 `docs/design/2026-12-22-sfx-sources/`（该目录已被 `.gitignore` 忽略，不入库）。
 - 规格：`<事件>-<变体>.m4a`，AAC 单声道 96 kbps，约 5–17 KB/个，15 个文件合计约 170 KB。
 - `manifest.json` 按事件记录文件与时长，由 `npm run sfx:manifest` 重建；测试核对 12 种事件覆盖、文件存在与单文件体积上限。样本缺失或解码失败时退回 `src/feedback.js` 的合成音。
+## 豆豆台词配音 `audio/companion/`
+
+- 35 段女童声台词配音：`text.companion` 全部 31 条固定台词、输棋模板的 3 个固定片段（整句兜底 / 前缀 / 夸奖）与每日任务全部完成的庆祝。声线与规则动画配音同一基准音（语气更活泼），文字与台词原文逐字一致。
+- 生产管线见 `docs/design/2026-12-22-sound-voice-upgrade-design.md` 第二期：以 `docs/design/2026-12-18-voice-sources/baseline-girl.wav` 为音色参考逐条生成，`afconvert` 转码；原始 WAV 只在本机留存于 `docs/design/2026-12-22-companion-sources/`（已被 `.gitignore` 忽略，不入库）。
+- 规格：`c01.m4a`…`c35.m4a`，AAC 单声道 64 kbps，合计约 1.1 MB；主站按需创建播放，不阻塞操作。
+- `manifest.json` 记录每段的 id、时长与台词文本哈希，由 `npm run companion:manifest` 重建；改台词后须重录对应段并重建，测试核对覆盖与哈希。带数字亮点的输棋台词只朗读「前缀 + 夸奖」两个固定片段，数字亮点显示在屏幕上。

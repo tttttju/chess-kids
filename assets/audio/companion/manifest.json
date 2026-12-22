@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "id": "lessonWelcome-0",
+      "file": "c01.m4a",
+      "seconds": 3.009,
+      "textHash": "432b25a9"
+    },
+    {
+      "id": "lessonWelcome-1",
+      "file": "c02.m4a",
+      "seconds": 2.854,
+      "textHash": "0e0f344b"
+    },
+    {
+      "id": "lessonAlreadySolved-0",
+      "file": "c03.m4a",
+      "seconds": 4.016,
+      "textHash": "2e8a837e"
+    },
+    {
+      "id": "lessonSelect-0",
+      "file": "c04.m4a",
+      "seconds": 3.597,
+      "textHash": "481c21ed"
+    },
+    {
+      "id": "lessonProgress-0",
+      "file": "c05.m4a",
+      "seconds": 3.887,
+      "textHash": "dcd3f848"
+    },
+    {
+      "id": "lessonProgress-1",
+      "file": "c06.m4a",
+      "seconds": 2.455,
+      "textHash": "d0272147"
+    },
+    {
+      "id": "lessonBlocked-0",
+      "file": "c07.m4a",
+      "seconds": 4.187,
+      "textHash": "5644f71b"
+    },
+    {
+      "id": "lessonBlocked-1",
+      "file": "c08.m4a",
+      "seconds": 3.639,
+      "textHash": "00c40471"
+    },
+    {
+      "id": "lessonHint-0",
+      "file": "c09.m4a",
+      "seconds": 2.001,
+      "textHash": "dc2e691e"
+    },
+    {
+      "id": "lessonHint-1",
+      "file": "c10.m4a",
+      "seconds": 2.829,
+      "textHash": "e34a9058"
+    },
+    {
+      "id": "lessonSolved-0",
+      "file": "c11.m4a",
+      "seconds": 3.268,
+      "textHash": "c9baf14a"
+    },
+    {
+      "id": "lessonSolved-1",
+      "file": "c12.m4a",
+      "seconds": 1.123,
+      "textHash": "4849298d"
+    },
+    {
+      "id": "lessonCheckStart-0",
+      "file": "c13.m4a",
+      "seconds": 3.363,
+      "textHash": "1a701180"
+    },
+    {
+      "id": "lessonCheckPassed-0",
+      "file": "c14.m4a",
+      "seconds": 2.76,
+      "textHash": "2194fd54"
+    },
+    {
+      "id": "lessonCheckPassed-1",
+      "file": "c15.m4a",
+      "seconds": 3.572,
+      "textHash": "0cc0861f"
+    },
+    {
+      "id": "lessonCheckSoft-0",
+      "file": "c16.m4a",
+      "seconds": 4.49,
+      "textHash": "356d757d"
+    },
+    {
+      "id": "lessonSkipped-0",
+      "file": "c17.m4a",
+      "seconds": 2.635,
+      "textHash": "6bb7f484"
+    },
+    {
+      "id": "lessonSkipped-1",
+      "file": "c18.m4a",
+      "seconds": 2.986,
+      "textHash": "a9fc9617"
+    },
+    {
+      "id": "lessonRestarted-0",
+      "file": "c19.m4a",
+      "seconds": 2.206,
+      "textHash": "f45b542d"
+    },
+    {
+      "id": "practiceThinking-0",
+      "file": "c20.m4a",
+      "seconds": 1.964,
+      "textHash": "e1671fd8"
+    },
+    {
+      "id": "practiceTurn-0",
+      "file": "c21.m4a",
+      "seconds": 2.43,
+      "textHash": "ff0b6d76"
+    },
+    {
+      "id": "practiceMoved-0",
+      "file": "c22.m4a",
+      "seconds": 2.56,
+      "textHash": "919550d1"
+    },
+    {
+      "id": "practiceWarn-0",
+      "file": "c23.m4a",
+      "seconds": 4.366,
+      "textHash": "0f09469e"
+    },
+    {
+      "id": "practiceSelect-0",
+      "file": "c24.m4a",
+      "seconds": 3.229,
+      "textHash": "e7490432"
+    },
+    {
+      "id": "practiceIllegal-0",
+      "file": "c25.m4a",
+      "seconds": 4.121,
+      "textHash": "1e10b2ba"
+    },
+    {
+      "id": "practiceRespondedCheck-0",
+      "file": "c26.m4a",
+      "seconds": 1.732,
+      "textHash": "94b63c30"
+    },
+    {
+      "id": "practiceWonPiece-0",
+      "file": "c27.m4a",
+      "seconds": 4.391,
+      "textHash": "7716ece9"
+    },
+    {
+      "id": "practiceWin-0",
+      "file": "c28.m4a",
+      "seconds": 4.056,
+      "textHash": "83c10615"
+    },
+    {
+      "id": "practiceDraw-0",
+      "file": "c29.m4a",
+      "seconds": 4.555,
+      "textHash": "75848dfe"
+    },
+    {
+      "id": "practiceEarly-0",
+      "file": "c30.m4a",
+      "seconds": 3.507,
+      "textHash": "dbe6d477"
+    },
+    {
+      "id": "practiceUndo-0",
+      "file": "c31.m4a",
+      "seconds": 2.865,
+      "textHash": "8ebb982b"
+    },
+    {
+      "id": "practiceLoseFallback",
+      "file": "c32.m4a",
+      "seconds": 4.925,
+      "textHash": "01407290"
+    },
+    {
+      "id": "practiceLosePrefix",
+      "file": "c33.m4a",
+      "seconds": 1.499,
+      "textHash": "330f641f"
+    },
+    {
+      "id": "practiceLosePraise",
+      "file": "c34.m4a",
+      "seconds": 1.039,
+      "textHash": "a508b778"
+    },
+    {
+      "id": "tasksAllDone",
+      "file": "c35.m4a",
+      "seconds": 5.124,
+      "textHash": "fe9d1682"
+    }
+  ]
+}

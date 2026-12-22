@@ -770,6 +770,71 @@ try {
   check(!sfxErrors.length, `音效样本不可用时页面报错：${sfxErrors.join('; ')}`);
   await contextSfx.close();
 
+  // Companion voice: first gesture unlock speaks a line, switch and voice
+  // volume persist, and blocked voice files never break the lesson.
+  const contextCV = await browser.createBrowserContext();
+  const pageCV = await contextCV.newPage();
+  const cvErrors = [];
+  pageCV.on('pageerror', (error) => cvErrors.push(error.message));
+  await pageCV.evaluateOnNewDocument(() => {
+    window.__voicePlays = [];
+    const OriginalAudio = window.Audio;
+    window.Audio = function (src) {
+      const audio = new OriginalAudio(src);
+      const play = audio.play.bind(audio);
+      audio.play = () => {
+        window.__voicePlays.push(String(src));
+        return play();
+      };
+      return audio;
+    };
+  });
+  await pageCV.goto(base + '/?lesson=rook-vertical#board', { waitUntil: 'networkidle0' });
+  // 唯一可动棋子已自动选中，走一步才触发豆豆台词（lesson-progress）。
+  await pageCV.click('#board [data-square="a1"]');
+  await pageCV.click('#board [data-square="a3"]');
+  await pageCV.waitForFunction(() => window.__voicePlays.some((src) => src.includes('assets/audio/companion/')), {
+    timeout: 10000,
+  });
+  await pageCV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageCV.click('#companion-voice-toggle');
+  await pageCV.select('#voice-volume', 'low');
+  const cvSaved = await pageCV.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null'));
+  check(cvSaved?.companionVoice === false, `豆豆语音开关没有保存：${JSON.stringify(cvSaved)}`);
+  check(cvSaved?.voiceVolume === 'low', `配音音量没有保存：${cvSaved?.voiceVolume}`);
+  await pageCV.reload({ waitUntil: 'networkidle0' });
+  const cvRestored = await pageCV.evaluate(() => ({
+    voice: document.querySelector('#companion-voice-toggle').checked,
+    volume: document.querySelector('#voice-volume').value,
+    label: document.querySelector('#companion-voice-label').textContent.trim(),
+  }));
+  check(!cvRestored.voice && cvRestored.volume === 'low', '刷新后豆豆语音开关或配音音量没有恢复');
+  check(cvRestored.label.length > 0, '豆豆语音开关没有文案');
+  await pageCV.click('#companion-voice-toggle');
+  await pageCV.select('#voice-volume', 'mid');
+  // 关闭豆豆语音后不再创建配音播放。
+  await pageCV.click('#companion-voice-toggle');
+  await pageCV.goto(base + '/?lesson=rook-vertical#board', { waitUntil: 'networkidle0' });
+  const playsBefore = await pageCV.evaluate(() => window.__voicePlays.length);
+  await pageCV.click('#board [data-square="a1"]');
+  await pageCV.click('#board [data-square="a3"]');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  check((await pageCV.evaluate(() => window.__voicePlays.length)) === playsBefore, '关闭豆豆语音后仍创建配音播放');
+  await pageCV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageCV.click('#companion-voice-toggle');
+  // 配音文件全部不可用：关卡照常可走，页面零报错。
+  await pageCV.setRequestInterception(true);
+  pageCV.on('request', (request) => {
+    if (request.url().includes('/assets/audio/companion/')) request.abort();
+    else request.continue();
+  });
+  await pageCV.goto(base + '/?lesson=rook-vertical#board', { waitUntil: 'networkidle0' });
+  await pageCV.click('#board [data-square="a1"]');
+  await pageCV.click('#board [data-square="a3"]');
+  await pageCV.waitForFunction(() => document.querySelector('#board [data-square="a3"] .piece'), { timeout: 10000 });
+  check(!cvErrors.length, `豆豆配音不可用时页面报错：${cvErrors.join('; ')}`);
+  await contextCV.close();
+
   const smallGrowth = await targetAudit(page);
   check(!smallGrowth.length, `成长页控件小于 44×44px：${JSON.stringify(smallGrowth)}`);
 

@@ -210,7 +210,7 @@ test('动画开关与系统的减少动画设置共同生效', () => {
   assert.equal(feedback.motionEnabled, true);
   feedback.setMotion(false);
   assert.equal(feedback.motionEnabled, false);
-  assert.deepEqual(saved, { sound: true, motion: false, sfxVolume: 'mid', voiceVolume: 'mid' });
+  assert.deepEqual(saved, { sound: true, motion: false, sfxVolume: 'mid', voiceVolume: 'mid', companionVoice: true });
   const reduced = new Feedback({ prefs: { sound: true, motion: true }, reducedMotion: true });
   assert.equal(reduced.motionEnabled, false);
 });
@@ -222,6 +222,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     motion: true,
     sfxVolume: 'mid',
     voiceVolume: 'mid',
+    companionVoice: true,
   });
   assert.equal(saveFeedbackPreferences(storage, { sound: false, motion: true, sfxVolume: 'low' }), true);
   assert.deepEqual(loadFeedbackPreferences(storage), {
@@ -229,6 +230,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     motion: true,
     sfxVolume: 'low',
     voiceVolume: 'mid',
+    companionVoice: true,
   });
   // 旧版本数据没有音量字段：按中档补齐，不视为损坏。
   storage.setItem('chess-kids-feedback-v1', JSON.stringify({ version: 1, sound: true, motion: false }));
@@ -237,6 +239,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     motion: false,
     sfxVolume: 'mid',
     voiceVolume: 'mid',
+    companionVoice: true,
   });
   storage.setItem('chess-kids-feedback-v1', JSON.stringify({ version: 1, sound: true, motion: true, sfxVolume: 'x' }));
   assert.deepEqual(loadFeedbackPreferences(storage), {
@@ -244,6 +247,7 @@ test('声音、动画与音量偏好独立保存，旧数据补默认音量，�
     motion: true,
     sfxVolume: 'mid',
     voiceVolume: 'mid',
+    companionVoice: true,
   });
   storage.setItem('chess-kids-feedback-v1', '{broken');
   assert.equal(loadFeedbackPreferences(storage).sound, true);

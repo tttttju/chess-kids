@@ -88,6 +88,7 @@ export class Feedback {
       motion: prefs?.motion !== false,
       sfxVolume: normalizeVolume(prefs?.sfxVolume),
       voiceVolume: normalizeVolume(prefs?.voiceVolume),
+      companionVoice: prefs?.companionVoice !== false,
     };
     this.reducedMotion = Boolean(reducedMotion);
     this.audioFactory = audioFactory;
@@ -130,6 +131,11 @@ export class Feedback {
   setVoiceVolume(level) {
     this.prefs = { ...this.prefs, voiceVolume: normalizeVolume(level) };
     this.#applyGains();
+    this.onChange?.({ ...this.prefs });
+  }
+
+  setCompanionVoice(on) {
+    this.prefs = { ...this.prefs, companionVoice: Boolean(on) };
     this.onChange?.({ ...this.prefs });
   }
 

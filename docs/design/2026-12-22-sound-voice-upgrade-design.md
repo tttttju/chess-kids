@@ -1,7 +1,7 @@
 # 声效与语音升级方案
 
 日期：2026-12-22
-状态：第一期已实现（2026-12-22，见第 11 节实现记录）；第二期（豆豆语音）、第三期（讲义朗读）未实施。第 10 节两项默认值仍待儿童试听确认。
+状态：第一期、第二期已实现（2026-12-22，见第 11、12 节实现记录）；第三期（讲义朗读）未实施。第 10 节两项默认值仍待儿童试听确认。
 
 关联文档：[`2026-12-10-ten-x-upgrade-design.md`](2026-12-10-ten-x-upgrade-design.md)（十倍升级总提案）、[`2026-12-17-companion-map-design.md`](2026-12-17-companion-map-design.md)（第 4 节即时反馈与「音频故障不打断」原则）、[`2026-12-18-rules-animation-voice-design.md`](2026-12-18-rules-animation-voice-design.md)（已验证的配音管线）；模块边界遵循 `AGENTS.md`。
 
@@ -187,3 +187,17 @@
 - **解锁时机**：`app.js` 在首次 pointerdown/keydown 后调用 `feedback.unlock()` 拉取清单并解码；解锁前或任何失败一律退回原合成音（三种音调按事件映射），再失败静默。
 
 验证：`npm test` 295 项通过（feedback 重写为 11 项，新增走子事实 3 项；profile 两处的声音偏好断言补默认音量字段）；lint、format:check 通过；`npm run verify:ui` 新增音效音量落盘恢复、关闭声音后音量禁用、全部 sfx 请求被拦截时页面零报错且开关正常保存。儿童试听（盲听辨识 12 种声音、是否嫌吵）待做。
+
+
+## 12. 第二期实现记录（2026-12-22）
+
+与方案的差异：
+
+- **35 段而非约 49 段**：`text.companion` 固定台词实为 31 条；输棋模板不为每个计数生成变体，改为 3 个固定片段（整句兜底、前缀「这局不容易。」、夸奖「做得好！」），带数字亮点时按「前缀 + 夸奖」两段连播，数字亮点只显示不朗读。每日任务只配「全部点亮」庆祝 1 条（三条完成状态文案是静态标签，不是事件，不配音）。
+- **声线**：与规则动画同一基准音（`baseline-girl.wav` 重新上传作 `@音频1`），提示词在讲故事语气上加「稍微活泼一点、像陪伴闯关的小伙伴」；35 段全部参考生成，合计约 1.1 MB（AAC 单声道 64 kbps）。
+- **通用播放器**：`src/voice-player.js` 承载全部播放语义（读完再走、按序朗读、新 say 打断、暂停挂起、看门狗、静默降级），新增 `onActive` 回调（接 `feedback.duck` 压低音效 6 dB）与音量函数（接 `feedback.voiceGainValue`）。`src/animation-voice.js` 改为课号/段落号适配器，规则动画页零改动，原 14 项测试原样通过。
+- **触发**：`app.js` 的 `showCompanion` 事件即播（按台词文本哈希查 clip），不等待、不阻塞；切页与棋手切换 `cancel()`。首页每日任务从「未完成」到「全部点亮」后的首次渲染读庆祝，刷新恢复不重读。
+- **偏好与设置**：`chess-kids-feedback-v1` 新增 `companionVoice`（默认开，旧数据补开）；设置区新增「豆豆语音」开关与「配音音量」三档（关闭豆豆语音时禁用），备份导出/导入随 `parseFeedbackRaw` 白名单自动携带。
+- **清单**：`npm run companion:manifest` 从 `text.companion` + `text.companionSegments` + `tasks.allDone` 推导条目（`c01…c35`），记录文本哈希；`tests/companion-voice.test.js` 核对覆盖、哈希与文件。
+
+验证：`npm test` 307 项通过（新增 `tests/voice-player.test.js` 10 项、`tests/companion-voice.test.js` 2 项）；lint、format:check 通过；`npm run verify:ui` 新增：关卡走子后豆豆发声（唯一可动棋子已自动选中，走子才触发台词）、豆豆语音开关与配音音量落盘恢复、关闭后不创建配音播放、配音文件全部拦截时关卡照常可走且页面零报错。儿童试听（音色一致性、活泼度、是否嫌吵）待做。

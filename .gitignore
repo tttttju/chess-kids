@@ -15,6 +15,10 @@ docs/design/2026-12-18-voice-sources/
 # are published. The generated stereo WAV takes stay on the producing machine.
 docs/design/2026-12-22-sfx-sources/
 
+# Companion voice production source: only the transcoded m4a clips under
+# assets/audio/companion are published; the generated WAV takes stay local.
+docs/design/2026-12-22-companion-sources/
+
 # OS and editor noise
 .DS_Store
 Thumbs.db

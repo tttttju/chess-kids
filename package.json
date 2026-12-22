@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "sfx:process": "node scripts/process-sfx.mjs",
-    "sfx:manifest": "node scripts/build-sfx-manifest.mjs"
+    "sfx:manifest": "node scripts/build-sfx-manifest.mjs",
+    "companion:manifest": "node scripts/build-companion-manifest.mjs"
   },
   "dependencies": {
     "chess.js": "1.4.0",

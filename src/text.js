@@ -1,4 +1,10 @@
 // All learner-facing interface wording lives here. Lesson content lives in courses.js.
+// 输棋台词的固定片段：带亮点时配音按「前缀 + 夸奖」两段播放（数字亮点不朗读）。
+const loseSegments = {
+  fallback: '这局不容易，下一局我们慢慢来。',
+  prefix: '这局不容易。',
+  praise: '做得好！',
+};
 const highlightLabel = {
   'responded-check': (n) => `成功应将 ${n} 次`,
   'won-piece': (n) => `吃到 ${n} 枚没有人保护的棋子`,
@@ -46,6 +52,8 @@ export const text = {
     soundLabel: (on) => `声音：${on ? '开' : '关'}`,
     motionLabel: (on) => `动画：${on ? '开' : '关'}`,
     sfxVolumeLabel: '音效音量',
+    voiceVolumeLabel: '配音音量',
+    companionVoiceLabel: (on) => `豆豆语音：${on ? '开' : '关'}`,
     volumeLevels: { low: '低', mid: '中', high: '高' },
     howToToggle: '操作与键盘说明',
     rulesTheaterTag: '夜课剧场',
@@ -630,13 +638,17 @@ export const text = {
     practiceLose: [
       (facts) => {
         const top = facts?.highlights?.[0];
-        return top ? `这局不容易。${highlightLabel[top.kind](top.count)}，做得好！` : '这局不容易，下一局我们慢慢来。';
+        return top
+          ? `${loseSegments.prefix}${highlightLabel[top.kind](top.count)}，${loseSegments.praise}`
+          : loseSegments.fallback;
       },
     ],
     practiceDraw: ['和棋也很厉害，双方实力相当。'],
     practiceEarly: ['先休息一下，想下的时候再来。'],
     practiceUndo: ['退回一步，重新想想。'],
   },
+
+  companionSegments: loseSegments,
 
   tasks: {
     heading: '今日小任务',

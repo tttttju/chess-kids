@@ -22,6 +22,7 @@ import { DrillSession } from './drill.js';
 import { ProfileSession } from './profile-session.js';
 import { CompanionSpeaker } from './companion.js';
 import { Feedback } from './feedback.js';
+import { VoicePlayer, textHash } from './voice-player.js';
 import { $, stopSpeaking } from './ui/dom.js';
 import { createOverviewView } from './ui/overview-view.js';
 import { createLessonView, promotionDialog } from './ui/lesson-view.js';
@@ -51,6 +52,7 @@ const state = {
   drill: null,
   practice: null,
   feedback: null,
+  voice: null,
   profileSession: null,
   switching: false,
   frozen: false,
@@ -74,6 +76,15 @@ function showCompanion(which, kind, facts) {
   $(prefix + '-line').textContent = reaction.line;
   // Selection bubbles get a soft tap; moves and outcomes have their own cues.
   if (kind === 'lesson-select' || kind === 'practice-select') state.feedback?.play('tap');
+  // 豆豆开口：事件即播、新事件打断旧语音、绝不阻塞操作。带数字亮点的输棋
+  // 台词只读固定片段（前缀 + 夸奖），亮点数字显示在屏幕上不朗读。
+  if (state.voice) {
+    if (kind === 'practice-lose' && facts?.highlights?.length) {
+      state.voice.say([textHash(text.companionSegments.prefix), textHash(text.companionSegments.praise)]);
+    } else {
+      state.voice.say(textHash(reaction.line));
+    }
+  }
 }
 
 const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }), {
@@ -100,6 +111,7 @@ function flushBusiness() {
 // profile switch, a binding loss or navigation away from a page.
 function pauseTransient() {
   stopSpeaking();
+  state.voice?.cancel();
   views.lesson?.cancelDrag();
   views.drill?.cancelDrag();
   views.practice?.cancelDrag();
@@ -208,11 +220,34 @@ function initBusiness() {
     fetcher: (url) => fetch(url),
     onChange: (prefs) => {
       feedbackDirty = !saveFeedbackPreferences(state.storage, prefs);
+      state.voice?.setEnabled(prefs.companionVoice);
+      state.voice?.refreshVolume();
     },
   });
+  // 豆豆语音：与规则动画同一女童声线，事件即播。配音播放时压低音效 6 dB。
+  state.voice = new VoicePlayer({
+    baseUrl: 'assets/audio/companion/',
+    audioFactory: (src) => new Audio(src),
+    enabled: state.feedback.prefs.companionVoice,
+    volume: () => state.feedback.voiceGainValue,
+    onActive: (active) => state.feedback.duck(active),
+  });
+  fetch('assets/audio/companion/manifest.json')
+    .then((response) => (response.ok ? response.json() : null))
+    .then((manifest) => {
+      if (manifest?.version === 1 && Array.isArray(manifest.clips)) {
+        state.voice?.setClips(
+          manifest.clips.map((clip) => ({ id: clip.textHash, file: clip.file, seconds: clip.seconds, group: 'all' })),
+        );
+      }
+    })
+    .catch(() => {});
   // Autoplay policy: decode the sound samples only after the first real gesture.
   // Before that (or on any failure) play() falls back to the synthesized tones.
-  const unlockFeedback = () => state.feedback?.unlock();
+  const unlockFeedback = () => {
+    state.feedback?.unlock();
+    state.voice?.unlock();
+  };
   window.addEventListener('pointerdown', unlockFeedback, { once: true });
   window.addEventListener('keydown', unlockFeedback, { once: true });
   if (window.location.hash === '#practice') engine.warmup();
@@ -280,6 +315,7 @@ async function bootApp() {
 let activeView = null;
 
 function showPage() {
+  state.voice?.cancel();
   const hash = window.location.hash.slice(1);
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
   if (hash === 'diagram' || hash === 'legal') views.overview.setCatalogMode('list');

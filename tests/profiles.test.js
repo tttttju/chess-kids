@@ -752,6 +752,7 @@ test('旧用户升级：v3 课程、当前课、未完成对局、历史、偏�
     motion: false,
     sfxVolume: 'mid',
     voiceVolume: 'mid',
+    companionVoice: true,
   });
   assert.equal(loadPracticeHistory(storage).games[0].id, 'old-game');
   assert.equal(loadPracticeHistory(storage).games[0].highlights[0].kind, 'gave-check');

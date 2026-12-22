@@ -16,6 +16,7 @@ import { buildMap } from '../map.js';
 import { weeklyReport } from '../report.js';
 import { dailyTasks } from '../rewards.js';
 import { activeMistakes, materializeMistake } from '../adaptive.js';
+import { textHash } from '../voice-player.js';
 import { $, element, historyResult, historyDate, setButtonContent } from './dom.js';
 import { lessonHref, needsRetest } from './lesson-nav.js';
 
@@ -23,6 +24,7 @@ const ROMAN_VOLUMES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 export function createOverviewView(ctx) {
   let catalogMode = 'map';
+  let tasksAllDoneSeen = null;
   let mapScrolled = false;
 
   function renderDemoBoard() {
@@ -60,10 +62,14 @@ export function createOverviewView(ctx) {
     const feedback = ctx.state.feedback;
     $('#sound-toggle').checked = feedback.soundEnabled;
     $('#motion-toggle').checked = feedback.prefs.motion;
+    $('#companion-voice-toggle').checked = feedback.prefs.companionVoice;
     $('#sound-label').textContent = text.pages.soundLabel(feedback.soundEnabled);
     $('#motion-label').textContent = text.pages.motionLabel(feedback.prefs.motion);
+    $('#companion-voice-label').textContent = text.pages.companionVoiceLabel(feedback.prefs.companionVoice);
     $('#sfx-volume').value = feedback.prefs.sfxVolume;
     $('#sfx-volume').disabled = !feedback.soundEnabled;
+    $('#voice-volume').value = feedback.prefs.voiceVolume;
+    $('#voice-volume').disabled = !feedback.prefs.companionVoice;
     document.documentElement.classList.toggle('reduce-motion', !feedback.motionEnabled);
   }
 
@@ -75,7 +81,11 @@ export function createOverviewView(ctx) {
     $('#catalog-view-toggle').setAttribute('aria-label', text.map.viewLabel);
     $('#feedback-settings-title').textContent = text.pages.feedbackTitle;
     $('#sfx-volume-label').textContent = text.pages.sfxVolumeLabel;
+    $('#voice-volume-label').textContent = text.pages.voiceVolumeLabel;
     for (const option of $('#sfx-volume').options) {
+      option.textContent = text.pages.volumeLevels[option.value];
+    }
+    for (const option of $('#voice-volume').options) {
       option.textContent = text.pages.volumeLevels[option.value];
     }
     $('#daily-tasks-title').textContent = text.tasks.heading;
@@ -254,6 +264,13 @@ export function createOverviewView(ctx) {
   function renderDailyTasks(records, events, mistakes) {
     const model = dailyTasks(events, records);
     renderDailyDrillCard(model, mistakes);
+
+    // 本次会话里从「未完成」变为「全部点亮」后的首次首页渲染读一次庆祝；
+    // 打开页面时就已全部完成（刷新恢复）不读。
+    if (model.allDone && tasksAllDoneSeen === false && !$('#home-view').hidden) {
+      ctx.state.voice?.say(textHash(text.tasks.allDone));
+    }
+    tasksAllDoneSeen = model.allDone;
     const card = $('#daily-tasks');
     const list = $('#daily-tasks-list');
     const celebrate = $('#daily-tasks-celebrate');
@@ -525,6 +542,16 @@ export function createOverviewView(ctx) {
       ctx.state.feedback.setSfxVolume(event.target.value);
       syncFeedbackControls();
       ctx.state.feedback.play('move');
+    });
+    $('#companion-voice-toggle').addEventListener('change', (event) => {
+      ctx.state.feedback.setCompanionVoice(event.target.checked);
+      syncFeedbackControls();
+      if (event.target.checked) ctx.state.voice?.say(textHash(text.companion.lessonWelcome[0]));
+    });
+    $('#voice-volume').addEventListener('change', (event) => {
+      ctx.state.feedback.setVoiceVolume(event.target.value);
+      syncFeedbackControls();
+      ctx.state.voice?.say(textHash(text.companion.lessonWelcome[0]));
     });
     $('#motion-toggle').addEventListener('change', (event) => {
       ctx.state.feedback.setMotion(event.target.checked);
