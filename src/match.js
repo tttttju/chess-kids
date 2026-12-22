@@ -30,6 +30,7 @@ export class OnlineMatch {
     this.game = new RulesGame();
     this.moves = [];
     this.selected = null;
+    this.lastMoveFacts = null;
     this.status = 'waiting';
     this.result = null;
     this.feedback = text.online.feedback.waiting;
@@ -262,6 +263,13 @@ export class OnlineMatch {
     }
     this.selected = null;
     this.feedback = '';
+    // Transient facts for the sound cue of the latest played move (either side).
+    this.lastMoveFacts = {
+      captured: Boolean(played.captured),
+      castle: /[kq]/.test(played.flags || ''),
+      promotion: Boolean(played.promotion),
+      check: /[+#]/.test(played.san || ''),
+    };
     this.#checkEnd();
     return { status: this.status === 'ended' ? 'ended' : 'moved' };
   }
@@ -282,6 +290,7 @@ export class OnlineMatch {
     this.game = new RulesGame();
     this.moves = [];
     this.selected = null;
+    this.lastMoveFacts = null;
     this.result = null;
     this.status = 'playing';
     this.pendingRestart = false;
@@ -308,6 +317,12 @@ export class OnlineMatch {
     this.moves.push(normalMove(played));
     this.selected = null;
     this.feedback = '';
+    this.lastMoveFacts = {
+      captured: Boolean(played.captured),
+      castle: /[kq]/.test(played.flags || ''),
+      promotion: Boolean(played.promotion),
+      check: /[+#]/.test(played.san || ''),
+    };
     this.syncing = false;
     this.#checkEnd();
   }

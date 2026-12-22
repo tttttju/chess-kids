@@ -747,7 +747,12 @@ test('旧用户升级：v3 课程、当前课、未完成对局、历史、偏�
   assert.equal(practice.moves.length, 2);
   assert.equal(practice.undoRemaining, 2);
   assert.equal(loadPreferences(storage).level, 2);
-  assert.deepEqual(loadFeedbackPreferences(storage), { sound: false, motion: false });
+  assert.deepEqual(loadFeedbackPreferences(storage), {
+    sound: false,
+    motion: false,
+    sfxVolume: 'mid',
+    voiceVolume: 'mid',
+  });
   assert.equal(loadPracticeHistory(storage).games[0].id, 'old-game');
   assert.equal(loadPracticeHistory(storage).games[0].highlights[0].kind, 'gave-check');
   // Legacy takeover does not copy or rewrite old keys.

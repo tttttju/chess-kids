@@ -62,6 +62,8 @@ export function createOverviewView(ctx) {
     $('#motion-toggle').checked = feedback.prefs.motion;
     $('#sound-label').textContent = text.pages.soundLabel(feedback.soundEnabled);
     $('#motion-label').textContent = text.pages.motionLabel(feedback.prefs.motion);
+    $('#sfx-volume').value = feedback.prefs.sfxVolume;
+    $('#sfx-volume').disabled = !feedback.soundEnabled;
     document.documentElement.classList.toggle('reduce-motion', !feedback.motionEnabled);
   }
 
@@ -72,6 +74,10 @@ export function createOverviewView(ctx) {
     setButtonContent($('#catalog-list-btn'), 'list', text.map.listView);
     $('#catalog-view-toggle').setAttribute('aria-label', text.map.viewLabel);
     $('#feedback-settings-title').textContent = text.pages.feedbackTitle;
+    $('#sfx-volume-label').textContent = text.pages.sfxVolumeLabel;
+    for (const option of $('#sfx-volume').options) {
+      option.textContent = text.pages.volumeLevels[option.value];
+    }
     $('#daily-tasks-title').textContent = text.tasks.heading;
     $('#daily-tasks-intro').textContent = text.tasks.intro;
     $('#daily-drill-title').textContent = text.adaptive.homeHeading;
@@ -514,6 +520,11 @@ export function createOverviewView(ctx) {
       ctx.state.feedback.setSound(event.target.checked);
       syncFeedbackControls();
       if (event.target.checked) ctx.state.feedback.play('move');
+    });
+    $('#sfx-volume').addEventListener('change', (event) => {
+      ctx.state.feedback.setSfxVolume(event.target.value);
+      syncFeedbackControls();
+      ctx.state.feedback.play('move');
     });
     $('#motion-toggle').addEventListener('change', (event) => {
       ctx.state.feedback.setMotion(event.target.checked);

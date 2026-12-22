@@ -97,7 +97,7 @@ const snapshotData = () => ({
     ],
   },
   preferences: { side: 'b', assistance: 'try', level: 2 },
-  feedback: { version: 1, sound: false, motion: true },
+  feedback: { version: 1, sound: false, motion: true, sfxVolume: 'mid', voiceVolume: 'mid' },
 });
 
 const snapshotJson = (data = snapshotData(), profile = { name: '小雨', avatar: 'knight' }) =>
@@ -160,7 +160,13 @@ test('单档导出包含课程、当前课程、对局、历史分析与亮点�
   assert.deepEqual(snapshot.data.history.games[0].analysis, [analysisItem]);
   assert.deepEqual(snapshot.data.history.games[0].highlights, [{ kind: 'won-piece', count: 2 }]);
   assert.deepEqual(snapshot.data.preferences, { side: 'b', assistance: 'try', level: 2 });
-  assert.deepEqual(snapshot.data.feedback, { version: 1, sound: false, motion: true });
+  assert.deepEqual(snapshot.data.feedback, {
+    version: 1,
+    sound: false,
+    motion: true,
+    sfxVolume: 'mid',
+    voiceVolume: 'mid',
+  });
   const text = JSON.stringify(snapshot);
   assert.equal(text.includes('ws://relay.example'), false);
   assert.equal(text.includes('chess-kids-profiles'), false);

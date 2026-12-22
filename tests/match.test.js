@@ -310,3 +310,22 @@ test('同步重建走法列表后仍能取到对手最后一步', () => {
   assert.equal(match.moves.length, 3);
   assert.deepEqual(match.lastOpponentMove, { from: 'g1', to: 'f3' });
 });
+
+test('走子后记录音效事实：普通、吃子与将军，双方走子都记录', () => {
+  const { match } = makeMatch('w');
+  assert.equal(match.lastMoveFacts, null);
+  match.tap('e2');
+  match.tap('e4');
+  assert.deepEqual(match.lastMoveFacts, { captured: false, castle: false, promotion: false, check: false });
+  // 对方普通走子也记录事实，供联机页播对方落子声。
+  match.receive(message({ type: 'move', ply: 1, by: 'b', move: { from: 'd7', to: 'd5' } }));
+  assert.deepEqual(match.lastMoveFacts, { captured: false, castle: false, promotion: false, check: false });
+  match.tap('e4');
+  match.tap('d5');
+  assert.deepEqual(match.lastMoveFacts, { captured: true, castle: false, promotion: false, check: false });
+  // 1.e4 d5 2.exd5 Qxd5 3.Bb5+：d7 已空，b5-e8 斜线将军。
+  match.receive(message({ type: 'move', ply: 3, by: 'b', move: { from: 'd8', to: 'd5' } }));
+  match.tap('f1');
+  match.tap('b5');
+  assert.deepEqual(match.lastMoveFacts, { captured: false, castle: false, promotion: false, check: true });
+});

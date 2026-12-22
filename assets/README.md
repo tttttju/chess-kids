@@ -27,3 +27,10 @@
 - 生产管线见 `docs/design/2026-12-18-rules-animation-voice-design.md`：基准音作音色参考逐段生成，WAV 经 `afconvert` 转码。基准音只在本机留存于 `docs/design/2026-12-18-voice-sources/baseline-girl.wav`（该目录已被 `.gitignore` 忽略，不入库）。
 - 规格：`l课号-p段落号.m4a`，AAC 单声道 64 kbps，约 38–135 KB/段，合计约 2.6 MB。
 - `manifest.json` 记录每段的课号、段落号、时长与讲义文本哈希，由 `npm run voice:manifest` 重建；改讲义或重录后必须重建，测试会核对覆盖与哈希。
+
+## 事件音效 `audio/sfx/`
+
+- 12 种事件音效（落子、吃子、王车易位、升变、将军、违规、通关、独立挑战通过、胜、负、和、界面轻点），全部为 AI 生成的原创音效；落子 3 个变体、吃子 2 个变体，播放时随机选变体并微调速率与力度。
+- 生产管线见 `docs/design/2026-12-22-sound-voice-upgrade-design.md`：文生音频产出 44.1 kHz 立体声 WAV，经 `npm run sfx:process` 剪静音、归一化并转码；原始 WAV 只在本机留存于 `docs/design/2026-12-22-sfx-sources/`（该目录已被 `.gitignore` 忽略，不入库）。
+- 规格：`<事件>-<变体>.m4a`，AAC 单声道 96 kbps，约 5–17 KB/个，15 个文件合计约 170 KB。
+- `manifest.json` 按事件记录文件与时长，由 `npm run sfx:manifest` 重建；测试核对 12 种事件覆盖、文件存在与单文件体积上限。样本缺失或解码失败时退回 `src/feedback.js` 的合成音。

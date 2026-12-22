@@ -286,7 +286,11 @@ export function savePreferences(storage, settings) {
 }
 
 // Sound and motion preferences live in their own key so saving a game's setup
-// (side, assistance, level) never overwrites them.
+// (side, assistance, level) never overwrites them. Volume tiers were added with
+// the sample-based sounds; records without them (older exports) default to mid.
+const VOLUME_LEVELS = ['low', 'mid', 'high'];
+const DEFAULT_FEEDBACK = { sound: true, motion: true, sfxVolume: 'mid', voiceVolume: 'mid' };
+
 export function parseFeedbackRaw(raw) {
   if (raw == null) return { status: 'missing' };
   try {
@@ -297,9 +301,20 @@ export function parseFeedbackRaw(raw) {
       !Array.isArray(data) &&
       data.version === 1 &&
       typeof data.sound === 'boolean' &&
-      typeof data.motion === 'boolean'
+      typeof data.motion === 'boolean' &&
+      (data.sfxVolume === undefined || VOLUME_LEVELS.includes(data.sfxVolume)) &&
+      (data.voiceVolume === undefined || VOLUME_LEVELS.includes(data.voiceVolume))
     ) {
-      return { status: 'ok', data: { version: 1, sound: data.sound, motion: data.motion } };
+      return {
+        status: 'ok',
+        data: {
+          version: 1,
+          sound: data.sound,
+          motion: data.motion,
+          sfxVolume: data.sfxVolume ?? 'mid',
+          voiceVolume: data.voiceVolume ?? 'mid',
+        },
+      };
     }
   } catch {
     /* damaged */
@@ -311,10 +326,15 @@ export function loadFeedbackPreferences(storage) {
   try {
     const parsed = parseFeedbackRaw(storage.getItem(FEEDBACK_KEY));
     return parsed.status === 'ok'
-      ? { sound: parsed.data.sound, motion: parsed.data.motion }
-      : { sound: true, motion: true };
+      ? {
+          sound: parsed.data.sound,
+          motion: parsed.data.motion,
+          sfxVolume: parsed.data.sfxVolume,
+          voiceVolume: parsed.data.voiceVolume,
+        }
+      : { ...DEFAULT_FEEDBACK };
   } catch {
-    return { sound: true, motion: true };
+    return { ...DEFAULT_FEEDBACK };
   }
 }
 
@@ -322,7 +342,13 @@ export function saveFeedbackPreferences(storage, prefs) {
   try {
     storage.setItem(
       FEEDBACK_KEY,
-      JSON.stringify({ version: 1, sound: prefs?.sound !== false, motion: prefs?.motion !== false }),
+      JSON.stringify({
+        version: 1,
+        sound: prefs?.sound !== false,
+        motion: prefs?.motion !== false,
+        sfxVolume: VOLUME_LEVELS.includes(prefs?.sfxVolume) ? prefs.sfxVolume : 'mid',
+        voiceVolume: VOLUME_LEVELS.includes(prefs?.voiceVolume) ? prefs.voiceVolume : 'mid',
+      }),
     );
     return true;
   } catch {

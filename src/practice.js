@@ -79,6 +79,7 @@ export class PracticeGame {
     this.analysis = [];
     this.highlights = [];
     this.lastEvent = null;
+    this.lastMoveFacts = null;
     this.engineTurn = Promise.resolve();
     this.suspended = false;
     this.analysisVersion = 0;
@@ -131,6 +132,7 @@ export class PracticeGame {
     this.result = null;
     this.highlights = [];
     this.lastEvent = null;
+    this.lastMoveFacts = null;
     this.feedback = '';
     this.hintText = '';
     this.hintSquares = [];
@@ -365,6 +367,13 @@ export class PracticeGame {
     const victimDefended = !played.captured || played.flags.includes('e') || this.game.game.isAttacked(to, victimColor);
     this.game.move(from, to, promotion);
     this.moves.push({ from, to, ...(promotion ? { promotion } : {}) });
+    // Transient facts for the sound cue of the latest played move (either side).
+    this.lastMoveFacts = {
+      captured: Boolean(played.captured),
+      castle: /[kq]/.test(played.flags || ''),
+      promotion: Boolean(played.promotion),
+      check: /[+#]/.test(played.san || ''),
+    };
     this.lastEvent =
       wasCheck && !this.game.inCheck
         ? 'practice-responded-check'
@@ -422,6 +431,12 @@ export class PracticeGame {
           to: played.to,
           ...(played.promotion ? { promotion: played.promotion } : {}),
         });
+        this.lastMoveFacts = {
+          captured: Boolean(played.captured),
+          castle: /[kq]/.test(played.flags || ''),
+          promotion: Boolean(played.promotion),
+          check: /[+#]/.test(played.san || ''),
+        };
         this.feedback = engineMoveText(played);
         this.#save();
         if (this.game.status.result) this.#finish();

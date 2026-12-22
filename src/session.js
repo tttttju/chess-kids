@@ -34,6 +34,7 @@ export class LearningSession {
     this.record = this.read(this.course);
     this.#rebuild();
     this.feedback = this.welcome();
+    this.lastMoveFacts = null;
   }
 
   #rebuild() {
@@ -190,6 +191,13 @@ export class LearningSession {
     record.started = true;
     if (result.status === 'moved' || result.status === 'solved') {
       const { to, promotion: promoted } = result.move;
+      // Transient facts for the sound cue of this action only; never persisted.
+      this.lastMoveFacts = {
+        captured: Boolean(result.move.captured),
+        castle: /[kq]/.test(result.move.flags || ''),
+        promotion: Boolean(promoted),
+        check: /[+#]/.test(result.move.san || ''),
+      };
       record.moves = [...record.moves, { from, to, ...(promoted ? { promotion: promoted } : {}) }];
       if (result.reply) {
         record.moves = [

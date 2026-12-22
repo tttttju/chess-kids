@@ -72,6 +72,8 @@ function showCompanion(which, kind, facts) {
   $(prefix).dataset.mood = reaction.mood;
   $(prefix + '-face').src = `assets/companion/${reaction.mood}.webp`;
   $(prefix + '-line').textContent = reaction.line;
+  // Selection bubbles get a soft tap; moves and outcomes have their own cues.
+  if (kind === 'lesson-select' || kind === 'practice-select') state.feedback?.play('tap');
 }
 
 const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }), {
@@ -203,10 +205,16 @@ function initBusiness() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       return AudioContextClass ? new AudioContextClass() : null;
     },
+    fetcher: (url) => fetch(url),
     onChange: (prefs) => {
       feedbackDirty = !saveFeedbackPreferences(state.storage, prefs);
     },
   });
+  // Autoplay policy: decode the sound samples only after the first real gesture.
+  // Before that (or on any failure) play() falls back to the synthesized tones.
+  const unlockFeedback = () => state.feedback?.unlock();
+  window.addEventListener('pointerdown', unlockFeedback, { once: true });
+  window.addEventListener('keydown', unlockFeedback, { once: true });
   if (window.location.hash === '#practice') engine.warmup();
   state.practice = new PracticeGame(state.storage, engine);
   state.practice.onChange = () => views.practice.onChange();

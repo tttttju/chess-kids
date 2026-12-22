@@ -11,6 +11,10 @@ docs/reference/fide-laws-of-chess-2023.md
 # (and in the owner's off-repo backup) so the binary never enters git history.
 docs/design/2026-12-18-voice-sources/
 
+# SFX production source: only the transcoded m4a samples under assets/audio/sfx
+# are published. The generated stereo WAV takes stay on the producing machine.
+docs/design/2026-12-22-sfx-sources/
+
 # OS and editor noise
 .DS_Store
 Thumbs.db

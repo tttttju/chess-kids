@@ -4,6 +4,7 @@ import { lessons, pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { nextLesson } from '../lesson.js';
 import { previewChapterFor } from '../lesson-preview.js';
+import { sfxForMove } from '../feedback.js';
 import { $, setButtonContent, stopSpeaking } from './dom.js';
 import { gridButtons, renderBoardCoords, attachDrag, askPromotion, createBoardAnimator } from './board-view.js';
 import { selectCourse } from './lesson-nav.js';
@@ -219,16 +220,16 @@ export function createLessonView(ctx) {
         }
         ctx.showCompanion('lesson', 'lesson-solved');
       }
-      ctx.state.feedback.play('solved');
+      ctx.state.feedback.play(session.phase === 'check' && session.record.errors === 0 ? 'check-passed' : 'solved');
       return;
     }
     if (session.record.errors > before.errors) {
       ctx.recordEvent('lesson-error', { lessonId, phase: session.phase });
       ctx.showCompanion('lesson', 'lesson-blocked');
-      ctx.state.feedback.play('gentle');
+      ctx.state.feedback.play('blocked');
     } else if (session.board.key !== before.key) {
       ctx.showCompanion('lesson', 'lesson-progress');
-      ctx.state.feedback.play('move');
+      ctx.state.feedback.play(sfxForMove(session.lastMoveFacts));
     } else if (session.selected && session.selected !== before.selected) {
       ctx.showCompanion('lesson', 'lesson-select');
     }
@@ -306,7 +307,7 @@ export function createLessonView(ctx) {
         if (errors > 0 || session.progress.hintLevel >= 3) ctx.noteLessonMistake?.(session.course);
         ctx.showCompanion('lesson', 'lesson-solved');
       }
-      ctx.state.feedback.play('solved');
+      ctx.state.feedback.play(session.phase === 'check' && errors === 0 ? 'check-passed' : 'solved');
     });
     $('#reset').addEventListener('click', () => {
       const session = ctx.state.session;

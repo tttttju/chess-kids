@@ -689,3 +689,20 @@ test('学习会话保存失败时 flush 重试，仍失败则保留未保存标�
   assert.equal(app.hasUnsavedChanges(), false);
   assert.equal(JSON.parse(map.get('chess-kids-lesson-v1')).moves.length, 1);
 });
+
+test('走子后记录音效事实：玩家与电脑双方，重开清空', async () => {
+  const { app, engine } = begin();
+  assert.equal(app.lastMoveFacts, null);
+  app.tap('e2');
+  app.tap('e4');
+  assert.deepEqual(app.lastMoveFacts, { captured: false, castle: false, promotion: false, check: false });
+  await reply(engine, { from: 'd7', to: 'd5' }, app);
+  assert.deepEqual(app.lastMoveFacts, { captured: false, castle: false, promotion: false, check: false });
+  app.tap('e4');
+  // 「跟我学」档换子会先警告丢兵，再点一次才真正落子。
+  assert.equal(app.tap('d5').status, 'warn');
+  assert.equal(app.tap('d5').status, 'moved');
+  assert.deepEqual(app.lastMoveFacts, { captured: true, castle: false, promotion: false, check: false });
+  app.start({ side: 'w', assistance: 'learn', level: 1 });
+  assert.equal(app.lastMoveFacts, null);
+});

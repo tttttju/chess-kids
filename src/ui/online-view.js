@@ -5,6 +5,7 @@ import { text } from '../text.js?v=editorial-v4';
 import { loadOnlineServer, saveOnlineServer } from '../storage.js';
 import { OnlineConnection, DEFAULT_RELAY_URL, normalizeRelayUrl, needsSecureRelay } from '../online.js';
 import { OnlineMatch } from '../match.js';
+import { sfxForMove } from '../feedback.js';
 import { $, element, setButtonContent } from './dom.js';
 import {
   boardSquares,
@@ -30,6 +31,9 @@ function onlineSquareLabel(square, occupant, isTarget, isClue, isLastMove) {
 export function createOnlineView(ctx) {
   let onlineConnection = null;
   let onlineMatch = null;
+  // Sound bookkeeping: last ply heard and whether the end cue already played.
+  let onlineSoundPly = 0;
+  let onlineEndPlayed = false;
   let onlineConnecting = false;
   let onlineError = '';
   let onlineCopyStatus = '';
@@ -81,8 +85,40 @@ export function createOnlineView(ctx) {
       askPromotion(result.promotions, (type) => onlineTap(square, type), promotionDialog, onlineMatch.color);
       return;
     }
+    if (result?.status === 'moved') {
+      ctx.state.feedback.play(sfxForMove(onlineMatch.lastMoveFacts));
+    } else if (result?.status === 'ended') {
+      playOnlineEnd();
+    } else if (result?.status === 'illegal') {
+      ctx.state.feedback.play('blocked');
+    }
     renderOnline();
     focusOnlineSquare(onlineMatch.selected || square);
+  }
+
+  function playOnlineEnd() {
+    if (onlineEndPlayed || !onlineMatch) return;
+    onlineEndPlayed = true;
+    const winner = onlineMatch.result?.winner;
+    ctx.state.feedback.play(winner == null ? 'draw' : winner === onlineMatch.color ? 'win' : 'lose');
+  }
+
+  // Opponent moves and endings arrive through onChange; own moves are announced
+  // in onlineTap. A restart (move list shrinks) re-arms both cues.
+  function announceOnlineChange() {
+    if (!onlineMatch) return;
+    const ply = onlineMatch.moves.length;
+    if (ply < onlineSoundPly) {
+      onlineSoundPly = ply;
+      onlineEndPlayed = false;
+    }
+    if (ply > onlineSoundPly) {
+      onlineSoundPly = ply;
+      if (onlineMatch.status === 'playing' && onlineMatch.playerTurn) {
+        ctx.state.feedback.play(sfxForMove(onlineMatch.lastMoveFacts));
+      }
+    }
+    if (onlineMatch.status === 'ended') playOnlineEnd();
   }
 
   function renderOnlineBoard() {
@@ -184,10 +220,13 @@ export function createOnlineView(ctx) {
         color: message.color,
         room: message.room,
         onChange: () => {
+          announceOnlineChange();
           if (!$('#online-view').hidden) renderOnline();
         },
       });
       onlineFocus = message.color === 'b' ? 'h8' : 'a1';
+      onlineSoundPly = 0;
+      onlineEndPlayed = false;
       onlineError = '';
       onlineCopyStatus = '';
       renderOnline();

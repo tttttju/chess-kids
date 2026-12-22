@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "ai-generated",
+  "license": "MIT",
+  "events": {
+    "blocked": [
+      {
+        "file": "blocked-1.m4a",
+        "seconds": 0.165
+      }
+    ],
+    "capture": [
+      {
+        "file": "capture-1.m4a",
+        "seconds": 0.293
+      },
+      {
+        "file": "capture-2.m4a",
+        "seconds": 0.309
+      }
+    ],
+    "castle": [
+      {
+        "file": "castle-1.m4a",
+        "seconds": 0.477
+      }
+    ],
+    "check": [
+      {
+        "file": "check-1.m4a",
+        "seconds": 0.212
+      }
+    ],
+    "check-passed": [
+      {
+        "file": "check-passed-1.m4a",
+        "seconds": 0.957
+      }
+    ],
+    "draw": [
+      {
+        "file": "draw-1.m4a",
+        "seconds": 0.451
+      }
+    ],
+    "lose": [
+      {
+        "file": "lose-1.m4a",
+        "seconds": 0.75
+      }
+    ],
+    "move": [
+      {
+        "file": "move-1.m4a",
+        "seconds": 0.125
+      },
+      {
+        "file": "move-2.m4a",
+        "seconds": 0.229
+      },
+      {
+        "file": "move-3.m4a",
+        "seconds": 0.212
+      }
+    ],
+    "promote": [
+      {
+        "file": "promote-1.m4a",
+        "seconds": 0.409
+      }
+    ],
+    "solved": [
+      {
+        "file": "solved-1.m4a",
+        "seconds": 0.618
+      }
+    ],
+    "tap": [
+      {
+        "file": "tap-1.m4a",
+        "seconds": 0.043
+      }
+    ],
+    "win": [
+      {
+        "file": "win-1.m4a",
+        "seconds": 0.99
+      }
+    ]
+  }
+}

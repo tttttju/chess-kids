@@ -45,6 +45,8 @@ export const text = {
     feedbackTitle: '声音与动画',
     soundLabel: (on) => `声音：${on ? '开' : '关'}`,
     motionLabel: (on) => `动画：${on ? '开' : '关'}`,
+    sfxVolumeLabel: '音效音量',
+    volumeLevels: { low: '低', mid: '中', high: '高' },
     howToToggle: '操作与键盘说明',
     rulesTheaterTag: '夜课剧场',
     volumeTag: (n) => `卷 ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n - 1] || n}`,

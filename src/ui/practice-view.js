@@ -3,6 +3,7 @@
 import { pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { loadPracticeHistory } from '../storage.js';
+import { sfxForMove } from '../feedback.js';
 import { createPieceSvg } from '../pieces-svg.js';
 import { $, element, setButtonContent, stopSpeaking, fillHighlights, historyResult } from './dom.js';
 import {
@@ -123,9 +124,12 @@ export function createPracticeView(ctx) {
         plies: practice.moves.length,
       });
       ctx.showCompanion('practice', kind, { highlights: practice.highlights });
-      ctx.state.feedback.play(kind === 'practice-win' || kind === 'practice-draw' ? 'solved' : 'gentle');
+      if (kind === 'practice-win') ctx.state.feedback.play('win');
+      else if (kind === 'practice-draw') ctx.state.feedback.play('draw');
+      else if (kind === 'practice-lose') ctx.state.feedback.play('lose');
     } else if (previous !== 'thinking') {
       ctx.showCompanion('practice', 'practice-moved');
+      ctx.state.feedback.play(sfxForMove(practice.lastMoveFacts));
     }
   }
 
@@ -137,15 +141,15 @@ export function createPracticeView(ctx) {
         break;
       case 'warn':
         ctx.showCompanion('practice', 'practice-warn');
-        ctx.state.feedback.play('gentle');
+        ctx.state.feedback.play('check');
         break;
       case 'illegal':
         ctx.showCompanion('practice', 'practice-illegal');
-        ctx.state.feedback.play('gentle');
+        ctx.state.feedback.play('blocked');
         break;
       case 'moved':
         ctx.showCompanion('practice', practice.lastEvent || 'practice-moved');
-        ctx.state.feedback.play('move');
+        ctx.state.feedback.play(sfxForMove(practice.lastMoveFacts));
         break;
       default:
         break;

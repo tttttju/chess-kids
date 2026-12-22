@@ -716,6 +716,29 @@
   transform: rotate(40deg) scale(1);
 }
 
+/* Sfx volume select: same paper look as the switches, 44px touch target */
+.volume-choice {
+  min-height: 44px;
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  gap: 0.65rem;
+  background: transparent;
+  border: 0;
+}
+
+.volume-choice select {
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1.5px solid rgba(114, 102, 82, 0.5);
+  background: #fffdf8;
+  color: inherit;
+  font: inherit;
+}
+
+.volume-choice select:disabled {
+  opacity: 0.5;
+}
+
 .practice-history {
   list-style: none;
   padding: 0;

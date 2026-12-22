@@ -729,6 +729,47 @@ try {
   check(!restoredFeedback.sound && !restoredFeedback.motion, '刷新后声音和动画开关没有恢复');
   await page.click('#sound-toggle');
   await page.click('#motion-toggle');
+
+  // Sfx volume tier: persists on its own, restores after reload, disabled when muted.
+  await page.select('#sfx-volume', 'low');
+  const volumeSaved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null')?.sfxVolume,
+  );
+  check(volumeSaved === 'low', `音效音量没有保存：${volumeSaved}`);
+  await page.reload({ waitUntil: 'networkidle0' });
+  const volumeRestored = await page.evaluate(() => ({
+    value: document.querySelector('#sfx-volume').value,
+    label: document.querySelector('#sfx-volume-label').textContent.trim(),
+    option: document.querySelector('#sfx-volume option[value="low"]').textContent.trim(),
+  }));
+  check(volumeRestored.value === 'low', '刷新后音效音量没有恢复');
+  check(volumeRestored.label.length > 0 && volumeRestored.option.length > 0, '音效音量控件没有文案');
+  await page.click('#sound-toggle');
+  check(await page.evaluate(() => document.querySelector('#sfx-volume').disabled), '关闭声音后音量选择应禁用');
+  await page.click('#sound-toggle');
+  await page.select('#sfx-volume', 'mid');
+
+  // Sample failure fallback: with every sfx request blocked, the growth page
+  // still works, prefs still save and the tone fallback stays silent-safe.
+  const contextSfx = await browser.createBrowserContext();
+  const pageSfx = await contextSfx.newPage();
+  const sfxErrors = [];
+  pageSfx.on('pageerror', (error) => sfxErrors.push(error.message));
+  await pageSfx.setRequestInterception(true);
+  pageSfx.on('request', (request) => {
+    if (request.url().includes('/assets/audio/sfx/')) request.abort();
+    else request.continue();
+  });
+  await pageSfx.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageSfx.click('#sound-toggle');
+  await pageSfx.click('#sound-toggle');
+  const sfxFallback = await pageSfx.evaluate(
+    () => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null')?.sound,
+  );
+  check(sfxFallback === true, '音效样本不可用时声音开关仍应正常保存');
+  check(!sfxErrors.length, `音效样本不可用时页面报错：${sfxErrors.join('; ')}`);
+  await contextSfx.close();
+
   const smallGrowth = await targetAudit(page);
   check(!smallGrowth.length, `成长页控件小于 44×44px：${JSON.stringify(smallGrowth)}`);
 

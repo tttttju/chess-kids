@@ -13,7 +13,9 @@
     "verify:ui": "node scripts/verify-ui.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "sfx:process": "node scripts/process-sfx.mjs",
+    "sfx:manifest": "node scripts/build-sfx-manifest.mjs"
   },
   "dependencies": {
     "chess.js": "1.4.0",

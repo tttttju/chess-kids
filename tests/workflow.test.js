@@ -406,3 +406,11 @@ test('记谱选择题：选错计错并提示，选对落子通关且刷新后�
   assert.equal(app.solved, true);
   assert.equal(app.board.pieceAt('f3')?.type, 'n');
 });
+
+test('关卡走子后记录音效事实，供页面选择落子音效', () => {
+  const app = new LearningSession(memory());
+  app.select('rook-vertical');
+  assert.equal(app.lastMoveFacts, null);
+  app.click('a5');
+  assert.deepEqual(app.lastMoveFacts, { captured: false, castle: false, promotion: false, check: false });
+});
