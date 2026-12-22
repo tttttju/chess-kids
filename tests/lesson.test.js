@@ -365,3 +365,369 @@ test('演练关重放校验双方棋步，偏离即损坏，中途读档恢复�
   assert.equal(mid.solved, false);
   assert.equal(mid.board.game.history().length, 2);
 });
+
+const stage3Samples = [
+  {
+    id: 'sample-tactic-fork',
+    mode: 'legal',
+    piece: 'n',
+    practice: {
+      fen: 'r3k3/5p2/8/3N4/8/8/8/4K3 w - - 0 1',
+      goal: { type: 'tactic', kind: 'fork' },
+    },
+    check: {
+      fen: 'r5k1/8/8/8/8/8/3Q4/4K3 w - - 0 1',
+      goal: { type: 'tactic', kind: 'fork' },
+    },
+  },
+  {
+    id: 'sample-tactic-pin-skewer',
+    mode: 'legal',
+    piece: 'r',
+    practice: {
+      fen: '4k3/8/4q3/8/8/8/8/R4K2 w - - 0 1',
+      goal: { type: 'tactic', kind: 'pin' },
+    },
+    check: {
+      fen: '6r1/5k2/8/8/8/8/2B5/4K3 w - - 0 1',
+      goal: { type: 'tactic', kind: 'skewer' },
+    },
+  },
+  {
+    id: 'sample-endgame-mate-in-2',
+    mode: 'legal',
+    piece: 'q',
+    practice: {
+      fen: '6k1/8/5K2/8/8/8/1Q6/8 w - - 0 1',
+      goal: { type: 'endgame-win', target: 'checkmate', maxMoves: 2 },
+    },
+    check: {
+      fen: '7k/8/5K2/8/8/8/8/6R1 w - - 0 1',
+      goal: { type: 'endgame-win', target: 'checkmate', maxMoves: 2 },
+    },
+  },
+  {
+    id: 'sample-endgame-promote-safe',
+    mode: 'legal',
+    piece: 'p',
+    practice: {
+      fen: '3k4/8/4PK2/8/8/8/8/8 w - - 0 1',
+      goal: { type: 'endgame-win', target: 'promote-safe', maxMoves: 3 },
+    },
+    check: {
+      fen: '8/8/P7/8/8/5k2/8/4K3 w - - 0 1',
+      goal: { type: 'endgame-win', target: 'promote-safe', maxMoves: 2 },
+    },
+  },
+  {
+    id: 'sample-principle-center',
+    mode: 'legal',
+    piece: 'p',
+    practice: {
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      goal: { type: 'principle', kind: 'center' },
+    },
+    check: {
+      fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+      goal: { type: 'principle', kind: 'center' },
+    },
+  },
+  {
+    id: 'sample-principle-develop',
+    mode: 'legal',
+    piece: 'n',
+    practice: {
+      fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+      goal: { type: 'principle', kind: 'develop' },
+    },
+    check: {
+      fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      goal: { type: 'principle', kind: 'develop' },
+    },
+  },
+];
+
+const uci = (move) => `${move.from}${move.to}${move.promotion || ''}`;
+const assertSpecificMessage = (course, board, from, result) => {
+  const msg = errorMessage(course, board, from, result);
+  const genericNotGoal = errorMessage(course, board, from, 'not-goal');
+  const genericLimit = errorMessage(course, board, from, 'limit');
+  assert.ok(msg && msg !== genericNotGoal && msg !== genericLimit, `${course.id} 缺少针对性提示：${result?.reason}`);
+  return msg;
+};
+
+test('阶段 3 可行性门禁：6 组样题双阶段可解、确定、示范可复现且残局求解 < 200ms', () => {
+  let endgameMs = 0;
+  for (const course of stage3Samples) {
+    for (const phase of ['practice', 'check']) {
+      const board = createBoard(course, phase);
+      const opponent = board.turn === 'w' ? 'b' : 'w';
+      const [oppKing] = board.game.findPiece({ type: 'k', color: opponent });
+      assert.equal(board.game.isAttacked(oppKing, board.turn), false, `${course.id} ${phase} 非行棋方王被将军`);
+
+      const started = performance.now();
+      const path1 = solve(course, board, course[phase].goal);
+      const elapsed = performance.now() - started;
+      if (course[phase].goal.type === 'endgame-win') endgameMs += elapsed;
+      const path2 = solve(course, createBoard(course, phase), course[phase].goal);
+      assert.ok(path1 && path1.length > 0, `${course.id} ${phase} 不可解`);
+      assert.deepEqual(path1.map(uci), path2.map(uci), `${course.id} ${phase} 求解结果不稳定`);
+
+      const demo = demonstration(course, createBoard(course, phase), course[phase].goal);
+      assert.match(demo, /^示范：/);
+
+      const live = createBoard(course, phase);
+      const playedMoves = [];
+      let lastResult;
+      for (const move of path1) {
+        lastResult = attempt(course, live, course[phase].goal, move.from, move.to, move.promotion);
+        playedMoves.push({ from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) });
+        if (lastResult.reply) {
+          playedMoves.push({
+            from: lastResult.reply.from,
+            to: lastResult.reply.to,
+            ...(lastResult.reply.promotion ? { promotion: lastResult.reply.promotion } : {}),
+          });
+          const mid = replay(course, phase, playedMoves);
+          assert.equal(mid.solved, false, `${course.id} ${phase} 中途重放不应判为已完成`);
+        }
+      }
+      assert.equal(lastResult.status, 'solved', `${course.id} ${phase} 示范未达成完成`);
+      const done = replay(course, phase, playedMoves);
+      assert.equal(done.solved, true, `${course.id} ${phase} 完整重放应为已完成`);
+      assert.throws(() => replay(course, phase, [...playedMoves, { from: 'a1', to: 'a2' }]));
+    }
+  }
+  assert.ok(endgameMs < 200, `4 道残局样题总求解耗时过长：${endgameMs.toFixed(1)}ms`);
+});
+
+test('tactic 目标：捉双、牵制、串击、闪击及失误原因判定', () => {
+  const [fork, pinSkewer] = stage3Samples;
+
+  const forkPractice = createBoard(fork, 'practice');
+  const notDouble = attempt(fork, forkPractice, fork.practice.goal, 'd5', 'f6');
+  assert.equal(notDouble.status, 'not-goal');
+  assert.equal(notDouble.reason, 'tacticNotDouble');
+  assertSpecificMessage(fork, forkPractice, 'd5', notDouble);
+  assert.equal(attempt(fork, forkPractice, fork.practice.goal, 'd5', 'c7').status, 'solved');
+
+  const forkCheck = createBoard(fork, 'check');
+  const hungQ = attempt(fork, forkCheck, fork.check.goal, 'd2', 'd8');
+  assert.equal(hungQ.reason, 'tacticHung');
+  assertSpecificMessage(fork, forkCheck, 'd2', hungQ);
+  assert.equal(attempt(fork, forkCheck, fork.check.goal, 'd2', 'g5').reason, 'tacticNotDouble');
+  assert.equal(attempt(fork, forkCheck, fork.check.goal, 'd2', 'd5').status, 'solved');
+
+  const pinBoard = createBoard(pinSkewer, 'practice');
+  const notPin = attempt(pinSkewer, pinBoard, pinSkewer.practice.goal, 'a1', 'b1');
+  assert.equal(notPin.reason, 'tacticNotPin');
+  assertSpecificMessage(pinSkewer, pinBoard, 'a1', notPin);
+  assert.equal(attempt(pinSkewer, pinBoard, pinSkewer.practice.goal, 'a1', 'a6').reason, 'tacticHung');
+  assert.equal(attempt(pinSkewer, pinBoard, pinSkewer.practice.goal, 'a1', 'e1').status, 'solved');
+
+  const skewerBoard = createBoard(pinSkewer, 'check');
+  const notSkewer = attempt(pinSkewer, skewerBoard, pinSkewer.check.goal, 'c2', 'd1');
+  assert.equal(notSkewer.reason, 'tacticNotSkewer');
+  assertSpecificMessage(pinSkewer, skewerBoard, 'c2', notSkewer);
+  assert.equal(attempt(pinSkewer, skewerBoard, pinSkewer.check.goal, 'c2', 'g6').reason, 'tacticHung');
+  assert.equal(attempt(pinSkewer, skewerBoard, pinSkewer.check.goal, 'c2', 'b3').status, 'solved');
+
+  const discovered = {
+    id: 'sample-tactic-discovered',
+    mode: 'legal',
+    piece: 'n',
+    practice: {
+      fen: '4k3/4r3/8/8/4N3/8/8/4R1K1 w - - 0 1',
+      goal: { type: 'tactic', kind: 'discovered' },
+    },
+  };
+  const discBoard = createBoard(discovered, 'practice');
+  const notDisc = attempt(discovered, discBoard, discovered.practice.goal, 'e4', 'd2');
+  assert.equal(notDisc.reason, 'tacticNotDiscovered');
+  assertSpecificMessage(discovered, discBoard, 'e4', notDisc);
+  assert.equal(attempt(discovered, discBoard, discovered.practice.goal, 'e4', 'f6').status, 'solved');
+});
+
+test('endgame-win 目标：多解线索、篡改黑方应着被拒、逼和与不安全升变提示', () => {
+  const [, , mateIn2, promoteSafe] = stage3Samples;
+
+  const qBoard = createBoard(mateIn2, 'practice');
+  assert.ok(clueSquares(mateIn2, qBoard, mateIn2.practice.goal, 'b2').includes('b7'));
+  assert.ok(clueSquares(mateIn2, qBoard, mateIn2.practice.goal, 'b2').includes('g2'));
+  const missed = attempt(mateIn2, qBoard, mateIn2.practice.goal, 'b2', 'b1');
+  assert.equal(missed.status, 'limit');
+  assert.equal(missed.reason, 'endgameMissedWin');
+  assertSpecificMessage(mateIn2, qBoard, 'b2', missed);
+  const firstQ = attempt(mateIn2, qBoard, mateIn2.practice.goal, 'b2', 'b7');
+  assert.equal(firstQ.status, 'moved');
+  assert.ok(firstQ.reply);
+  assert.throws(() =>
+    replay(mateIn2, 'practice', [
+      { from: 'b2', to: 'b7' },
+      { from: 'g8', to: firstQ.reply.to === 'h8' ? 'f8' : 'h8' },
+    ]),
+  );
+
+  const gBoard = createBoard(mateIn2, 'practice');
+  assert.equal(attempt(mateIn2, gBoard, mateIn2.practice.goal, 'b2', 'g2').status, 'moved');
+
+  const rBoard = createBoard(mateIn2, 'check');
+  assert.equal(attempt(mateIn2, rBoard, mateIn2.check.goal, 'g1', 'g7').status, 'stalemate');
+  assert.equal(attempt(mateIn2, rBoard, mateIn2.check.goal, 'g1', 'a1').reason, 'endgameMissedWin');
+  const rk1 = attempt(mateIn2, rBoard, mateIn2.check.goal, 'f6', 'f7');
+  assert.equal(rk1.status, 'moved');
+  assert.equal(rk1.reply.to, 'h7');
+  assert.equal(attempt(mateIn2, rBoard, mateIn2.check.goal, 'g1', 'h1').status, 'solved');
+
+  const pBoard = createBoard(promoteSafe, 'practice');
+  assert.equal(attempt(promoteSafe, pBoard, promoteSafe.practice.goal, 'e6', 'e7').reason, 'endgameMissedWin');
+  const p1 = attempt(promoteSafe, pBoard, promoteSafe.practice.goal, 'f6', 'f7');
+  assert.equal(p1.status, 'moved');
+  const p2 = attempt(promoteSafe, pBoard, promoteSafe.practice.goal, 'e6', 'e7');
+  assert.equal(p2.status, 'moved');
+  assert.equal(attempt(promoteSafe, pBoard, promoteSafe.practice.goal, 'e7', 'e8', 'q').status, 'solved');
+
+  const raceBoard = createBoard(promoteSafe, 'check');
+  assert.equal(attempt(promoteSafe, raceBoard, promoteSafe.check.goal, 'e1', 'd2').reason, 'endgameMissedWin');
+  assert.equal(attempt(promoteSafe, raceBoard, promoteSafe.check.goal, 'a6', 'a7').status, 'moved');
+  assert.equal(attempt(promoteSafe, raceBoard, promoteSafe.check.goal, 'a7', 'a8', 'q').status, 'solved');
+
+  const unsafePromo = {
+    id: 'sample-unsafe-promote',
+    mode: 'legal',
+    piece: 'p',
+    practice: {
+      fen: '8/3kP3/8/8/8/8/8/4K3 w - - 0 1',
+      goal: { type: 'endgame-win', target: 'promote-safe', maxMoves: 2 },
+    },
+  };
+  const uBoard = createBoard(unsafePromo, 'practice');
+  const unsafeRes = attempt(unsafePromo, uBoard, unsafePromo.practice.goal, 'e7', 'e8', 'q');
+  assert.equal(unsafeRes.status, 'limit');
+  assert.equal(unsafeRes.reason, 'endgameUnsafePromote');
+  assertSpecificMessage(unsafePromo, uBoard, 'e7', unsafeRes);
+});
+
+test('principle 目标：中心控制、轻子出动、国王安全与多解/提示验证', () => {
+  const [, , , , center, develop] = stage3Samples;
+
+  for (const [from, to] of [
+    ['e2', 'e4'],
+    ['d2', 'd4'],
+    ['g1', 'f3'],
+    ['b1', 'c3'],
+  ]) {
+    const board = createBoard(center, 'practice');
+    assert.equal(attempt(center, board, center.practice.goal, from, to).status, 'solved', `${from}-${to}`);
+  }
+  const cBoard = createBoard(center, 'practice');
+  const notCenter = attempt(center, cBoard, center.practice.goal, 'a2', 'a3');
+  assert.equal(notCenter.reason, 'principleNotCenter');
+  assertSpecificMessage(center, cBoard, 'a2', notCenter);
+  const rim = attempt(center, cBoard, center.practice.goal, 'g1', 'h3');
+  assert.equal(rim.reason, 'principleRimKnight');
+  assertSpecificMessage(center, cBoard, 'g1', rim);
+
+  const cCheck = createBoard(center, 'check');
+  for (const [from, to] of [
+    ['d2', 'd4'],
+    ['g1', 'f3'],
+    ['b1', 'c3'],
+    ['f1', 'c4'],
+  ]) {
+    assert.equal(
+      attempt(center, createBoard(center, 'check'), center.check.goal, from, to).status,
+      'solved',
+      `${from}-${to}`,
+    );
+  }
+  assert.equal(attempt(center, cCheck, center.check.goal, 'h2', 'h3').reason, 'principleNotCenter');
+  const earlyQ = attempt(center, cCheck, center.check.goal, 'd1', 'h5');
+  assert.equal(earlyQ.reason, 'principleEarlyQueen');
+  assertSpecificMessage(center, cCheck, 'd1', earlyQ);
+
+  for (const [from, to] of [
+    ['g1', 'f3'],
+    ['b1', 'c3'],
+    ['f1', 'c4'],
+    ['f1', 'b5'],
+  ]) {
+    assert.equal(
+      attempt(develop, createBoard(develop, 'practice'), develop.practice.goal, from, to).status,
+      'solved',
+      `${from}-${to}`,
+    );
+  }
+  const dBoard = createBoard(develop, 'practice');
+  const blocks = attempt(develop, dBoard, develop.practice.goal, 'f1', 'd3');
+  assert.equal(blocks.reason, 'principleBlocksCenter');
+  assertSpecificMessage(develop, dBoard, 'f1', blocks);
+  const hung = attempt(develop, dBoard, develop.practice.goal, 'f1', 'a6');
+  assert.equal(hung.reason, 'principleHung');
+  assertSpecificMessage(develop, dBoard, 'f1', hung);
+  assert.equal(attempt(develop, dBoard, develop.practice.goal, 'g1', 'h3').reason, 'principleRimKnight');
+  assert.equal(attempt(develop, dBoard, develop.practice.goal, 'd1', 'h5').reason, 'principleEarlyQueen');
+  const notMinor = attempt(develop, dBoard, develop.practice.goal, 'a2', 'a3');
+  assert.equal(notMinor.reason, 'principleNotMinor');
+  assertSpecificMessage(develop, dBoard, 'a2', notMinor);
+
+  const dCheck = createBoard(develop, 'check');
+  for (const [from, to] of [
+    ['f1', 'c4'],
+    ['f1', 'b5'],
+    ['b1', 'c3'],
+  ]) {
+    assert.equal(
+      attempt(develop, createBoard(develop, 'check'), develop.check.goal, from, to).status,
+      'solved',
+      `${from}-${to}`,
+    );
+  }
+  assert.equal(attempt(develop, dCheck, develop.check.goal, 'f3', 'g5').reason, 'principleHung');
+  assert.equal(attempt(develop, dCheck, develop.check.goal, 'f3', 'e5').reason, 'principleHung');
+
+  const repeatCheck = {
+    id: 'sample-principle-repeat',
+    mode: 'legal',
+    piece: 'b',
+    practice: {
+      fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+      goal: { type: 'principle', kind: 'develop' },
+    },
+  };
+  const rBoard = createBoard(repeatCheck, 'practice');
+  const repeat = attempt(repeatCheck, rBoard, repeatCheck.practice.goal, 'c4', 'b5');
+  assert.equal(repeat.reason, 'principleRepeatPiece');
+  assertSpecificMessage(repeatCheck, rBoard, 'c4', repeat);
+
+  const kingSafety = {
+    id: 'sample-principle-king-safety',
+    mode: 'legal',
+    piece: 'k',
+    practice: {
+      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+      goal: { type: 'principle', kind: 'king-safety' },
+    },
+  };
+  assert.equal(
+    attempt(kingSafety, createBoard(kingSafety, 'practice'), kingSafety.practice.goal, 'e1', 'g1').status,
+    'solved',
+  );
+  const ksBoard = createBoard(kingSafety, 'practice');
+  const ksMiss = attempt(kingSafety, ksBoard, kingSafety.practice.goal, 'a2', 'a3');
+  assert.equal(ksMiss.reason, 'principleKingSafety');
+  assertSpecificMessage(kingSafety, ksBoard, 'a2', ksMiss);
+  const clearBishop = {
+    id: 'sample-principle-clear-castle',
+    mode: 'legal',
+    piece: 'b',
+    practice: {
+      fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      goal: { type: 'principle', kind: 'king-safety' },
+    },
+  };
+  assert.equal(
+    attempt(clearBishop, createBoard(clearBishop, 'practice'), clearBishop.practice.goal, 'f1', 'c4').status,
+    'solved',
+  );
+});

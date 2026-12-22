@@ -28,49 +28,462 @@ function losesPiece(board, square) {
   return cheapest < pieceValue(board.game.get(square));
 }
 
-export function goalMet(goal, board, move, context = {}) {
-  if (!move) return false;
+const SQUARE_FILES = 'abcdefgh';
+const CENTER_SQUARES = new Set(['d4', 'e4', 'd5', 'e5']);
+const MAX_ENDGAME_NODES = 25000;
+const ORTHO_DIRS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+const DIAG_DIRS = [
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+];
+
+const squareToCoords = (square) => [SQUARE_FILES.indexOf(square[0]), Number(square[1]) - 1];
+const coordsToSquare = (file, rank) =>
+  file >= 0 && file < 8 && rank >= 0 && rank < 8 ? `${SQUARE_FILES[file]}${rank + 1}` : null;
+const rayDirectionsFor = (pieceType) =>
+  pieceType === 'r'
+    ? ORTHO_DIRS
+    : pieceType === 'b'
+      ? DIAG_DIRS
+      : pieceType === 'q'
+        ? [...ORTHO_DIRS, ...DIAG_DIRS]
+        : [];
+const positionKey = (chess) => chess.fen().split(' ').slice(0, 4).join(' ');
+const uciOf = (move) => `${move.from}${move.to}${move.promotion || ''}`;
+
+function rayPieces(board, from, df, dr) {
+  const [f0, r0] = squareToCoords(from);
+  const hits = [];
+  for (let step = 1; step < 8; step++) {
+    const square = coordsToSquare(f0 + df * step, r0 + dr * step);
+    if (!square) break;
+    const piece = board.pieceAt(square);
+    if (piece) hits.push({ square, piece });
+  }
+  return hits;
+}
+
+function captureRefutedOnChess(chess, square, capturedType = null, rejectEqualTrade = false) {
+  const moved = chess.get(square);
+  if (!moved || !chess.isAttacked(square, 'b')) return false;
+  const captures = chess.moves({ verbose: true }).filter((reply) => reply.to === square);
+  const capturedVal = capturedType ? pieceValue({ type: capturedType }) : 0;
+  for (const reply of captures) {
+    chess.move(reply);
+    const hasRecapture = chess.moves({ verbose: true }).some((back) => back.to === square);
+    chess.undo();
+    if (rejectEqualTrade && !capturedType) {
+      if (!hasRecapture || pieceValue({ type: reply.piece }) <= pieceValue(moved)) return true;
+      continue;
+    }
+    const netLoss = hasRecapture
+      ? pieceValue(moved) - pieceValue({ type: reply.piece }) - capturedVal
+      : pieceValue(moved) - capturedVal;
+    if (netLoss > 0) return true;
+  }
+  return false;
+}
+
+function losesNetMaterialOn(board, square, capturedType = null) {
+  if (!board.game || !board.game.isAttacked(square, 'b')) return false;
+  return captureRefutedOnChess(new RulesGame(board.fen).game, square, capturedType, false);
+}
+
+function tacticRefutedByCapture(board, square, capturedType = null) {
+  if (!board.game || !board.game.isAttacked(square, 'b')) return false;
+  return captureRefutedOnChess(new RulesGame(board.fen).game, square, capturedType, true);
+}
+
+function blackSquares(board) {
+  const result = [];
+  for (const row of board.game.board()) {
+    for (const cell of row) {
+      if (cell && cell.color === 'b') result.push({ square: cell.square, piece: cell });
+    }
+  }
+  return result;
+}
+
+function whiteSquares(board) {
+  const result = [];
+  for (const row of board.game.board()) {
+    for (const cell of row) {
+      if (cell && cell.color === 'w') result.push({ square: cell.square, piece: cell });
+    }
+  }
+  return result;
+}
+
+function isThreatenedTarget(board, attackerSquare, attackerPiece, targetSquare, targetPiece) {
+  if (targetPiece.type === 'k') return true;
+  if (pieceValue(targetPiece) > pieceValue(attackerPiece)) return true;
+  return board.game.attackers(targetSquare, 'b').length === 0;
+}
+
+function evaluateTactic(goal, board, move, context = {}) {
+  if (!board.game) return { met: false, reason: null };
+  if (tacticRefutedByCapture(board, move.to, move.captured)) return { met: false, reason: 'tacticHung' };
+  const moved = board.pieceAt(move.to);
+  if (!moved) return { met: false, reason: null };
+  const blacks = blackSquares(board);
+  switch (goal.kind) {
+    case 'fork': {
+      const threatened = blacks
+        .filter(({ square, piece }) => {
+          if (piece.type === 'p' && !goal.includePawns && !goal.targets?.includes(square)) return false;
+          if (!board.game.attackers(square, 'w').includes(move.to)) return false;
+          return isThreatenedTarget(board, move.to, moved, square, piece);
+        })
+        .map(({ square }) => square);
+      const met = goal.targets
+        ? goal.targets.every((square) => threatened.includes(square))
+        : threatened.length >= (goal.minTargets || 2);
+      return met ? { met: true, reason: null } : { met: false, reason: 'tacticNotDouble' };
+    }
+    case 'pin': {
+      for (const [df, dr] of rayDirectionsFor(move.piece)) {
+        const hits = rayPieces(board, move.to, df, dr);
+        if (hits.length < 2) continue;
+        const [front, back] = hits;
+        if (front.piece.color !== 'b' || front.piece.type === 'k' || back.piece.color !== 'b') continue;
+        if (back.piece.type !== 'k' && pieceValue(back.piece) <= pieceValue(front.piece)) continue;
+        if (goal.pinned && front.square !== goal.pinned) continue;
+        if (goal.behind && back.square !== goal.behind) continue;
+        return { met: true, reason: null };
+      }
+      return { met: false, reason: 'tacticNotPin' };
+    }
+    case 'skewer': {
+      for (const [df, dr] of rayDirectionsFor(move.piece)) {
+        const hits = rayPieces(board, move.to, df, dr);
+        if (hits.length < 2) continue;
+        const [front, back] = hits;
+        if (front.piece.color !== 'b' || back.piece.color !== 'b') continue;
+        if (front.piece.type !== 'k' && pieceValue(front.piece) < 5) continue;
+        if (back.piece.type === 'p' && !goal.includePawns && goal.behind !== back.square) continue;
+        if (front.piece.type !== 'k' && pieceValue(front.piece) <= pieceValue(back.piece)) continue;
+        if (goal.front && front.square !== goal.front) continue;
+        if (goal.behind && back.square !== goal.behind) continue;
+        return { met: true, reason: null };
+      }
+      return { met: false, reason: 'tacticNotSkewer' };
+    }
+    case 'discovered': {
+      const before = context.before;
+      if (!before?.game) return { met: false, reason: 'tacticNotDiscovered' };
+      const otherWhites = whiteSquares(board).filter(({ square }) => square !== move.to && square !== move.from);
+      for (const { square: sSq, piece: sPiece } of otherWhites) {
+        for (const { square: tSq, piece: tPiece } of blacks) {
+          if (tPiece.type === 'p' && !goal.includePawns && tSq !== goal.target) continue;
+          if (!board.game.attackers(tSq, 'w').includes(sSq)) continue;
+          if (before.game.attackers(tSq, 'w').includes(sSq)) continue;
+          const moverThreatensOther = blacks.some(
+            ({ square: t2, piece: p2 }) =>
+              t2 !== tSq &&
+              (p2.type !== 'p' || goal.includePawns) &&
+              board.game.attackers(t2, 'w').includes(move.to) &&
+              isThreatenedTarget(board, move.to, moved, t2, p2),
+          );
+          const uncoveredThreat = isThreatenedTarget(board, sSq, sPiece, tSq, tPiece);
+          if (board.inCheck || moverThreatensOther || uncoveredThreat) return { met: true, reason: null };
+        }
+      }
+      return { met: false, reason: 'tacticNotDiscovered' };
+    }
+    default:
+      throw new Error(`未知的战术类型：${goal.kind}`);
+  }
+}
+
+const isRimKnight = (move) => move.piece === 'n' && (move.to[0] === 'a' || move.to[0] === 'h');
+
+function blocksUnmovedCenterPawn(board, move) {
+  if (move.piece === 'p') return false;
+  const d2 = board.pieceAt('d2');
+  const e2 = board.pieceAt('e2');
+  return (
+    (move.to === 'd3' && d2?.type === 'p' && d2.color === 'w') ||
+    (move.to === 'e3' && e2?.type === 'p' && e2.color === 'w')
+  );
+}
+
+function evaluatePrinciple(goal, board, move, context = {}) {
+  if (!board.game) return { met: false, reason: null };
+  if (goal.requireSafe !== false && losesNetMaterialOn(board, move.to, move.captured)) {
+    return { met: false, reason: 'principleHung' };
+  }
+  if ((goal.kind === 'center' || goal.kind === 'develop') && move.piece === 'q' && move.from === 'd1') {
+    return { met: false, reason: 'principleEarlyQueen' };
+  }
+  switch (goal.kind) {
+    case 'center': {
+      if (isRimKnight(move)) return { met: false, reason: 'principleRimKnight' };
+      if (blocksUnmovedCenterPawn(board, move)) return { met: false, reason: 'principleBlocksCenter' };
+      const pawnToCenter = move.piece === 'p' && CENTER_SQUARES.has(move.to);
+      const minorControlsCenter =
+        (move.piece === 'n' || move.piece === 'b') &&
+        move.from[1] === '1' &&
+        [...CENTER_SQUARES].some((square) => board.game.attackers(square, 'w').includes(move.to));
+      return pawnToCenter || minorControlsCenter
+        ? { met: true, reason: null }
+        : { met: false, reason: 'principleNotCenter' };
+    }
+    case 'develop': {
+      if (move.piece !== 'n' && move.piece !== 'b') return { met: false, reason: 'principleNotMinor' };
+      if (goal.forbidRepeat !== false && move.from[1] !== '1') return { met: false, reason: 'principleRepeatPiece' };
+      if (move.to[1] === '1') return { met: false, reason: 'principleNotMinor' };
+      if (isRimKnight(move)) return { met: false, reason: 'principleRimKnight' };
+      if (blocksUnmovedCenterPawn(board, move)) return { met: false, reason: 'principleBlocksCenter' };
+      return { met: true, reason: null };
+    }
+    case 'king-safety': {
+      if (/[kq]/.test(move.flags || '')) return { met: true, reason: null };
+      const rights = context.before?.fen?.split(' ')[2] || '';
+      const clearsK = rights.includes('K') && (move.from === 'f1' || move.from === 'g1');
+      const clearsQ = rights.includes('Q') && (move.from === 'b1' || move.from === 'c1' || move.from === 'd1');
+      if ((move.piece === 'n' || move.piece === 'b') && (clearsK || clearsQ)) {
+        if (isRimKnight(move)) return { met: false, reason: 'principleRimKnight' };
+        if (blocksUnmovedCenterPawn(board, move)) return { met: false, reason: 'principleBlocksCenter' };
+        return { met: true, reason: null };
+      }
+      return { met: false, reason: 'principleKingSafety' };
+    }
+    default:
+      throw new Error(`未知的开局原则类型：${goal.kind}`);
+  }
+}
+
+function immediateWinChess(target, goalPiece, chess, move) {
+  if (target === 'checkmate') return chess.isCheckmate();
+  if (target === 'promote-safe') {
+    if (!move.promotion || (goalPiece && move.promotion !== goalPiece)) return false;
+    if (chess.isCheckmate()) return true;
+    return !captureRefutedOnChess(chess, move.to, 0, false);
+  }
+  throw new Error(`未知的残局目标：${target}`);
+}
+
+function evaluateEndgameImmediate(goal, board, move) {
+  if (!board.game) return { met: false, reason: null };
+  const target = goal.target || 'checkmate';
+  if (target === 'checkmate') return { met: board.status?.result === 'checkmate', reason: null };
+  if (target === 'promote-safe') {
+    if (!move.promotion || (goal.piece && move.promotion !== goal.piece)) return { met: false, reason: null };
+    if (board.game.isCheckmate()) return { met: true, reason: null };
+    if (losesNetMaterialOn(board, move.to, 0)) return { met: false, reason: 'endgameUnsafePromote' };
+    return { met: true, reason: null };
+  }
+  throw new Error(`未知的残局目标：${target}`);
+}
+
+function movePriority(move) {
+  let score = 0;
+  if (move.promotion) score += 30;
+  if (move.captured) score += 20;
+  if (move.san?.includes('#')) score += 100;
+  else if (move.san?.includes('+')) score += 10;
+  return score;
+}
+
+function orderedMoves(chess) {
+  return chess
+    .moves({ verbose: true })
+    .sort((a, b) => movePriority(b) - movePriority(a) || uciOf(a).localeCompare(uciOf(b)));
+}
+
+function canForceEndgameWin(chess, target, goalPiece, pliesLeft, tt, budget) {
+  if (pliesLeft <= 0) return false;
+  if (budget.nodes >= budget.limit) {
+    budget.exhausted = true;
+    return false;
+  }
+  const key = `${positionKey(chess)}|${pliesLeft}`;
+  if (tt.has(key)) return tt.get(key);
+  budget.nodes++;
+  const moves = orderedMoves(chess);
+  if (chess.turn() === 'w') {
+    for (const candidate of moves) {
+      const played = chess.move(candidate);
+      let won = immediateWinChess(target, goalPiece, chess, played);
+      if (!won && pliesLeft > 1 && !chess.isStalemate() && !chess.isInsufficientMaterial()) {
+        won = canForceEndgameWin(chess, target, goalPiece, pliesLeft - 1, tt, budget);
+      }
+      chess.undo();
+      if (won) {
+        if (!budget.exhausted) tt.set(key, true);
+        return true;
+      }
+    }
+    if (!budget.exhausted) tt.set(key, false);
+    return false;
+  }
+  if (!moves.length) {
+    if (!budget.exhausted) tt.set(key, false);
+    return false;
+  }
+  for (const reply of moves) {
+    chess.move(reply);
+    const stillForced =
+      !chess.isStalemate() &&
+      !chess.isInsufficientMaterial() &&
+      canForceEndgameWin(chess, target, goalPiece, pliesLeft, tt, budget);
+    chess.undo();
+    if (!stillForced) {
+      if (!budget.exhausted) tt.set(key, false);
+      return false;
+    }
+  }
+  if (!budget.exhausted) tt.set(key, true);
+  return true;
+}
+
+function minMovesToForceWin(chess, target, goalPiece, maxPlies, tt, budget) {
+  for (let depth = 1; depth <= maxPlies; depth++) {
+    if (canForceEndgameWin(chess, target, goalPiece, depth, tt, budget)) return depth;
+  }
+  return Infinity;
+}
+
+function chooseEndgameReply(board, goal, remainingWhiteMoves, tt = new Map()) {
+  const scratch = new RulesGame(board.fen).game;
+  const target = goal.target || 'checkmate';
+  const moves = scratch.moves({ verbose: true }).sort((a, b) => uciOf(a).localeCompare(uciOf(b)));
+  let bestReply = null;
+  let bestDist = -1;
+  for (const reply of moves) {
+    scratch.move(reply);
+    const dist =
+      scratch.isStalemate() || scratch.isInsufficientMaterial()
+        ? Infinity
+        : minMovesToForceWin(scratch, target, goal.piece, remainingWhiteMoves, tt, {
+            nodes: 0,
+            limit: MAX_ENDGAME_NODES,
+            exhausted: false,
+          });
+    scratch.undo();
+    if (dist === Infinity) return { forced: false, reply };
+    if (dist > bestDist) {
+      bestDist = dist;
+      bestReply = reply;
+    }
+  }
+  return { forced: Boolean(bestReply), reply: bestReply, dist: bestDist };
+}
+
+function solveEndgame(board, goal, remainingWhiteMoves) {
+  const target = goal.target || 'checkmate';
+  const probe = board.clone();
+  const tt = new Map();
+  const path = [];
+  let rem = remainingWhiteMoves;
+  while (rem > 0) {
+    const scratch = new RulesGame(probe.fen).game;
+    const moves = scratch.moves({ verbose: true }).sort((a, b) => uciOf(a).localeCompare(uciOf(b)));
+    let best = null;
+    for (const candidate of moves) {
+      const played = scratch.move(candidate);
+      const immediate = immediateWinChess(target, goal.piece, scratch, played);
+      scratch.undo();
+      if (immediate) {
+        best = candidate;
+        break;
+      }
+    }
+    if (best) {
+      path.push(play(probe, best));
+      return path;
+    }
+    for (let depth = 2; depth <= rem && !best; depth++) {
+      for (const candidate of moves) {
+        scratch.move(candidate);
+        const forced =
+          !scratch.isStalemate() &&
+          !scratch.isInsufficientMaterial() &&
+          canForceEndgameWin(scratch, target, goal.piece, depth - 1, tt, {
+            nodes: 0,
+            limit: MAX_ENDGAME_NODES,
+            exhausted: false,
+          });
+        scratch.undo();
+        if (forced) {
+          best = candidate;
+          break;
+        }
+      }
+    }
+    if (!best) return null;
+    path.push(play(probe, best));
+    const reply = chooseEndgameReply(probe, goal, rem - 1, tt);
+    if (!reply.forced || !reply.reply) return null;
+    play(probe, reply.reply);
+    rem--;
+  }
+  return null;
+}
+
+export function evaluateGoal(goal, board, move, context = {}) {
+  if (!move) return { met: false, reason: null };
   const flags = move.flags || '';
   switch (goal.type) {
     case 'reach':
-      return move.to === goal.square && (!goal.piece || move.piece === goal.piece);
+      return { met: move.to === goal.square && (!goal.piece || move.piece === goal.piece), reason: null };
     case 'capture':
-      return Boolean(move.captured) && (!goal.square || move.to === goal.square);
+      return { met: Boolean(move.captured) && (!goal.square || move.to === goal.square), reason: null };
     case 'escape-check':
-      return true; // Only legal moves are played, and the lesson starts in check.
+      return { met: true, reason: null }; // Only legal moves are played, and the lesson starts in check.
     case 'safe-capture':
-      return Boolean(move.captured) && Boolean(board.game) && !board.game.isAttacked(move.to, board.turn);
+      return {
+        met: Boolean(move.captured) && Boolean(board.game) && !board.game.isAttacked(move.to, board.turn),
+        reason: null,
+      };
     case 'capture-checker':
       // In check, every legal capture removes the checking piece: contact checks
       // cannot be blocked and the line to a line-piece checker is empty.
-      return Boolean(move.captured) && Boolean(context.inCheckBefore);
+      return { met: Boolean(move.captured) && Boolean(context.inCheckBefore), reason: null };
     case 'defend': {
-      if (!board.game) return false;
+      if (!board.game) return { met: false, reason: null };
       const at = move.from === goal.square ? move.to : goal.square;
       const occupant = board.pieceAt(at);
-      if (!occupant || occupant.color !== 'w') return false;
+      if (!occupant || occupant.color !== 'w') return { met: false, reason: null };
       // Being attacked is fine as long as a white piece can take back at once,
       // and that protector must not itself be left hanging.
-      if (!board.game.isAttacked(at, board.turn)) return true;
+      if (!board.game.isAttacked(at, board.turn)) return { met: true, reason: null };
       const defenders = board.game.attackers(at, 'w');
-      if (!defenders.length) return false;
-      return defenders.every((square) => !losesPiece(board, square));
+      if (!defenders.length) return { met: false, reason: null };
+      return { met: defenders.every((square) => !losesPiece(board, square)), reason: null };
     }
     case 'checkmate':
-      return board.status?.result === 'checkmate';
+      return { met: board.status?.result === 'checkmate', reason: null };
     case 'draw':
-      return board.status?.result === goal.result;
+      return { met: board.status?.result === goal.result, reason: null };
     case 'promote':
-      return Boolean(move.promotion) && (!goal.piece || move.promotion === goal.piece);
+      return { met: Boolean(move.promotion) && (!goal.piece || move.promotion === goal.piece), reason: null };
     case 'castle':
-      return /[kq]/.test(flags);
+      return { met: /[kq]/.test(flags), reason: null };
     case 'en-passant':
-      return flags.includes('e');
+      return { met: flags.includes('e'), reason: null };
     case 'claim-draw':
-      return false; // Completed from the panel once the claim is available.
+      return { met: false, reason: null }; // Completed from the panel once the claim is available.
+    case 'tactic':
+      return evaluateTactic(goal, board, move, context);
+    case 'principle':
+      return evaluatePrinciple(goal, board, move, context);
+    case 'endgame-win':
+      return evaluateEndgameImmediate(goal, board, move);
     default:
       throw new Error(`未知的目标类型：${goal.type}`);
   }
+}
+
+export function goalMet(goal, board, move, context = {}) {
+  return evaluateGoal(goal, board, move, context).met;
 }
 
 // Claim-type goals finish through the panel button: true once the position allows it.
@@ -114,12 +527,18 @@ export function solve(course, board, goal) {
       }
       return null;
     }
+    if (goal.type === 'endgame-win') {
+      const remaining = Math.max(1, (goal.maxMoves || 2) - Math.floor(board.game.history().length / 2));
+      return solveEndgame(board, goal, remaining);
+    }
     for (const candidate of board.allMoves()) {
       const next = board.clone();
       const wasCheck = Boolean(next.inCheck);
       const played = play(next, candidate);
       if (
-        goal.type === 'claim-draw' ? claimReady(goal, next) : goalMet(goal, next, played, { inCheckBefore: wasCheck })
+        goal.type === 'claim-draw'
+          ? claimReady(goal, next)
+          : goalMet(goal, next, played, { inCheckBefore: wasCheck, before: board })
       )
         return [played];
     }
@@ -196,12 +615,25 @@ export function attempt(course, board, goal, from, to, promotion) {
     }
     return { status: 'illegal' };
   }
-  if (goalMet(goal, trial, played, { inCheckBefore })) {
+  const evalResult = evaluateGoal(goal, trial, played, { inCheckBefore, before: board });
+  if (evalResult.met) {
     play(board, played);
     return { status: 'solved', move: played };
   }
-  if (course.mode === 'legal' && goal.type === 'checkmate' && trial.status?.result === 'stalemate')
-    return { status: 'stalemate' };
+  const checkMateGoal =
+    goal.type === 'checkmate' || (goal.type === 'endgame-win' && (goal.target || 'checkmate') === 'checkmate');
+  if (course.mode === 'legal' && checkMateGoal && trial.status?.result === 'stalemate') return { status: 'stalemate' };
+  if (course.mode === 'legal' && goal.type === 'endgame-win') {
+    if (evalResult.reason) return { status: 'limit', reason: evalResult.reason };
+    const whiteMovesDone = Math.floor(board.game.history().length / 2);
+    const remainingAfter = (goal.maxMoves || 2) - whiteMovesDone - 1;
+    if (remainingAfter <= 0 || trial.status?.result) return { status: 'limit', reason: 'endgameMissedWin' };
+    const response = chooseEndgameReply(trial, goal, remainingAfter);
+    if (!response.forced || !response.reply) return { status: 'limit', reason: 'endgameMissedWin' };
+    play(board, played);
+    const reply = play(board, response.reply);
+    return { status: 'moved', move: played, reply };
+  }
   if (script) {
     const step = script[Math.floor(board.game.history().length / 2)];
     if (!step || (!step.free && (step.move.from !== from || step.move.to !== to))) {
@@ -217,7 +649,7 @@ export function attempt(course, board, goal, from, to, promotion) {
       play(board, played);
       return { status: 'moved', move: played };
     }
-    return { status: 'not-goal' };
+    return { status: 'not-goal', ...(evalResult.reason ? { reason: evalResult.reason } : {}) };
   }
   if (!solve(course, trial, goal)) return { status: 'limit' };
   play(board, played);
@@ -241,10 +673,43 @@ export function replay(course, phase, moves) {
   const goal = setup.goal;
   if (!Array.isArray(moves)) throw new Error('Invalid lesson record');
   if (course.mode === 'legal') {
+    if (goal.type === 'endgame-win') {
+      const maxMoves = goal.maxMoves || 2;
+      if (moves.length > maxMoves * 2 - 1) throw new Error('Invalid lesson record');
+      const board = new RulesGame(setup.fen);
+      let solved = false;
+      for (let index = 0; index < moves.length; index++) {
+        if (solved) throw new Error('Moves after completion');
+        const move = moves[index];
+        if (!move?.from || !move.to) throw new Error('Invalid lesson record');
+        if (index % 2 === 0) {
+          const played = board.move(move.from, move.to, move.promotion);
+          if (!played) throw new Error('Invalid lesson move');
+          if (evaluateEndgameImmediate(goal, board, played).met) solved = true;
+          else if (index === moves.length - 1) throw new Error('Invalid lesson record');
+        } else {
+          const remaining = maxMoves - Math.floor(index / 2) - 1;
+          if (remaining < 1) throw new Error('Invalid lesson record');
+          const expected = chooseEndgameReply(board, goal, remaining);
+          if (
+            !expected.forced ||
+            !expected.reply ||
+            expected.reply.from !== move.from ||
+            expected.reply.to !== move.to ||
+            (expected.reply.promotion || undefined) !== (move.promotion || undefined)
+          ) {
+            throw new Error('Invalid lesson record');
+          }
+          if (!board.move(move.from, move.to, move.promotion)) throw new Error('Invalid lesson move');
+        }
+      }
+      return { board, solved };
+    }
     const script = setup.script;
     if (!script) {
       if (moves.length > 1) throw new Error('Invalid lesson record');
-      const context = { inCheckBefore: new RulesGame(setup.fen).inCheck };
+      const before = new RulesGame(setup.fen);
+      const context = { inCheckBefore: before.inCheck, before };
       const board = RulesGame.restore({ version: 1, initialFen: setup.fen, moves });
       const last = board.game.history({ verbose: true }).at(-1);
       const met = last && (goal.type === 'claim-draw' ? claimReady(goal, board) : goalMet(goal, board, last, context));
@@ -303,14 +768,34 @@ export function clueSquares(course, board, goal, from) {
     return [step.move.to];
   }
   const squares = [];
+  const endgameTT = goal.type === 'endgame-win' ? new Map() : null;
+  const remainingAfter =
+    goal.type === 'endgame-win' ? (goal.maxMoves || 2) - Math.floor(board.game.history().length / 2) - 1 : 0;
   for (const candidate of board.legalMoves(from)) {
     if (squares.includes(candidate.to)) continue;
     const next = board.clone();
     const wasCheck = Boolean(next.inCheck);
     const played = play(next, candidate);
-    const met =
-      goalMet(goal, next, played, { inCheckBefore: wasCheck }) ||
-      (course.mode !== 'legal' && solve(course, next, goal));
+    let met = evaluateGoal(goal, next, played, { inCheckBefore: wasCheck, before: board }).met;
+    if (!met && course.mode === 'legal' && goal.type === 'endgame-win') {
+      met =
+        remainingAfter > 0 &&
+        !next.status?.result &&
+        canForceEndgameWin(
+          new RulesGame(next.fen).game,
+          goal.target || 'checkmate',
+          goal.piece,
+          remainingAfter,
+          endgameTT,
+          {
+            nodes: 0,
+            limit: MAX_ENDGAME_NODES,
+            exhausted: false,
+          },
+        );
+    } else if (!met && course.mode !== 'legal') {
+      met = Boolean(solve(course, next, goal));
+    }
     if (met) squares.push(candidate.to);
   }
   return squares;
@@ -321,6 +806,23 @@ export function demonstration(course, board, goal) {
   if (!path) return text.demo.none;
   if (course.mode === 'legal' && path.length === 1 && goal.type !== 'claim-draw') {
     return text.demo.legal(pieces[path[0].piece].name, path[0].from, path[0].to);
+  }
+  if (
+    course.mode === 'legal' &&
+    path.length > 1 &&
+    goal.type !== 'claim-draw' &&
+    path.some((step, index) => index > 0 && step.from !== path[index - 1].to)
+  ) {
+    return text.demo.sequence(
+      path.map((step) =>
+        text.demo.step(
+          pieces[step.piece].name,
+          step.from,
+          step.to,
+          step.promotion ? pieces[step.promotion].name : null,
+        ),
+      ),
+    );
   }
   const route = text.demo.path([path[0].from, ...path.map((step) => step.to)]);
   return goal.type === 'claim-draw' ? route + text.demo.claim : route;

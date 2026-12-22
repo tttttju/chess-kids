@@ -176,7 +176,16 @@ export class LearningSession {
     if (result.status === 'moved' || result.status === 'solved') {
       const { to, promotion: promoted } = result.move;
       record.moves = [...record.moves, { from, to, ...(promoted ? { promotion: promoted } : {}) }];
-      if (result.reply) record.moves = [...record.moves, { from: result.reply.from, to: result.reply.to }];
+      if (result.reply) {
+        record.moves = [
+          ...record.moves,
+          {
+            from: result.reply.from,
+            to: result.reply.to,
+            ...(result.reply.promotion ? { promotion: result.reply.promotion } : {}),
+          },
+        ];
+      }
       this.selected = this.course.mode === 'legal' ? null : to;
     } else {
       record.errors++;
