@@ -86,3 +86,40 @@ export const REVIEW_POSITIONS = [
     minDepth: 1,
   },
 ];
+
+// Three-tier engine review fixtures verified against Stockfish 19 lite-single.
+export const REVIEW_GRADE_FIXTURES = [
+  {
+    id: 'grade-good-scotch',
+    expectedGrade: 'good',
+    playerColor: 'w',
+    moves: [
+      { from: 'e2', to: 'e4' },
+      { from: 'e7', to: 'e5' },
+      { from: 'g1', to: 'f3' },
+      { from: 'b8', to: 'c6' },
+      { from: 'd2', to: 'd4' },
+      { from: 'e5', to: 'd4' },
+      { from: 'f3', to: 'd4' },
+    ],
+  },
+  {
+    id: 'grade-inaccuracy-b4',
+    expectedGrade: 'inaccuracy',
+    playerColor: 'w',
+    fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+    moves: [{ from: 'b2', to: 'b4' }],
+  },
+  {
+    id: 'grade-blunder-qf7',
+    expectedGrade: 'blunder',
+    playerColor: 'w',
+    moves: [
+      { from: 'e2', to: 'e4' },
+      { from: 'e7', to: 'e5' },
+      { from: 'd1', to: 'h5' },
+      { from: 'b8', to: 'c6' },
+      { from: 'h5', to: 'f7' },
+    ],
+  },
+];

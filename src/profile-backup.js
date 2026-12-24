@@ -36,7 +36,7 @@ export const LIMITS = Object.freeze({
   historyGames: 10,
   reviewFacts: 2,
   highlights: 5,
-  analysis: 2,
+  analysis: 3,
   checks: 5,
   errors: 1_000_000,
   undoRemaining: 100_000,

@@ -461,6 +461,55 @@ test('导入副本保留自定义头像并随导出再次保留', async () => {
   assert.equal(roundTrip.snapshot.profile.avatar, CUSTOM_PNG_URL);
 });
 
+test('单档备份支持 3 条三档复盘往返，且兼容旧版无 grade 备份', async () => {
+  const gradedAnalysis = [
+    {
+      grade: 'good',
+      kind: 'good-move',
+      fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+      played: { from: 'a1', to: 'a8' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 0,
+      completedDepth: 14,
+    },
+    {
+      grade: 'blunder',
+      kind: 'material-loss',
+      fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+      played: { from: 'a1', to: 'a2' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 400,
+      completedDepth: 14,
+    },
+    {
+      grade: 'inaccuracy',
+      kind: 'position-loss',
+      fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+      played: { from: 'a1', to: 'b1' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 160,
+      completedDepth: 14,
+    },
+  ];
+  const data = snapshotData();
+  data.history.games[0].analysis = gradedAnalysis;
+  const store = createStore();
+  const source = await boot({ store });
+  seedStorage(source.session.storage, data);
+  const exported = await source.session.exportProfile('legacy');
+  assert.equal(exported.ok, true);
+  assert.deepEqual(exported.snapshot.data.history.games[0].analysis, gradedAnalysis);
+
+  const preview = previewProfileImport(JSON.stringify(exported.snapshot), { catalog: source.session.catalog });
+  assert.equal(preview.ok, true);
+  assert.deepEqual(preview.preview.data.history.games[0].analysis, gradedAnalysis);
+
+  // Reject 4 analysis entries in import validation.
+  const tooMany = structuredClone(exported.snapshot);
+  tooMany.data.history.games[0].analysis.push(gradedAnalysis[0]);
+  assert.equal(previewProfileImport(JSON.stringify(tooMany), { catalog: source.session.catalog }).ok, false);
+});
+
 test('导入失败注入：任一写入步骤失败都不损伤原档，待清理数据下次启动幂等清除', async () => {
   const baseStore = createStore({
     [lessonKey('rook-vertical')]: JSON.stringify(lessonRecord([{ from: 'a1', to: 'a5' }])),

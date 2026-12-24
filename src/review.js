@@ -40,7 +40,7 @@ export function findMate(chess) {
 // has been replayed, so protection rays blocked by the capturing piece itself
 // (X-ray) and replies made illegal by a discovered check are both judged from the
 // real resulting position. En passant never answers on the destination square.
-function isCapturedPieceDefended(replay, move) {
+export function isCapturedPieceDefended(replay, move) {
   if (!move.captured || move.flags.includes('e')) return true;
   return replay.game.moves({ verbose: true }).some((reply) => reply.to === move.to);
 }

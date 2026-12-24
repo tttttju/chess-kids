@@ -19,6 +19,9 @@ export const ICON_NAMES = [
   'play',
   'copy',
   'help',
+  'ribbon',
+  'loupe',
+  'compass',
 ];
 
 const PIECE_GRADIENTS = [
@@ -220,6 +223,23 @@ const ICON_SHAPES = {
     ['circle', { cx: '10', cy: '10', r: '7' }],
     ['path', { d: 'M8 7.8a2.2 2.2 0 0 1 4.1 1c0 1.4-2.1 1.8-2.1 3' }],
     ['circle', { cx: '10', cy: '14.3', r: '.8', fill: 'currentColor', stroke: 'none' }],
+  ],
+  ribbon: [
+    ['path', { d: 'M10 9.6C7.6 6.8 4.4 6.2 3.6 8.2c-.8 1.9 1.6 3.7 6.4 2.2z' }],
+    ['path', { d: 'M10 9.6c2.4-2.8 5.6-3.4 6.4-1.4.8 1.9-1.6 3.7-6.4 2.2z' }],
+    ['path', { d: 'M8.9 10.6L6.6 16.4l2.7-1.6 1.5 1.8' }],
+    ['path', { d: 'M11.1 10.6l2.3 5.8-2.7-1.6' }],
+    ['circle', { cx: '10', cy: '10', r: '1.5', fill: 'currentColor', stroke: 'none' }],
+  ],
+  loupe: [
+    ['circle', { cx: '9', cy: '9', r: '4.6' }],
+    ['path', { d: 'M12.4 12.4l4.1 4.1' }],
+    ['path', { d: 'M7.2 7.2a2.6 2.6 0 0 1 2.4-.9' }],
+  ],
+  compass: [
+    ['circle', { cx: '10', cy: '10', r: '7' }],
+    ['path', { d: 'M13.2 6.8l-1.9 4.5-4.5 1.9 1.9-4.5z' }],
+    ['circle', { cx: '10', cy: '10', r: '.9', fill: 'currentColor', stroke: 'none' }],
   ],
 };
 

@@ -2,7 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../src/courses.js';
 import { localDay } from '../src/progress.js';
-import { dailyTasks } from '../src/rewards.js';
+import {
+  dailyTasks,
+  PIECE_GUIDE,
+  pieceGuideStatus,
+  evaluateBadges,
+  cornerCatalog,
+  resolveCornerPrefs,
+} from '../src/rewards.js';
+import { regionFor } from '../src/map.js';
 
 const BASE = new Date(2026, 11, 20, 12, 0, 0);
 const DAY = localDay(BASE);
@@ -130,4 +138,178 @@ test('完成每日 5 题同样点亮第一项练习任务并标记 drillDone', (
   assert.equal(model.drillDone, true);
   assert.deepEqual(doneById(model), { practice: true, check: false, game: false });
   assert.equal(model.allDone, false);
+});
+
+const withStatuses = (predicate, status = 'mastered') => {
+  const records = emptyRecords();
+  lessons.forEach((course, index) => {
+    if (!predicate(course, index)) return;
+    if (status === 'mastered') {
+      records[index] = { progress: { hintLevel: 0, practiceDone: true, checks: [true], interval: 7, dueDay: DAY + 7 } };
+    } else if (status === 'completed') {
+      records[index] = { progress: { hintLevel: 0, practiceDone: true, checks: [] } };
+    } else if (status === 'practicing') {
+      records[index] = { progress: { hintLevel: 1, practiceDone: false, checks: [] } };
+    }
+  });
+  return records;
+};
+
+test('棋子图鉴覆盖六种棋子且引导关真实存在，三态随课程进度变化', () => {
+  const lessonIds = new Set(lessons.map((course) => course.id));
+  assert.equal(PIECE_GUIDE.length, 6);
+  for (const entry of PIECE_GUIDE) {
+    assert.ok(lessonIds.has(entry.guideLesson), `引导关不存在：${entry.guideLesson}`);
+  }
+
+  const initial = pieceGuideStatus(emptyRecords());
+  assert.equal(initial.length, 6);
+  assert.ok(initial.every((item) => item.status === 'locked' && item.doneCount === 0 && item.total > 0));
+
+  const partial = pieceGuideStatus(withStatuses((course) => course.id === 'rook-vertical', 'completed'));
+  const rookPartial = partial.find((item) => item.id === 'r');
+  assert.equal(rookPartial.status, 'collected');
+  assert.equal(rookPartial.doneCount, 1);
+  assert.equal(rookPartial.masteredCount, 0);
+  assert.equal(rookPartial.reviewLessonId, 'rook-vertical');
+
+  const masteredRook = pieceGuideStatus(
+    withStatuses((course) => course.knowledge.some((id) => ['rook-move', 'rook-capture'].includes(id)), 'mastered'),
+  );
+  const rookMastered = masteredRook.find((item) => item.id === 'r');
+  assert.equal(rookMastered.status, 'mastered');
+  assert.equal(rookMastered.masteredCount, rookMastered.total);
+  assert.equal(rookMastered.reviewLessonId, 'rook-vertical');
+  assert.equal(masteredRook.find((item) => item.id === 'b').status, 'locked');
+});
+
+test('12 枚徽章只由真实事实触发，不误触发提前结束对局、未毕业错题或记谱关', () => {
+  const empty = evaluateBadges({ records: emptyRecords(), history: [], mistakes: [], events: [] });
+  assert.equal(empty.total, 12);
+  assert.equal(empty.earnedCount, 0);
+
+  const badgeMap = (result) => Object.fromEntries(result.badges.map((badge) => [badge.id, badge.earned]));
+
+  // Early game, unresolved mistake, and 2 check responses must not unlock badges.
+  const noFalsePositives = badgeMap(
+    evaluateBadges({
+      records: emptyRecords(),
+      history: {
+        games: [{ result: { winner: null, reason: 'early' }, settings: { side: 'w' }, highlights: [] }],
+      },
+      mistakes: [{ id: 'lesson:rook-vertical', resolved: false }],
+      events: [{ kind: 'practice-end', t: at(0), winner: null, reason: 'early', plies: 4 }],
+    }),
+  );
+  assert.equal(noFalsePositives['first-game'], false);
+  assert.equal(noFalsePositives['checkmate-artist'], false);
+  assert.equal(noFalsePositives['calm-defender'], false);
+  assert.equal(noFalsePositives['mistake-graduate'], false);
+
+  // A natural loss counts as first-game, but never checkmate-artist; 2 check responses stay below 3.
+  const naturalLoss = badgeMap(
+    evaluateBadges({
+      records: emptyRecords(),
+      history: {
+        games: [
+          {
+            result: { winner: 'b', reason: 'checkmate' },
+            settings: { side: 'w' },
+            highlights: [{ kind: 'responded-check', count: 2 }],
+          },
+        ],
+      },
+    }),
+  );
+  assert.equal(naturalLoss['first-game'], true);
+  assert.equal(naturalLoss['checkmate-artist'], false);
+  assert.equal(naturalLoss['calm-defender'], false);
+
+  // Notation lessons mastered must satisfy notation-reader, NOT opening-planner.
+  const onlyNotation = badgeMap(
+    evaluateBadges({ records: withStatuses((course) => course.knowledge.includes('notation'), 'mastered') }),
+  );
+  assert.equal(onlyNotation['notation-reader'], true);
+  assert.equal(onlyNotation['opening-planner'], false);
+
+  // Event fallback lights first-game even when history games have rolled off.
+  const eventFirstGame = badgeMap(
+    evaluateBadges({
+      records: emptyRecords(),
+      history: [],
+      events: [{ kind: 'practice-end', t: at(0), winner: 'w', reason: 'checkmate', plies: 12 }],
+    }),
+  );
+  assert.equal(eventFirstGame['first-game'], true);
+
+  // All mastered + resolved mistake + natural win by mate + 3 check responses lights all 12 badges.
+  const rulesIds = new Set(['meadow', 'village', 'pasture', 'mountain', 'garden', 'castle']);
+  const rulesCheck = badgeMap(
+    evaluateBadges({
+      records: withStatuses((course) => rulesIds.has(regionFor(course).id), 'completed'),
+    }),
+  );
+  assert.equal(rulesCheck['rules-graduate'], true);
+  assert.equal(rulesCheck['piece-collector'], true);
+  assert.equal(rulesCheck['tactics-eye'], false);
+
+  const all = evaluateBadges({
+    records: masteredRecords(),
+    history: {
+      games: [
+        {
+          result: { winner: 'w', reason: 'checkmate' },
+          settings: { side: 'w' },
+          highlights: [{ kind: 'responded-check', count: 3 }],
+        },
+      ],
+    },
+    mistakes: [{ id: 'lesson:rook-vertical', resolved: true }],
+  });
+  assert.equal(all.earnedCount, 12);
+});
+
+test('小天地主题与豆豆徽饰按完成/掌握门槛解锁，未解锁或非法值静默回退', () => {
+  const locked = cornerCatalog(emptyRecords());
+  assert.equal(locked.completedCount, 0);
+  assert.equal(locked.masteredCount, 0);
+  assert.deepEqual(
+    locked.themes.map((t) => [t.id, t.unlocked]),
+    [
+      ['classic', true],
+      ['walnut', false],
+      ['slate', false],
+    ],
+  );
+  assert.deepEqual(
+    locked.accessories.map((a) => [a.id, a.unlocked]),
+    [
+      ['none', true],
+      ['scarf', false],
+      ['loupe', false],
+      ['crown', false],
+      ['compass', false],
+    ],
+  );
+  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'walnut', companionAccessory: 'crown' }, emptyRecords()), {
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
+  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'hacked', companionAccessory: 'evil' }, masteredRecords()), {
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
+
+  const fiveMastered = withStatuses((_, index) => index < 5, 'mastered');
+  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'walnut', companionAccessory: 'scarf' }, fiveMastered), {
+    boardTheme: 'walnut',
+    companionAccessory: 'scarf',
+  });
+  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'slate', companionAccessory: 'loupe' }, fiveMastered), {
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
+
+  const allMastered = resolveCornerPrefs({ boardTheme: 'slate', companionAccessory: 'compass' }, masteredRecords());
+  assert.deepEqual(allMastered, { boardTheme: 'slate', companionAccessory: 'compass' });
 });

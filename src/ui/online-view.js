@@ -39,6 +39,7 @@ export function createOnlineView(ctx) {
   let onlineCopyStatus = '';
   let onlineFocus = 'a1';
   let onlineDrag = null;
+  let familyMode = false;
   const boardAnimator = createBoardAnimator();
 
   const onlineSquares = () => (onlineMatch?.color === 'b' ? [...boardSquares].reverse() : boardSquares);
@@ -150,7 +151,17 @@ export function createOnlineView(ctx) {
     note.hidden = !needsSecureRelay(window.location.protocol, onlineServerInput.value);
   }
 
-  function renderOnline() {
+  function applyLobbyCopy() {
+    $('#online-setup-tag').textContent = familyMode ? text.online.familyTag : text.online.setupTag;
+    $('#online-setup-heading').textContent = familyMode ? text.online.familyHeading : text.online.setupHeading;
+    $('#online-setup-intro').textContent = familyMode ? text.online.familyIntro : text.online.setupIntro;
+  }
+
+  function renderOnline(options = null) {
+    if (options && typeof options === 'object' && 'family' in options) {
+      familyMode = Boolean(options.family);
+    }
+    applyLobbyCopy();
     const match = onlineMatch;
     $('#online-setup').hidden = Boolean(match);
     $('#online-waiting').hidden = !match || match.status !== 'waiting';

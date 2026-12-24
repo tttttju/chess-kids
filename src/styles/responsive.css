@@ -2,7 +2,9 @@
 /* Responsive breakpoints */
 @media (max-width: 960px) {
   .choice-list,
-  .seal-grid {
+  .seal-grid,
+  .codex-grid,
+  .badges-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -74,7 +76,9 @@
   .choice-row,
   .choice-list,
   .online-split,
-  .seal-grid {
+  .seal-grid,
+  .codex-grid,
+  .badges-grid {
     grid-template-columns: 1fr;
   }
 
@@ -127,6 +131,16 @@
 
   .report-stats {
     grid-template-columns: 1fr;
+  }
+
+  .family-match,
+  .corner-head,
+  .corner-profile-row {
+    align-items: flex-start;
+  }
+
+  .corner-btn {
+    max-width: 100%;
   }
 
   .online-join-row {

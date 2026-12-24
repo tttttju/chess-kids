@@ -1,4 +1,15 @@
 /* Single-screen stage and the walnut-framed chess board. */
+/* Board style themes unlocked from My Corner (Stage 5). */
+html[data-board-theme='walnut'] {
+  --sq-light: #f2e4cc;
+  --sq-dark: #9c724c;
+}
+
+html[data-board-theme='slate'] {
+  --sq-light: #eae6dc;
+  --sq-dark: #60727a;
+}
+
 /* Single-screen stage layout */
 .stage-header {
   display: flex;

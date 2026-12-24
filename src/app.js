@@ -3,7 +3,7 @@
 // per-page event binding live in src/ui/*; chess rules stay out of this file.
 import { lessons } from './courses.js';
 import { text } from './text.js?v=editorial-v4';
-import { ensurePieceDefs, createPieceSvg } from './pieces-svg.js';
+import { ensurePieceDefs, createPieceSvg, createIconSvg } from './pieces-svg.js';
 import { isRetestDue } from './progress.js';
 import { LearningSession } from './session.js';
 import { EngineClient } from './engine.js';
@@ -11,11 +11,13 @@ import { createStockfishWorker } from './stockfish.js';
 import { PracticeGame } from './practice.js';
 import {
   appendEvent,
+  loadCornerPreferences,
   loadFeedbackPreferences,
   loadMistakes,
   saveFeedbackPreferences,
   saveMistakes,
 } from './storage.js';
+import { CORNER_ACCESSORIES, resolveCornerPrefs } from './rewards.js';
 import { lessonDifficulty } from './progress.js';
 import { recordMistake, recordCleanPass, lessonMistakeId } from './adaptive.js';
 import { DrillSession } from './drill.js';
@@ -157,6 +159,26 @@ function startMistakeReview(entry) {
   else window.location.hash = '#drill';
 }
 
+function applyCorner() {
+  if (!state.session || !state.storage) return;
+  const records = lessons.map((course) => state.session.read(course));
+  const resolved = resolveCornerPrefs(loadCornerPreferences(state.storage), records);
+  document.documentElement.dataset.boardTheme = resolved.boardTheme;
+  const accessoryDef = CORNER_ACCESSORIES.find((item) => item.id === resolved.companionAccessory);
+  for (const badge of document.querySelectorAll('.companion-accessory')) {
+    if (!accessoryDef?.icon) {
+      badge.hidden = true;
+      badge.replaceChildren();
+      delete badge.dataset.accessory;
+    } else {
+      badge.hidden = false;
+      badge.dataset.accessory = accessoryDef.id;
+      const icon = createIconSvg(accessoryDef.icon);
+      badge.replaceChildren(...(icon ? [icon] : []));
+    }
+  }
+}
+
 const views = {};
 const ctx = {
   state,
@@ -167,6 +189,7 @@ const ctx = {
   noteLessonMistake,
   noteLessonCleanPass,
   startMistakeReview,
+  applyCorner,
   companion: { lesson: lessonCompanion, practice: practiceCompanion },
   flushBusiness,
   invalidateTransient: pauseTransient,
@@ -174,6 +197,7 @@ const ctx = {
 };
 
 const profileView = createProfileView(ctx);
+ctx.profileView = profileView;
 
 ensurePieceDefs();
 const brandSeal = $('#brand-seal');
@@ -304,6 +328,7 @@ function initBusiness() {
   views.online.bindEvents();
   $('#promotion-cancel').addEventListener('click', () => promotionDialog.close());
   fillStaticText();
+  applyCorner();
 }
 
 async function bootApp() {
@@ -348,7 +373,9 @@ let activeView = null;
 
 function showPage() {
   state.voice?.cancel();
-  const hash = window.location.hash.slice(1);
+  const [hash, hashQuery = ''] = window.location.hash.slice(1).split('?');
+  const hashParams = new URLSearchParams(hashQuery);
+  const familyMode = hash === 'online' && hashParams.get('mode') === 'family';
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
   if (hash === 'diagram' || hash === 'legal') views.overview.setCatalogMode('list');
   const lesson = lessons.some((course) => course.id === linkedLesson) || hash === 'board';
@@ -392,7 +419,7 @@ function showPage() {
   if (view === 'practice') {
     views.practice.render();
   } else if (view === 'online') {
-    views.online.render();
+    views.online.render({ family: familyMode });
   } else if (view === 'profiles') {
     stopSpeaking();
     views.practice.cancelIdle();
@@ -428,6 +455,7 @@ function showPage() {
     });
     if (willAutoRead) state.voice?.cancel();
   }
+  applyCorner();
   const title = view === 'lesson' ? state.session.course.title : text.pages[view];
   document.title = `${title} · ${text.pages.brand}`;
   if (hash === 'diagram' || hash === 'legal') document.getElementById(hash).scrollIntoView();

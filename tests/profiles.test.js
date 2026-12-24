@@ -180,18 +180,25 @@ test('清理档案只删除已登记的个人键，保留目录、设备键和�
   const id = '00000000-0000-4000-8000-000000000001';
   const legacy = profileStorage(store, LEGACY_PROFILE_ID);
   legacy.setItem(STORAGE_KEYS.feedback, '{"version":1,"sound":false,"motion":true}');
+  legacy.setItem(STORAGE_KEYS.corner, '{"version":1,"boardTheme":"walnut","companionAccessory":"scarf"}');
   legacy.setItem(lessonKey('rook-vertical'), '{"version":3}');
   const other = profileStorage(store, id);
   other.setItem(STORAGE_KEYS.feedback, '{"version":1,"sound":true,"motion":true}');
+  other.setItem(STORAGE_KEYS.corner, '{"version":1,"boardTheme":"slate","companionAccessory":"crown"}');
   const cleaned = clearProfileData(store, LEGACY_PROFILE_ID);
   assert.equal(cleaned.ok, true);
   assert.equal(store.getItem(STORAGE_KEYS.feedback), null);
+  assert.equal(store.getItem(STORAGE_KEYS.corner), null);
   assert.equal(store.getItem(lessonKey('rook-vertical')), null);
   assert.equal(store.getItem('chess-kids-online-server-v1'), 'ws://relay');
   assert.equal(store.getItem('chess-kids-rules-voice-v1'), '{"enabled":false}');
   assert.equal(store.getItem('other-app-key'), 'keep');
   assert.equal(store.getItem(PROFILES_KEY), '{"catalog":true}');
   assert.equal(store.getItem(physicalKey(id, STORAGE_KEYS.feedback)), '{"version":1,"sound":true,"motion":true}');
+  assert.equal(
+    store.getItem(physicalKey(id, STORAGE_KEYS.corner)),
+    '{"version":1,"boardTheme":"slate","companionAccessory":"crown"}',
+  );
 });
 
 test('首次启动建立默认档并接管原键，连续启动只有一份默认档且不重写旧记录', async () => {

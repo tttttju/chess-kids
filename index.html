@@ -90,6 +90,7 @@
             </div>
             <div class="hero-cameo">
               <img src="assets/companion/greet.webp" alt="" width="76" height="76" />
+              <span class="companion-accessory" aria-hidden="true" hidden></span>
             </div>
           </div>
         </div>
@@ -110,6 +111,15 @@
           <div class="daily-drill-actions">
             <a id="daily-drill-start" class="primary" href="./#drill"></a>
             <a id="daily-drill-mistakes" class="secondary" href="./#growth" hidden></a>
+          </div>
+        </section>
+        <section id="family-match-card" class="family-match folio-card" aria-labelledby="family-match-title">
+          <div class="family-match-body">
+            <h2 id="family-match-title"></h2>
+            <p id="family-match-intro"></p>
+          </div>
+          <div class="family-match-actions">
+            <a id="family-match-start" class="secondary" href="./#online?mode=family"></a>
           </div>
         </section>
         <h2 class="section-heading editorial-divider">
@@ -154,6 +164,57 @@
             <a id="open-profiles" class="secondary" href="#profiles"></a>
           </div>
         </div>
+        <section id="my-corner" class="my-corner folio-card" aria-labelledby="corner-title">
+          <div class="corner-head">
+            <div>
+              <h2 id="corner-title"></h2>
+              <p id="corner-intro" class="storage"></p>
+            </div>
+            <div class="corner-profile-row">
+              <span id="corner-avatar" class="profile-avatar profile-avatar-lg" aria-hidden="true"></span>
+              <div class="corner-profile-meta">
+                <strong id="corner-name"></strong>
+                <small id="corner-summary"></small>
+              </div>
+              <button id="corner-edit-profile" class="secondary" type="button"></button>
+            </div>
+          </div>
+          <div class="corner-groups">
+            <div class="corner-group">
+              <h3 id="corner-theme-label"></h3>
+              <div id="corner-themes" class="corner-options" role="group" aria-labelledby="corner-theme-label"></div>
+            </div>
+            <div class="corner-group">
+              <h3 id="corner-accessory-label"></h3>
+              <div
+                id="corner-accessories"
+                class="corner-options"
+                role="group"
+                aria-labelledby="corner-accessory-label"
+              ></div>
+            </div>
+            <div class="corner-group">
+              <h3 id="corner-side-label"></h3>
+              <div id="corner-sides" class="corner-options" role="group" aria-labelledby="corner-side-label"></div>
+            </div>
+          </div>
+        </section>
+        <section id="piece-codex" class="codex-section folio-card" aria-labelledby="codex-title">
+          <div class="codex-head">
+            <h2 id="codex-title"></h2>
+            <small id="codex-count" class="codex-count"></small>
+          </div>
+          <p id="codex-intro" class="storage"></p>
+          <ul id="codex-grid" class="codex-grid"></ul>
+        </section>
+        <section id="badges-card" class="badges-section folio-card" aria-labelledby="badges-title">
+          <div class="badges-head">
+            <h2 id="badges-title"></h2>
+            <small id="badges-count" class="badges-count"></small>
+          </div>
+          <p id="badges-intro" class="storage"></p>
+          <ul id="badges-grid" class="badges-grid"></ul>
+        </section>
         <fieldset class="feedback-settings" id="feedback-settings">
           <legend id="feedback-settings-title"></legend>
           <label class="choice switch-choice">
@@ -290,14 +351,17 @@
           </section>
           <section class="panel folio-panel">
             <div class="companion" id="practice-companion" data-mood="greet">
-              <img
-                id="practice-companion-face"
-                class="companion-face"
-                src="assets/companion/greet.webp"
-                alt=""
-                width="72"
-                height="72"
-              />
+              <span class="companion-avatar">
+                <img
+                  id="practice-companion-face"
+                  class="companion-face"
+                  src="assets/companion/greet.webp"
+                  alt=""
+                  width="72"
+                  height="72"
+                />
+                <span class="companion-accessory" aria-hidden="true" hidden></span>
+              </span>
               <p id="practice-companion-line" class="companion-line"></p>
             </div>
             <p id="practice-status" class="practice-status" role="status" aria-live="polite"></p>
@@ -453,14 +517,17 @@
           </section>
           <section class="panel folio-panel">
             <div class="companion companion-compact" id="lesson-companion" data-mood="greet">
-              <img
-                id="lesson-companion-face"
-                class="companion-face"
-                src="assets/companion/greet.webp"
-                alt=""
-                width="72"
-                height="72"
-              />
+              <span class="companion-avatar">
+                <img
+                  id="lesson-companion-face"
+                  class="companion-face"
+                  src="assets/companion/greet.webp"
+                  alt=""
+                  width="72"
+                  height="72"
+                />
+                <span class="companion-accessory" aria-hidden="true" hidden></span>
+              </span>
               <p id="lesson-companion-line" class="companion-line"></p>
             </div>
             <div class="task-head">
@@ -513,14 +580,17 @@
           </section>
           <section class="panel folio-panel">
             <div class="companion companion-compact" id="drill-companion" data-mood="greet">
-              <img
-                id="drill-companion-face"
-                class="companion-face"
-                src="assets/companion/greet.webp"
-                alt=""
-                width="72"
-                height="72"
-              />
+              <span class="companion-avatar">
+                <img
+                  id="drill-companion-face"
+                  class="companion-face"
+                  src="assets/companion/greet.webp"
+                  alt=""
+                  width="72"
+                  height="72"
+                />
+                <span class="companion-accessory" aria-hidden="true" hidden></span>
+              </span>
               <p id="drill-companion-line" class="companion-line"></p>
             </div>
             <div class="task-head">

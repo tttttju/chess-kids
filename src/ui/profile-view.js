@@ -572,6 +572,7 @@ export function createProfileView(ctx) {
       renderProfileChip();
       profilesStatus = text.profiles.editSaved;
       if (!$('#profiles-view').hidden) renderProfilesView();
+      if (!$('#growth-view').hidden) ctx.views.overview?.render();
       return;
     }
     if (!ctx.state.profileSession?.canEditCatalog) {
@@ -1054,5 +1055,12 @@ export function createProfileView(ctx) {
     handleCatalogChange,
     handleBindingLost,
     noteSessionStart,
+    fillAvatar,
+    getActiveProfile: () => (activeProfile ? { ...activeProfile } : null),
+    canEditProfiles: () => Boolean(ctx.state.profileSession?.canEditCatalog && !ctx.state.frozen),
+    openCurrentEditor: (opener = null) => {
+      if (!activeProfile || !ctx.state.profileSession?.canEditCatalog || ctx.state.frozen) return;
+      openProfileEditor(activeProfile, opener);
+    },
   };
 }

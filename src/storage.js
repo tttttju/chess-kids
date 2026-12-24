@@ -15,7 +15,12 @@ const EVENTS_KEY = 'chess-kids-events-v1';
 const MISTAKES_KEY = 'chess-kids-mistakes-v1';
 const MISTAKES_VERSION = 1;
 const MISTAKES_LIMIT = 100;
+const CORNER_KEY = 'chess-kids-corner-v1';
+const CORNER_VERSION = 1;
 const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
+export const BOARD_THEMES = Object.freeze(['classic', 'walnut', 'slate']);
+export const COMPANION_ACCESSORIES = Object.freeze(['none', 'scarf', 'loupe', 'crown', 'compass']);
+export const DEFAULT_CORNER = Object.freeze({ boardTheme: 'classic', companionAccessory: 'none' });
 const VERSION = 3;
 const GAME_VERSION = 1;
 const HISTORY_VERSION = 1;
@@ -43,6 +48,7 @@ export const STORAGE_KEYS = Object.freeze({
   feedback: FEEDBACK_KEY,
   events: EVENTS_KEY,
   mistakes: MISTAKES_KEY,
+  corner: CORNER_KEY,
   onlineServer: ONLINE_SERVER_KEY,
 });
 export const LESSON_IDS = Object.freeze(lessons.map((course) => course.id));
@@ -56,6 +62,7 @@ export const PERSONAL_KEYS = Object.freeze([
     FEEDBACK_KEY,
     EVENTS_KEY,
     MISTAKES_KEY,
+    CORNER_KEY,
   ]),
 ]);
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
@@ -672,6 +679,58 @@ export function saveMistakes(storage, entries) {
   return writeMistakes(storage, cleaned);
 }
 
+// Non-authoritative visual customization (board theme & companion accessory).
+// Isolated per profile via PERSONAL_KEYS; corrupt values repair silently.
+function writeCorner(storage, prefs) {
+  try {
+    storage.setItem(CORNER_KEY, JSON.stringify({ version: CORNER_VERSION, ...prefs }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadCornerPreferences(storage) {
+  if (!storage) return { ...DEFAULT_CORNER };
+  let raw;
+  try {
+    raw = storage.getItem(CORNER_KEY);
+  } catch {
+    return { ...DEFAULT_CORNER };
+  }
+  if (raw == null) return { ...DEFAULT_CORNER };
+  try {
+    const data = JSON.parse(raw);
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data) ||
+      data.version !== CORNER_VERSION ||
+      !BOARD_THEMES.includes(data.boardTheme) ||
+      !COMPANION_ACCESSORIES.includes(data.companionAccessory)
+    ) {
+      writeCorner(storage, DEFAULT_CORNER);
+      return { ...DEFAULT_CORNER };
+    }
+    return {
+      boardTheme: data.boardTheme,
+      companionAccessory: data.companionAccessory,
+    };
+  } catch {
+    writeCorner(storage, DEFAULT_CORNER);
+    return { ...DEFAULT_CORNER };
+  }
+}
+
+export function saveCornerPreferences(storage, prefs) {
+  if (!storage || !prefs || typeof prefs !== 'object') return false;
+  const boardTheme = BOARD_THEMES.includes(prefs.boardTheme) ? prefs.boardTheme : DEFAULT_CORNER.boardTheme;
+  const companionAccessory = COMPANION_ACCESSORIES.includes(prefs.companionAccessory)
+    ? prefs.companionAccessory
+    : DEFAULT_CORNER.companionAccessory;
+  return writeCorner(storage, { boardTheme, companionAccessory });
+}
+
 const FACT_KINDS = ['missed-mate', 'lost-piece', 'won-piece', 'responded-check'];
 const validFen = (fen) => typeof fen === 'string' && validateFen(fen).ok;
 
@@ -688,10 +747,21 @@ const validFact = (fact) => {
   return typeof fact.name === 'string' && fact.name.length > 0 && SQUARE.test(fact.square);
 };
 
-const HISTORY_ANALYSIS_KINDS = ['missed-mate', 'material-loss', 'position-loss'];
+export const HISTORY_ANALYSIS_KINDS = Object.freeze(['good-move', 'missed-mate', 'material-loss', 'position-loss']);
+export const HISTORY_ANALYSIS_GRADES = Object.freeze(['good', 'inaccuracy', 'blunder']);
+export const HISTORY_ANALYSIS_LIMIT = 3;
+
+export function normalizeAnalysisGrade(item) {
+  if (HISTORY_ANALYSIS_GRADES.includes(item?.grade)) return item.grade;
+  if (item?.kind === 'good-move') return 'good';
+  if (item?.kind === 'missed-mate' || (Number.isFinite(item?.loss) && item.loss >= 250)) return 'blunder';
+  return 'inaccuracy';
+}
+
 const validAnalysisItem = (item) =>
   Boolean(item) &&
   HISTORY_ANALYSIS_KINDS.includes(item.kind) &&
+  (item.grade === undefined || HISTORY_ANALYSIS_GRADES.includes(item.grade)) &&
   validFen(item.fen) &&
   validMove(item.played) &&
   validMove(item.suggested) &&
@@ -700,7 +770,7 @@ const validAnalysisItem = (item) =>
   Number.isInteger(item.completedDepth) &&
   item.completedDepth >= 0;
 const validAnalysis = (analysis) =>
-  Array.isArray(analysis) && analysis.length <= 2 && analysis.every(validAnalysisItem);
+  Array.isArray(analysis) && analysis.length <= HISTORY_ANALYSIS_LIMIT && analysis.every(validAnalysisItem);
 
 const validHistoryBase = (game) =>
   Boolean(game) &&
@@ -753,6 +823,7 @@ const canonicalFact = (fact) => {
   return out;
 };
 const canonicalAnalysisItem = (item) => ({
+  ...(item.grade ? { grade: item.grade } : {}),
   kind: item.kind,
   fen: item.fen,
   played: canonicalMove(item.played),

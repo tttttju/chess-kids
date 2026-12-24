@@ -1,7 +1,7 @@
 # 开发计划与进展
 
-更新时间：2026-12-22
-当前阶段：声效与语音升级第一、二、三期（2026-12-22：12 种 AI 生成事件音效样本；豆豆 35 段配音；411 段讲义与固定反馈配音（覆盖 66 关全部 308 条课程文案，哈希文件名寻址）、按关懒加载、自动朗读说明默认开、主站移除 speechSynthesis）已完成；阶段 4（自适应每日练习「今天练 5 题」与错题本）与阶段 3（66 关 / 28 个知识点 / 9 个地区、6 模板题库生成器、关内「看一遍」嵌入预览）亦已实现。接下来进入阶段 5（兴趣第二批 + 复盘分级），同时等待真实设备/网络验证、儿童试玩与阶段 0 基线回填。
+更新时间：2026-12-24
+当前阶段：阶段 5（兴趣第二批：棋子图鉴、12 枚成长徽章、我的小天地、有名字的三位电脑对手、「和家长下一盘」首页快捷入口 + 对局复盘三档分级）已实现；此前阶段 4、阶段 3 与声效语音三期均已完成。接下来等待真实设备/网络验证、儿童试玩与阶段 0 基线回填，或进入阶段 6（账号同步、联机重连、合规方案）与 PWA 离线化评估。
 最近合并：PR #5 引擎评分复盘。此前 PR #4 修正联机和棋与断线同步。
 
 本文件是整个项目的**统一计划与进展入口**：总体开发计划、各阶段状态、功能状态、验证基线都在这里维护，具体实施方案通过链接进入各设计文档。
@@ -19,7 +19,7 @@
 | 2 | 兴趣第一批：每日小任务 | **已实现**（2026-12-20）；儿童试玩待做 | [`2026-12-17-learning-log-daily-tasks-design.md`](design/2026-12-17-learning-log-daily-tasks-design.md) 第 5 节 |
 | 3 | 战术/开局/残局/记谱课程 + 题库生成器 | **已实现**（2026-12-22：66 关 / 9 个地区 + 100+ 种子题库生成器 + 关内「看一遍」嵌入预览） | [`2026-12-22-stage3-advanced-courses-design.md`](design/2026-12-22-stage3-advanced-courses-design.md) |
 | 4 | 自适应每日练习、错题本 | **已实现**（2026-12-22：掌握度估计、错题本间隔毕业、首页「今天练 5 题」与每日任务联动） | [`2026-12-22-stage4-adaptive-practice-design.md`](design/2026-12-22-stage4-adaptive-practice-design.md) |
-| 5 | 兴趣第二批：图鉴、徽章、小天地、有名字的对手、和家长下一盘；复盘分级 | 待设计（触发条件表、装扮规则、复盘三档阈值） | 总提案 4.5 节 |
+| 5 | 兴趣第二批：图鉴、徽章、小天地、有名字的对手、和家长下一盘；复盘分级 | **已实现**（2026-12-24：6 张棋子图鉴、12 枚成长徽章、我的小天地 3 套棋盘风格与 5 档豆豆徽饰、三位具名对手、亲子入口、复盘三档分级与 Stockfish 标定） | [`2026-12-24-stage5-interest-and-review-design.md`](design/2026-12-24-stage5-interest-and-review-design.md) |
 | 用户管理 1 | 本机小棋手档案、切换、旧存档接管、单档备份与恢复 | **已实现**（2026-12-19）；真实家庭试玩待验证 | [`2026-12-19-local-profiles-design.md`](design/2026-12-19-local-profiles-design.md) |
 | 6 | 账号同步、联机重连、家长报告 | 待设计。需先修订转发服务「不保存状态」边界，并补充未成年人个人信息合规方案 | 总提案 4.6 节 |
 | 后续 | 可安装、可离线（PWA） | 第二批之后单独评估；需引入构建步骤并同步修改约定 | 总提案 4.5 节末段 |
@@ -48,7 +48,8 @@
 | 棋盘操作：点击、鼠标/触屏拖拽、键盘 | 已完成；真实平板手感待验证 | `npm run verify:ui` |
 | 本机朗读（讲义配音版）：关卡/陪练「读给我听」播预生成女童声片段（说明→反馈→提示，再点即停），进入关卡自动朗读说明（默认开、可独立关闭），主站不再使用 `speechSynthesis` | 已完成（2026-12-22）；坐标读音与儿童试听待验证 | `tests/lecture-voice.test.js`、`tests/lecture-manifest.test.js`、`npm run verify:ui`（音频播放记录、`speechSynthesis` 零调用断言） |
 | 双人联机：房间码、转发服务、双方走子、同步、重开/认输/和棋、断线提示 | 已完成；真实双设备网络待验证 | `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`、`npm run verify:ui` |
-| 引擎评分复盘：规则事实后最多两条电脑建议，后台分析、历史更新与降级 | 已完成 | `tests/review-analysis.test.js`、`tests/practice.test.js`、`tests/engine.test.js`、`npm run verify:ui` |
+| 引擎评分复盘：规则事实后最多三条（1 条好棋 + 2 条改进项）电脑建议，分为「好棋 / 可以更好 / 明显失误」三档，后台分析、历史更新、旧记录兼容与降级 | 已完成（2026-12-24 三档分级） | `tests/review-analysis.test.js`、`tests/storage.test.js`、`tests/profile-backup.test.js`、`npm run calibrate`、`npm run verify:ui`（`practice-analysis.png`、`practice-analysis-good.png`） |
+| 兴趣第二批：6 张棋子图鉴（解锁/翻面温习/精研金印）、12 枚事实驱动成长徽章、我的小天地（3 套棋盘风格、5 档豆豆徽饰、惯用执棋方，个人键 `chess-kids-corner-v1` 隔离）、三位具名电脑对手、「和家长下一盘」首页快捷入口 | 已完成（2026-12-24）；儿童试玩观察待做 | `tests/rewards.test.js`、`tests/storage.test.js`、`tests/profiles.test.js`、`npm run verify:ui`（`growth-stage5-desktop.png`、`growth-stage5-320.png`、`practice-opponents.png`） |
 | Stockfish 接入：中等/最高难度走法、对局复盘、失败退回自研引擎/规则事实与关于许可入口 | 已完成 | `tests/stockfish.test.js`、`tests/engine.test.js`、`npm run calibrate`、`npm run verify:ui` |
 | 三档难度、Stockfish 走法与复盘 profile 固定局面标定 | 已完成 | `npm run calibrate`、[`docs/engine-calibration.md`](engine-calibration.md) |
 | 陪练角色「小兵豆豆」：学习页和陪练页按事实显示表情与台词，固定轮换；35 段女童声台词配音（通用播放器、开关与配音音量、播放时音效压低） | 已完成；配音 2026-12-22，儿童试听未做 | `tests/companion.test.js`、`tests/voice-player.test.js`、`tests/companion-voice.test.js`、`npm run verify:ui` |
@@ -78,6 +79,7 @@
 - [ ] 在真实平板上检查触屏拖拽手感和页面滚动（方案 §8）
 - [ ] 用两台真实设备在不同网络下验证创建、加入、走子、断线和 WSS 部署（联机方案 §9 第 5 步）
 - [ ] 根据试玩反馈调整课程文字、提示和难度
+- [ ] 观察孩子是否喜欢有名字的对手、能否看懂棋子图鉴背面说明、是否觉得「好棋 / 可以更好 / 明显失误」语气友好易懂（阶段 5 方案 §6；依赖实际参与者）
 - [ ] 根据儿童反馈调整复盘阈值和文案
 - [ ] 在真实平板上记录 Stockfish 首次加载和每步等待时间，并由儿童试玩确认中等难度棋力档位与复盘参数（标定起点见 [`docs/engine-calibration.md`](engine-calibration.md)）
 - [x] 第二版：间隔复测（1、3、7 天）
@@ -105,12 +107,12 @@
 
 ## 当前验证基线
 
-以下结果来自 2026-12-22 声效与语音升级第三期后的工作区，修改后应重新运行：
+以下结果来自 2026-12-24 阶段 5（兴趣第二批与三档复盘分级）完成后的工作区，修改后应重新运行：
 
-- `npm test`：334 项全部通过（含阶段 3/4 新增自适应与题库测试，以及声效三期：第一期 `tests/feedback.test.js` 11 项与走子事实 3 项；第二期 `tests/voice-player.test.js` 10 项、`tests/companion-voice.test.js` 2 项；第三期 `tests/lecture-voice.test.js` 6 项、`tests/lecture-manifest.test.js` 4 项、`tests/feedback.test.js` `autoRead` 1 项；合入远端后 `tests/lesson.test.js` 与 `tests/puzzle-generator.test.js` 的墙钟耗时阈值放宽以消除并行 CPU 争抢抖动）
+- `npm test`：345 项全部通过（含阶段 5 新增的图鉴/12 枚徽章/小天地解锁与回退测试、`chess-kids-corner-v1` 隔离与三档历史分析兼容性测试、三档复盘判定及配额排序测试；`tests/font-subset.test.js` 与 `tests/lecture-manifest.test.js` 零回归通过）
 - `npm run lint`、`npm run format:check`：通过
-- `npm run calibrate`：52 项，0 项未通过（2026-12-17 结果；本次改动不涉及引擎参数，未重跑）
-- `npm run verify:ui`：通过桌面/平板/手机布局、全站 SVG 棋子零 Unicode 棋符检查、1024×768 关卡舞台一屏无顶栏遮挡检查、闯关地图（9 地区 66 站点、列表切换、键盘进入）、记谱选择题（4 选项交互）、关内「看一遍」嵌入规则动画预览弹窗、角色台词、反馈开关与音效音量档落盘恢复、关闭声音后音量禁用、sfx 请求全部拦截时页面零报错且开关正常保存、鼠标与触屏拖拽、键盘、朗读、每日小任务（完成练习写事件、首页任务逐项点亮与全部完成庆祝、事件只含事实字段、320px 无溢出）、家长周报（默认收起、展开 7 天回访格子与事件一致指标、值得再练的空态 / 列表、320px 无溢出）、陪练开始与提前结束事件且刷新不重复记录、历史回顾、刷新恢复、首页和课程页不加载 Stockfish、中等难度由 Stockfish 走子、Stockfish 复盘建议、引擎文件不可用时对局继续且复盘只保留规则事实、本局亮点、电脑建议成功/失败降级、双浏览器联机对局、三次重复申请和棋、规则动画配音（未解锁提示、手势解锁后 1 秒内补读当前段、暂停/切课同步、开关落盘恢复、关闭配音与音频 404 时动画照常推进、手机视口无溢出）、豆豆语音（关卡走子后女童声发声、开关与配音音量落盘恢复、关闭后不创建配音播放、配音文件全部拦截时关卡照常可走且零报错）、讲义配音与自动朗读（`speechSynthesis.speak` 零调用、陪练朗读播放对应配音文件、首次手势解锁补读当前关说明、`#speak-button` 播放/再点停止切换、`autoRead` 关闭落盘与刷新恢复、hash 往返不重读、讲义 m4a 全部拦截零报错）、44×44 点击区审计、320px 四角走棋、站点末行单字检查与字体加载记录，以及本机棋手档案（默认档接管、切换弹窗键盘与焦点、添加棋手与档间隔离、自定义头像导入与 SVG 拒绝、陪练中切换续局、管理页编辑/导出/导入预览改名/删除确认/删除默认档刷新不复活、双标签页占用选择器、联机未退出拒绝切换、长昵称 320–1280 布局、存储拒绝时临时练习提示）；本次首个引擎回合等待约 329 ms
+- `npm run calibrate`：55 项，0 项未通过（含 2026-12-24 新增的 Stockfish 三档复盘固定局面标定：`grade-good-scotch` 0 cp、`grade-inaccuracy-b4` 156 cp、`grade-blunder-qf7` 695 cp）
+- `npm run verify:ui`：通过桌面/平板/手机布局、全站 SVG 棋子零 Unicode 棋符检查、1024×768 关卡舞台一屏无顶栏遮挡检查、闯关地图（9 地区 66 站点、列表切换、键盘进入）、记谱选择题（4 选项交互）、关内「看一遍」嵌入规则动画预览弹窗、角色台词、反馈开关与音效音量档落盘恢复、关闭声音后音量禁用、sfx 请求全部拦截时页面零报错且开关正常保存、鼠标与触屏拖拽、键盘、朗读、每日小任务、家长周报、历史回顾、刷新恢复、首页和课程页不加载 Stockfish、中等难度由 Stockfish 走子、Stockfish 复盘建议、引擎文件不可用降级、本局亮点、双浏览器联机对局、三次重复申请和棋、规则动画配音、豆豆语音、讲义配音与自动朗读、阶段 5（首页「和家长下一盘」跳转 `#online?mode=family` 文案与恢复、陪练设置页三位具名对手与对局播报「慢悠悠小驹走了：」、送后 `blunder` 与苏格兰开局 `good` 三档标签、成长页「我的小天地」主题/豆豆徽饰解锁与持久化及档案隔离、6 张棋子图鉴翻面、12 枚成长徽章、320px/1024px 无溢出与 44×44 点击区审计）、44×44 点击区审计、320px 四角走棋、站点末行单字检查与字体加载记录，以及本机棋手档案全部用例；本次首个引擎回合等待约 343 ms
 - `ui-shots/`：本地生成的布局截图，不纳入版本库
 
 ## 已知限制
@@ -146,7 +148,9 @@
 - 阶段评估与演进方案：[`2026-12-19-maturity-roadmap-design.md`](design/2026-12-19-maturity-roadmap-design.md)
 - 阶段 3 进阶课程方案：[`2026-12-22-stage3-advanced-courses-design.md`](design/2026-12-22-stage3-advanced-courses-design.md)
 - 阶段 4 自适应每日练习与错题本方案：[`2026-12-22-stage4-adaptive-practice-design.md`](design/2026-12-22-stage4-adaptive-practice-design.md)
-- 声效与语音升级方案：[`2026-12-22-sound-voice-upgrade-design.md`](design/2026-12-22-sound-voice-upgrade-design.md)- 联机协议与部署：[`docs/online-match.md`](online-match.md)
+- 阶段 5 兴趣第二批与复盘三档分级方案：[`2026-12-24-stage5-interest-and-review-design.md`](design/2026-12-24-stage5-interest-and-review-design.md)
+- 声效与语音升级方案：[`2026-12-22-sound-voice-upgrade-design.md`](design/2026-12-22-sound-voice-upgrade-design.md)
+- 联机协议与部署：[`docs/online-match.md`](online-match.md)
 - 难度标定报告：[`docs/engine-calibration.md`](engine-calibration.md)
 - FIDE 规则要点摘要：[`docs/reference/fide-laws-summary.md`](reference/fide-laws-summary.md)
 - 运行、测试和模块说明：[`README.md`](../README.md)

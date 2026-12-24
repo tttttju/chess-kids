@@ -237,11 +237,37 @@ export const text = {
 
   practice: {
     setupTag: '完整对局',
-    setupHeading: '和电脑下一盘完整的棋',
-    setupIntro: '选好执棋颜色和辅助方式，就可以开始。走错也没有关系，慢慢想。',
+    setupHeading: '选一位对手下棋',
+    setupIntro: '选好执棋颜色和想挑战的对手，就可以开始。走错也没有关系，慢慢想。',
     side: '执棋颜色',
     sides: { w: '执白（先走）', b: '执黑（后走）' },
-    combo: '辅助方式',
+    combo: '选择对手',
+    opponents: {
+      learn: {
+        name: '慢悠悠小驹',
+        piece: 'n',
+        tone: 'emerald',
+        bio: '走棋悠闲，边下边提醒你哪些格能走、哪里容易送子，随时可以悔棋。',
+      },
+      try: {
+        name: '思思象骑士',
+        piece: 'b',
+        tone: 'brass',
+        bio: '稳重细心，会抓住漏子；想不出时可以要提示，每局可悔棋 3 次。',
+      },
+      solo: {
+        name: '石铁高塔卫',
+        piece: 'r',
+        tone: 'brass',
+        bio: '严谨专注，像正式比赛一样下棋，没有提示也不能悔棋。',
+      },
+    },
+    opponentThinking: (name) => `${name}正在思考…`,
+    formatOpponentFeedback: (name, feedback) =>
+      typeof feedback === 'string' && feedback.startsWith('电脑走了：')
+        ? `${name}走了：${feedback.slice(5)}`
+        : feedback,
+    captionWithOpponent: (side, opponent, combo, level) => `你${side} · 对手：${opponent}（${combo} · ${level}）`,
     combos: {
       learn: { name: '跟我学', level: 1, detail: '选中棋子就显示能走的位置；快要白送棋子时提醒；可以随时悔棋。' },
       try: { name: '自己试', level: 2, detail: '想不出来时再显示可走位置；每局可以悔棋 3 次。' },
@@ -310,6 +336,14 @@ export const text = {
       analysisTitle: '电脑建议',
       analysisRunning: '电脑正在回顾这局棋…',
       analysisUnavailable: '这次电脑分析没有完成，先回顾这些规则事实。',
+      grades: {
+        good: '好棋',
+        inaccuracy: '可以更好',
+        blunder: '明显失误',
+      },
+      analysisGood: (from, to) => `这一步走得真好！你走 ${from}-${to}，稳稳抓住了局面机会。`,
+      analysisInaccuracy: (from, to, suggested) =>
+        `走 ${from}-${to} 也可以，不过电脑觉得先看看 ${suggested} 会更主动。`,
       analysisMissedMate: (from, to, suggested) => `在 ${from}-${to} 之前，你本来可以走 ${suggested} 将死对方。`,
       analysisMaterial: (from, to, suggested) => `走 ${from}-${to} 后，你的棋子会丢失。电脑建议先看看 ${suggested}。`,
       analysisPosition: (from, to, suggested) => `走 ${from}-${to} 后，局面会变得被动。电脑建议看看 ${suggested}。`,
@@ -321,6 +355,8 @@ export const text = {
       lastTitle: '上一局回顾',
       results: { win: '你赢了', lose: '电脑赢了', draw: '和棋', early: '提前结束' },
       meta: (side, combo, level, date) => `${side} · ${combo} · 电脑${level} · ${date}`,
+      metaWithOpponent: (side, opponent, combo, level, date) =>
+        `${side} · 对手：${opponent}（${combo} · ${level}） · ${date}`,
       damaged: '已结束的对局记录无法完整读取，原始记录已保留。可以继续新开对局。',
       unavailable: '对局历史暂时无法读取，不影响现在下棋。',
     },
@@ -330,6 +366,10 @@ export const text = {
     setupTag: '双人联机',
     setupHeading: '和朋友下一盘',
     setupIntro: '一方创建房间，把 6 位房间码发给对方；双方到齐后自动开始。刷新或断线后需要新建房间。',
+    familyTag: '亲子对弈',
+    familyHeading: '和家长下一盘',
+    familyIntro:
+      '和爸爸妈妈在各自设备上一起下棋：一方点「创建房间」，把 6 位房间码告诉另一方输入即可开局。刷新或断线后需要新建房间。',
     server: '转发服务地址',
     serverHint: '本地默认 ws://localhost:8080；在线页面需要 wss:// 地址。',
     serverToggle: '转发服务设置',
@@ -674,6 +714,170 @@ export const text = {
         guide: '去和电脑下一盘',
         done: '今天和电脑下了一盘棋。',
       },
+    },
+  },
+
+  homeFamily: {
+    title: '和家长下一盘',
+    intro: '和爸爸妈妈在两台设备上一起下棋，创建房间把 6 位房间码告诉对方就能开始。',
+    button: '和家长下一盘',
+  },
+
+  codex: {
+    heading: '棋子图鉴',
+    intro: '学过对应关卡就能收录棋子卡片，点开背面随时温习走法与本领。',
+    progress: (n, total) => `已收录 ${n} / ${total}`,
+    flipShow: '翻看走法',
+    flipHide: '收起背面',
+    masteredTag: '已全部掌握',
+    collectedTag: '已收录',
+    lockedTag: '待收录',
+    lockedHint: (lessonTitle) => `完成《${lessonTitle}》即可收录`,
+    goLesson: '去认识它',
+    reviewLesson: '温习这一类',
+    pieces: {
+      r: {
+        code: 'R',
+        name: '车',
+        title: '城堡之车',
+        motto: '直线守卫，横冲直撞不怕远。',
+        rules: '沿横线或竖线任意格移动，路上不能有其他棋子阻挡。',
+        special: '和王都没动过且中间无阻挡、王不经过攻击格时，可参与王车易位。',
+      },
+      b: {
+        code: 'B',
+        name: '象',
+        title: '斜行之象',
+        motto: '斜线穿行，一生守护同色格。',
+        rules: '沿斜线任意格移动，不能跳过其他棋子。',
+        special: '白格象只走白格，黑格象只走黑格，双象配合威力很大。',
+      },
+      n: {
+        code: 'N',
+        name: '马',
+        title: '跃步之马',
+        motto: '日字飞跃，唯它能越过阻挡。',
+        rules: '横竖各走两格和一格组成日字形，落点颜色每次都会翻转。',
+        special: '唯一可以跳过其他棋子的伙伴，开局最先出动的好帮手。',
+      },
+      q: {
+        code: 'Q',
+        name: '后',
+        title: '全能之后',
+        motto: '兼备车与象的本领，纵横斜线通达。',
+        rules: '可沿横线、竖线或斜线任意格移动，不能越子。',
+        special: '开局别太早把后拉出来，免得被对方的轻子来回追赶。',
+      },
+      k: {
+        code: 'K',
+        name: '王',
+        title: '守护之王',
+        motto: '步步稳重，是全队要守护的核心。',
+        rules: '每次朝任意方向走一格，绝对不能走进对方攻击的格子。',
+        special: '开局尽早王车易位藏好国王；残局王也要勇敢走出来帮忙。',
+      },
+      p: {
+        code: 'P',
+        name: '兵',
+        title: '前行之兵',
+        motto: '一步一脚印，走到尽头变大将。',
+        rules: '只能向前走一格（起点可走两格），吃子时斜向前一格。',
+        special: '可以吃过路兵；走到底线时能升变成后、车、象或马。',
+      },
+    },
+  },
+
+  badges: {
+    heading: '成长徽章',
+    intro: '每一枚徽章都记录着你真实完成的进步，慢慢收集就好。',
+    count: (n, total) => `已点亮 ${n} / ${total}`,
+    earnedTag: '已获得',
+    items: {
+      'first-step': {
+        title: '初登棋盘',
+        earned: '完成了你的第一个关卡，旅程开始啦。',
+        next: '完成任意 1 关即可点亮',
+      },
+      'piece-collector': {
+        title: '六子齐聚',
+        earned: '六张棋子图鉴卡片已经全部收录。',
+        next: '收录全部 6 张棋子图鉴即可点亮',
+      },
+      'independent-spark': {
+        title: '独立思考',
+        earned: '无提示、无出错独立掌握了 5 关以上。',
+        next: '独立掌握 5 关即可点亮',
+      },
+      'rules-graduate': {
+        title: '规则通晓',
+        earned: '基础六大地区的 34 个关卡全部完成。',
+        next: '完成基础六区全部 34 关即可点亮',
+      },
+      'tactics-eye': {
+        title: '战术慧眼',
+        earned: '在战术工坊掌握了 3 关以上战术技巧。',
+        next: '掌握战术工坊 3 关即可点亮',
+      },
+      'endgame-finisher': {
+        title: '残局舵手',
+        earned: '在残局高塔掌握了 2 关以上杀王与升变。',
+        next: '掌握残局高塔 2 关即可点亮',
+      },
+      'opening-planner': {
+        title: '开局有法',
+        earned: '掌握了 2 关以上开局原则课程。',
+        next: '掌握开局原则 2 关即可点亮',
+      },
+      'notation-reader': {
+        title: '棋谱译者',
+        earned: '全部记谱关卡均已独立掌握。',
+        next: '掌握全部记谱关卡即可点亮',
+      },
+      'mistake-graduate': {
+        title: '知错就改',
+        earned: '错题本里已有题目连续两次独立做对毕业。',
+        next: '在错题本让 1 题顺利毕业即可点亮',
+      },
+      'first-game': {
+        title: '完整一局',
+        earned: '和对手完整下完了一局棋。',
+        next: '自然结束 1 局陪练即可点亮',
+      },
+      'checkmate-artist': {
+        title: '妙手将杀',
+        earned: '在完整对局中以将死赢得胜利。',
+        next: '在陪练中将死对手 1 次即可点亮',
+      },
+      'calm-defender': {
+        title: '沉着应将',
+        earned: '在最近对局中累计成功应将 3 次以上。',
+        next: '对局中累计成功应将 3 次即可点亮',
+      },
+    },
+  },
+
+  corner: {
+    heading: '我的小天地',
+    intro: '用真实学到的进步解锁棋盘风格和豆豆徽饰，装扮只保存在本机当前档案里。',
+    editProfile: '修改昵称与头像',
+    summary: (mastered, earned, total) => `已掌握 ${mastered} 关 · 已点亮 ${earned} / ${total} 枚徽章`,
+    themeLabel: '棋盘风格',
+    accessoryLabel: '小兵豆豆徽饰',
+    sideLabel: '惯用执棋颜色',
+    activeTag: '已选用',
+    unlockCompleted: (n) => `完成 ${n} 关解锁`,
+    unlockMastered: (n) => `掌握 ${n} 关解锁`,
+    themes: {
+      classic: '绿松羊皮纸',
+      walnut: '胡桃木棋匣',
+      slate: '青石博物盘',
+    },
+    accessories: {
+      none: '本色豆豆',
+      scarf: '红巾学徒',
+      loupe: '博物放大镜',
+      crown: '金冠骑士',
+      compass: '旅人罗盘',
     },
   },
 

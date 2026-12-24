@@ -2,7 +2,7 @@
 // end-of-game review rendering. Game state itself stays in the practice module.
 import { pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
-import { loadPracticeHistory } from '../storage.js';
+import { loadPracticeHistory, normalizeAnalysisGrade } from '../storage.js';
 import { sfxForMove } from '../feedback.js';
 import { createPieceSvg } from '../pieces-svg.js';
 import { $, element, setButtonContent, stopSpeaking, fillHighlights, historyResult } from './dom.js';
@@ -46,7 +46,10 @@ function factText(fact) {
 function analysisText(item) {
   const from = item.played.from;
   const to = item.played.to;
+  const grade = normalizeAnalysisGrade(item);
+  if (grade === 'good') return text.practice.review.analysisGood(from, to);
   const suggested = text.practice.review.analysisMove(item.suggested.from, item.suggested.to);
+  if (grade === 'inaccuracy') return text.practice.review.analysisInaccuracy(from, to, suggested);
   switch (item.kind) {
     case 'missed-mate':
       return text.practice.review.analysisMissedMate(from, to, suggested);
@@ -235,23 +238,24 @@ export function createPracticeView(ctx) {
         return label;
       }),
     );
-    const comboPiece = { learn: 'p', try: 'n', solo: 'k' };
     $('#practice-combos').replaceChildren(
       ...COMBO_ORDER.map((assistance) => {
         const combo = text.practice.combos[assistance];
+        const opponent = text.practice.opponents[assistance];
         const label = choiceRadio('practice-combo', assistance, '', practice.settings.assistance === assistance);
         label.classList.add('choice-combo');
         const emblem = document.createElement('span');
         emblem.className = 'choice-emblem';
         emblem.setAttribute('aria-hidden', 'true');
-        const pieceSvg = createPieceSvg(comboPiece[assistance], 'emerald');
+        const pieceSvg = createPieceSvg(opponent.piece, opponent.tone);
         if (pieceSvg) emblem.append(pieceSvg);
         label.querySelector('input').after(emblem);
         label
           .querySelector('span:last-child')
           .replaceChildren(
-            element('strong', '', combo.name),
-            element('small', '', `${text.practice.levels[combo.level]} · ${combo.detail}`),
+            element('strong', '', opponent.name),
+            element('span', 'opponent-bio', opponent.bio),
+            element('small', '', `${combo.name} · ${text.practice.levels[combo.level]}`),
           );
         return label;
       }),
@@ -283,8 +287,15 @@ export function createPracticeView(ctx) {
   function fillAnalysis(list, analysis) {
     list.replaceChildren(
       ...analysis.map((item) => {
+        const grade = normalizeAnalysisGrade(item);
         const entry = document.createElement('li');
-        entry.append(element('p', '', analysisText(item)), miniBoard(item.fen));
+        entry.dataset.grade = grade;
+        const copy = element('div', 'analysis-copy', '');
+        copy.append(
+          element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]),
+          element('p', '', analysisText(item)),
+        );
+        entry.append(copy, miniBoard(item.fen));
         return entry;
       }),
     );
@@ -347,13 +358,21 @@ export function createPracticeView(ctx) {
       return;
     }
     renderPracticeBoard();
-    $('#practice-caption').textContent = text.practice.caption(
+    const opponent = text.practice.opponents[practice.settings.assistance];
+    const opponentName = opponent ? opponent.name : '';
+    $('#practice-caption').textContent = text.practice.captionWithOpponent(
       text.practice.sides[practice.settings.side],
+      opponentName,
       text.practice.combos[practice.settings.assistance].name,
       text.practice.levels[practice.settings.level],
     );
-    $('#practice-status').textContent = practice.statusText;
-    $('#practice-message').textContent = practice.feedback === practice.resultText ? '' : practice.feedback;
+    $('#practice-status').textContent = practice.thinking
+      ? text.practice.opponentThinking(opponentName)
+      : practice.statusText;
+    $('#practice-message').textContent =
+      practice.feedback === practice.resultText
+        ? ''
+        : text.practice.formatOpponentFeedback(opponentName, practice.feedback);
     $('#practice-hint-text').textContent = practice.hintText;
     $('#practice-hint').hidden = practice.ended || practice.settings.assistance === 'solo' || !practice.playerTurn;
     $('#practice-claim').hidden = !practice.claimable;

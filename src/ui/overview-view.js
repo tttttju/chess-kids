@@ -11,10 +11,18 @@ import {
   knowledgeStatus,
   localDay,
 } from '../progress.js';
-import { loadEvents, loadMistakes, loadPracticeHistory } from '../storage.js';
+import {
+  loadCornerPreferences,
+  loadEvents,
+  loadMistakes,
+  loadPracticeHistory,
+  loadPreferences,
+  saveCornerPreferences,
+  savePreferences,
+} from '../storage.js';
 import { buildMap } from '../map.js';
 import { weeklyReport } from '../report.js';
-import { dailyTasks } from '../rewards.js';
+import { dailyTasks, pieceGuideStatus, evaluateBadges, cornerCatalog, resolveCornerPrefs } from '../rewards.js';
 import { activeMistakes, materializeMistake } from '../adaptive.js';
 import { textHash } from '../voice-player.js';
 import { $, element, historyResult, historyDate, setButtonContent } from './dom.js';
@@ -26,6 +34,7 @@ export function createOverviewView(ctx) {
   let catalogMode = 'map';
   let tasksAllDoneSeen = null;
   let mapScrolled = false;
+  const expandedCodex = new Set();
 
   function renderDemoBoard() {
     const demo = $('#home-demo-board');
@@ -93,6 +102,19 @@ export function createOverviewView(ctx) {
     $('#daily-tasks-title').textContent = text.tasks.heading;
     $('#daily-tasks-intro').textContent = text.tasks.intro;
     $('#daily-drill-title').textContent = text.adaptive.homeHeading;
+    $('#family-match-title').textContent = text.homeFamily.title;
+    $('#family-match-intro').textContent = text.homeFamily.intro;
+    $('#family-match-start').textContent = text.homeFamily.button;
+    $('#corner-title').textContent = text.corner.heading;
+    $('#corner-intro').textContent = text.corner.intro;
+    $('#corner-edit-profile').textContent = text.corner.editProfile;
+    $('#corner-theme-label').textContent = text.corner.themeLabel;
+    $('#corner-accessory-label').textContent = text.corner.accessoryLabel;
+    $('#corner-side-label').textContent = text.corner.sideLabel;
+    $('#codex-title').textContent = text.codex.heading;
+    $('#codex-intro').textContent = text.codex.intro;
+    $('#badges-title').textContent = text.badges.heading;
+    $('#badges-intro').textContent = text.badges.intro;
     $('#mistakes-title').textContent = text.adaptive.mistakesHeading;
     $('#mistakes-intro').textContent = text.adaptive.mistakesIntro;
     $('#parent-report-summary').textContent = text.report.summary;
@@ -204,8 +226,10 @@ export function createOverviewView(ctx) {
           element(
             'small',
             '',
-            text.practice.history.meta(
+            text.practice.history.metaWithOpponent(
               text.practice.sides[record.settings.side],
+              text.practice.opponents[record.settings.assistance]?.name ||
+                text.practice.combos[record.settings.assistance].name,
               text.practice.combos[record.settings.assistance].name,
               text.practice.levels[record.settings.level],
               historyDate(record.endedAt),
@@ -385,6 +409,218 @@ export function createOverviewView(ctx) {
     );
   }
 
+  function renderBadgeIcon(iconSpec) {
+    if (iconSpec.startsWith('piece:')) return createPieceSvg(iconSpec.slice(6), 'brass');
+    return createIconSvg(iconSpec);
+  }
+
+  function renderMyCorner(records, badgeModel) {
+    const profile = ctx.profileView?.getActiveProfile();
+    const avatarEl = $('#corner-avatar');
+    if (profile && ctx.profileView?.fillAvatar) ctx.profileView.fillAvatar(avatarEl, profile.avatar);
+    $('#corner-name').textContent = profile ? profile.name : '';
+    const catalog = cornerCatalog(records);
+    $('#corner-summary').textContent = text.corner.summary(
+      catalog.masteredCount,
+      badgeModel.earnedCount,
+      badgeModel.total,
+    );
+    const editBtn = $('#corner-edit-profile');
+    editBtn.hidden = !ctx.profileView?.canEditProfiles();
+
+    const saved = loadCornerPreferences(ctx.state.storage);
+    const resolved = resolveCornerPrefs(saved, records);
+
+    const themesEl = $('#corner-themes');
+    themesEl.replaceChildren(
+      ...catalog.themes.map((theme) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'corner-btn';
+        btn.dataset.theme = theme.id;
+        btn.disabled = !theme.unlocked;
+        btn.setAttribute('aria-pressed', String(resolved.boardTheme === theme.id));
+        const swatch = document.createElement('span');
+        swatch.className = `theme-swatch theme-swatch-${theme.id}`;
+        swatch.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 4; i++) swatch.append(document.createElement('span'));
+        const body = element('span', 'corner-btn-text', '');
+        body.append(element('span', '', text.corner.themes[theme.id]));
+        if (!theme.unlocked) body.append(element('small', '', text.corner.unlockCompleted(theme.needCompleted)));
+        else if (resolved.boardTheme === theme.id) body.append(element('small', '', text.corner.activeTag));
+        btn.append(swatch, body);
+        btn.addEventListener('click', () => {
+          if (!theme.unlocked) return;
+          saveCornerPreferences(ctx.state.storage, { ...resolved, boardTheme: theme.id });
+          ctx.applyCorner?.();
+          renderOverview();
+        });
+        return btn;
+      }),
+    );
+
+    const accessoriesEl = $('#corner-accessories');
+    accessoriesEl.replaceChildren(
+      ...catalog.accessories.map((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'corner-btn';
+        btn.dataset.accessory = item.id;
+        btn.disabled = !item.unlocked;
+        btn.setAttribute('aria-pressed', String(resolved.companionAccessory === item.id));
+        if (item.icon) {
+          const ico = createIconSvg(item.icon);
+          if (ico) btn.append(ico);
+        }
+        const body = element('span', 'corner-btn-text', '');
+        body.append(element('span', '', text.corner.accessories[item.id]));
+        if (!item.unlocked) body.append(element('small', '', text.corner.unlockMastered(item.needMastered)));
+        else if (resolved.companionAccessory === item.id) body.append(element('small', '', text.corner.activeTag));
+        btn.append(body);
+        btn.addEventListener('click', () => {
+          if (!item.unlocked) return;
+          saveCornerPreferences(ctx.state.storage, { ...resolved, companionAccessory: item.id });
+          ctx.applyCorner?.();
+          renderOverview();
+        });
+        return btn;
+      }),
+    );
+
+    const prefs = loadPreferences(ctx.state.storage) || {
+      side: ctx.state.practice?.settings?.side || 'w',
+      assistance: ctx.state.practice?.settings?.assistance || 'learn',
+      level: ctx.state.practice?.settings?.level || 1,
+    };
+    const sidesEl = $('#corner-sides');
+    sidesEl.replaceChildren(
+      ...['w', 'b'].map((side) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'corner-btn';
+        btn.dataset.side = side;
+        btn.setAttribute('aria-pressed', String(prefs.side === side));
+        const svg = createPieceSvg('k', side);
+        if (svg) btn.append(svg);
+        btn.append(element('span', '', text.practice.sides[side]));
+        btn.addEventListener('click', () => {
+          const next = { ...prefs, side };
+          savePreferences(ctx.state.storage, next);
+          if (ctx.state.practice && !ctx.state.practice.started) {
+            ctx.state.practice.settings = { ...ctx.state.practice.settings, side };
+          }
+          renderOverview();
+        });
+        return btn;
+      }),
+    );
+  }
+
+  function renderCodex(records) {
+    const entries = pieceGuideStatus(records);
+    const collected = entries.filter((entry) => entry.status !== 'locked').length;
+    $('#codex-count').textContent = text.codex.progress(collected, entries.length);
+    $('#codex-grid').replaceChildren(
+      ...entries.map((entry) => {
+        const copy = text.codex.pieces[entry.id];
+        const card = element('li', 'codex-card', '');
+        card.dataset.piece = entry.id;
+        card.dataset.status = entry.status;
+        const expanded = entry.status !== 'locked' && expandedCodex.has(entry.id);
+
+        const front = element('div', 'codex-front', '');
+        const pieceWrap = element('span', 'codex-piece', '');
+        pieceWrap.setAttribute('aria-hidden', 'true');
+        const svg = createPieceSvg(entry.piece, entry.status === 'mastered' ? 'brass' : 'emerald');
+        if (svg) pieceWrap.append(svg);
+        if (entry.status === 'mastered') {
+          const seal = element('span', 'codex-seal', '');
+          const crown = createIconSvg('crown');
+          if (crown) seal.append(crown);
+          pieceWrap.append(seal);
+        }
+        const meta = element('div', 'codex-meta', '');
+        const statusText =
+          entry.status === 'mastered'
+            ? text.codex.masteredTag
+            : entry.status === 'collected'
+              ? text.codex.collectedTag
+              : text.codex.lockedTag;
+        meta.append(
+          element('span', 'codex-code', `${copy.code} · ${copy.name}`),
+          element('strong', '', copy.title),
+          element('span', 'codex-status', statusText),
+        );
+        front.append(pieceWrap, meta);
+
+        const guideCourse = lessons.find((course) => course.id === entry.guideLesson);
+        const reviewCourse = lessons.find((course) => course.id === entry.reviewLessonId) || guideCourse;
+        card.append(front);
+
+        if (entry.status === 'locked') {
+          card.append(element('p', 'codex-motto', text.codex.lockedHint(guideCourse ? guideCourse.title : copy.name)));
+          const actions = element('div', 'codex-actions', '');
+          const link = document.createElement('a');
+          link.className = 'secondary codex-link';
+          link.href = guideCourse ? lessonHref(guideCourse) : './#courses';
+          link.textContent = text.codex.goLesson;
+          actions.append(link);
+          card.append(actions);
+        } else {
+          card.append(element('p', 'codex-motto', copy.motto));
+          if (expanded) {
+            const back = element('div', 'codex-back', '');
+            back.id = `codex-back-${entry.id}`;
+            back.append(element('p', '', copy.rules), element('p', '', copy.special));
+            card.append(back);
+          }
+          const actions = element('div', 'codex-actions', '');
+          const toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.className = 'secondary codex-toggle';
+          toggle.setAttribute('aria-expanded', String(expanded));
+          if (expanded) toggle.setAttribute('aria-controls', `codex-back-${entry.id}`);
+          toggle.textContent = expanded ? text.codex.flipHide : text.codex.flipShow;
+          toggle.addEventListener('click', () => {
+            if (expandedCodex.has(entry.id)) expandedCodex.delete(entry.id);
+            else expandedCodex.add(entry.id);
+            renderCodex(records);
+          });
+          const link = document.createElement('a');
+          link.className = 'secondary codex-link';
+          link.href = reviewCourse ? lessonHref(reviewCourse) : './#courses';
+          link.textContent = text.codex.reviewLesson;
+          actions.append(toggle, link);
+          card.append(actions);
+        }
+        return card;
+      }),
+    );
+  }
+
+  function renderBadges(badgeModel) {
+    $('#badges-count').textContent = text.badges.count(badgeModel.earnedCount, badgeModel.total);
+    $('#badges-grid').replaceChildren(
+      ...badgeModel.badges.map((badge) => {
+        const copy = text.badges.items[badge.id];
+        const card = element('li', `badge-card${badge.earned ? ' is-earned' : ''}`, '');
+        card.dataset.badge = badge.id;
+        card.dataset.earned = String(badge.earned);
+        const medallion = element('span', 'badge-medallion', '');
+        medallion.setAttribute('aria-hidden', 'true');
+        const icon = renderBadgeIcon(badge.icon);
+        if (icon) medallion.append(icon);
+        const body = element('div', 'badge-body', '');
+        const titleRow = element('div', 'badge-title-row', '');
+        titleRow.append(element('strong', '', copy.title));
+        if (badge.earned) titleRow.append(element('span', 'badge-tag', text.badges.earnedTag));
+        body.append(titleRow, element('small', '', badge.earned ? copy.earned : copy.next));
+        card.append(medallion, body);
+        return card;
+      }),
+    );
+  }
+
   function renderOverview() {
     const session = ctx.state.session;
     const records = lessons.map((course) => session.read(course));
@@ -520,13 +756,21 @@ export function createOverviewView(ctx) {
         return item;
       }),
     );
+    const badgeModel = evaluateBadges({ records, history, mistakes, events });
+    renderMyCorner(records, badgeModel);
+    renderCodex(records);
+    renderBadges(badgeModel);
     renderDailyTasks(records, events, mistakes);
     renderMistakesCard(mistakes);
     renderPracticeHistory(history);
     renderParentReport(records, events, history);
+    ctx.applyCorner?.();
   }
 
   function bindEvents() {
+    $('#corner-edit-profile').addEventListener('click', () => {
+      ctx.profileView?.openCurrentEditor($('#corner-edit-profile'));
+    });
     $('#catalog-map-btn').addEventListener('click', () => {
       catalogMode = 'map';
       renderOverview();

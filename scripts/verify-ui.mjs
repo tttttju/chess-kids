@@ -988,7 +988,7 @@ try {
     `电脑最后一步没有在棋盘上标出：${JSON.stringify(whiteHighlight)}`,
   );
   const practiceMessage = await page.$eval('#practice-message', (element) => element.textContent);
-  check(practiceMessage.includes('电脑走了'), `电脑走棋后没有播报这一步：${practiceMessage}`);
+  check(practiceMessage.includes('慢悠悠小驹走了：'), `电脑走棋后没有用对手名字播报这一步：${practiceMessage}`);
   const whiteFirstSquare = await page.$eval('#practice-board [data-square]', (element) => element.dataset.square);
   check(whiteFirstSquare === 'a8', `执白时棋盘视角不正确（首格 ${whiteFirstSquare}）`);
   const practiceCompanion = await page.evaluate(() => ({
@@ -1217,8 +1217,13 @@ try {
     timeout: 15000,
   });
   const reviewAnalysis = await page.$eval('#practice-analysis', (element) => element.textContent);
-  check(reviewAnalysis.includes('电脑建议'), '结束页没有显示电脑建议');
+  check(
+    reviewAnalysis.includes('电脑建议') && reviewAnalysis.includes('明显失误'),
+    `结束页没有显示电脑建议或明显失误标签：${reviewAnalysis}`,
+  );
   check(reviewAnalysis.includes('h5-f7'), '电脑建议没有说明实际走法');
+  const blunderBadge = await page.$eval('#practice-analysis-list li', (el) => el.dataset.grade || '');
+  check(blunderBadge === 'blunder', `送后局面复盘标签应为 blunder（实际：${blunderBadge}）`);
   const savedAnalysis = await page.evaluate(() => {
     const history = JSON.parse(localStorage.getItem('chess-kids-practice-history-v1') || 'null');
     return history?.games?.[0]?.analysis?.length || 0;
@@ -2495,6 +2500,196 @@ try {
   );
   check(blockedOverflow <= 1, `屏蔽 Google Fonts 后首页横向溢出 ${blockedOverflow}px`);
   await pageF.screenshot({ path: join(shots, 'home-fonts-blocked.png'), fullPage: true });
+
+  // Stage 5: family match shortcut, named opponents, My Corner, Piece Codex,
+  // 12 Growth Badges, profile isolation of corner prefs, and good-move review.
+  const contextS5 = await browser.createBrowserContext();
+  try {
+    const page5 = await contextS5.newPage();
+    page5.on('dialog', (dialog) => dialog.accept());
+    page5.on('pageerror', (error) => errors.push(`S5 pageerror: ${error.message}`));
+    page5.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`S5 console: ${message.text()}`);
+    });
+    await page5.setViewport({ width: 1024, height: 768 });
+    await page5.goto(base + '/', { waitUntil: 'networkidle0' });
+    const familyCardVisible = await page5.$eval('#family-match-card', (el) => !el.hidden);
+    check(familyCardVisible, '首页未显示「和家长下一盘」入口卡片');
+    await page5.click('#family-match-start');
+    await page5.waitForFunction(
+      () =>
+        location.hash === '#online?mode=family' &&
+        !document.querySelector('#online-view')?.hidden &&
+        document.querySelector('#online-setup-heading')?.textContent?.trim() === '和家长下一盘',
+      { timeout: 5000 },
+    );
+    const familyHeading = await page5.$eval('#online-setup-heading', (el) => el.textContent.trim());
+    check(familyHeading === '和家长下一盘', `亲子模式标题不正确：${familyHeading}`);
+    await page5.goto(base + '/#online', { waitUntil: 'networkidle0' });
+    const regularHeading = await page5.$eval('#online-setup-heading', (el) => el.textContent.trim());
+    check(regularHeading === '和朋友下一盘', `普通联机标题未恢复：${regularHeading}`);
+
+    // Named opponents on practice setup
+    await page5.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+    const opponentsText = await page5.$eval('#practice-combos', (el) => el.textContent);
+    for (const name of ['慢悠悠小驹', '思思象骑士', '石铁高塔卫']) {
+      check(opponentsText.includes(name), `陪练设置页缺少对手名字：${name}`);
+    }
+    await page5.screenshot({ path: join(shots, 'practice-opponents.png'), fullPage: true });
+
+    // Good-move review badge via Scotch recapture (1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4)
+    await page5.evaluate(() => {
+      localStorage.setItem(
+        'chess-kids-game-v1',
+        JSON.stringify({
+          version: 1,
+          id: 'scotch-good-fixture',
+          settings: { side: 'w', assistance: 'learn', level: 1 },
+          moves: [
+            { from: 'e2', to: 'e4' },
+            { from: 'e7', to: 'e5' },
+            { from: 'g1', to: 'f3' },
+            { from: 'b8', to: 'c6' },
+            { from: 'd2', to: 'd4' },
+            { from: 'e5', to: 'd4' },
+            { from: 'f3', to: 'd4' },
+          ],
+        }),
+      );
+    });
+    await page5.reload({ waitUntil: 'networkidle0' });
+    await page5.waitForSelector('#practice-game:not([hidden])');
+    await page5.click('#practice-end');
+    await page5.waitForFunction(() => document.querySelectorAll('#practice-analysis-list li').length > 0, {
+      timeout: 15000,
+    });
+    const goodCheck = await page5.$eval('#practice-analysis-list li', (el) => ({
+      grade: el.dataset.grade || '',
+      text: el.textContent,
+    }));
+    check(
+      goodCheck.grade === 'good' && goodCheck.text.includes('好棋'),
+      `苏格兰开局好棋复盘标签异常：${JSON.stringify(goodCheck)}`,
+    );
+    await page5.screenshot({ path: join(shots, 'practice-analysis-good.png'), fullPage: true });
+
+    // Growth page initial locked states
+    await page5.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+    const initialStage5 = await page5.evaluate(() => ({
+      codexCards: document.querySelectorAll('#codex-grid .codex-card').length,
+      badgeCards: document.querySelectorAll('#badges-grid .badge-card').length,
+      walnutDisabled: Boolean(document.querySelector('#corner-themes [data-theme="walnut"]')?.disabled),
+      scarfDisabled: Boolean(document.querySelector('#corner-accessories [data-accessory="scarf"]')?.disabled),
+    }));
+    check(initialStage5.codexCards === 6, `棋子图鉴应有 6 张卡片（实际 ${initialStage5.codexCards}）`);
+    check(initialStage5.badgeCards === 12, `成长徽章应有 12 枚（实际 ${initialStage5.badgeCards}）`);
+    check(initialStage5.walnutDisabled && initialStage5.scarfDisabled, '未达标时主题与徽饰应处于锁定禁用状态');
+
+    // Seed 5 mastered lessons + 1 resolved mistake so walnut, scarf, rook codex & badges unlock
+    await page5.evaluate(() => {
+      const mastered = (moves) =>
+        JSON.stringify({
+          version: 3,
+          phase: 'practice',
+          moves,
+          errors: 0,
+          started: true,
+          progress: { hintLevel: 0, practiceDone: true, checks: [true], interval: 7, dueDay: 99999 },
+        });
+      localStorage.setItem('chess-kids-lesson-v1:board-basics', mastered([{ from: 'd4', to: 'e5' }]));
+      localStorage.setItem('chess-kids-lesson-v1', mastered([{ from: 'a1', to: 'a5' }]));
+      localStorage.setItem('chess-kids-lesson-v1:rook-horizontal', mastered([{ from: 'a1', to: 'e1' }]));
+      localStorage.setItem('chess-kids-lesson-v1:bishop-diagonal', mastered([{ from: 'c1', to: 'f4' }]));
+      localStorage.setItem('chess-kids-lesson-v1:knight-jump', mastered([{ from: 'b1', to: 'c3' }]));
+      localStorage.setItem(
+        'chess-kids-mistakes-v1',
+        JSON.stringify({
+          version: 1,
+          entries: [
+            {
+              id: 'lesson:rook-vertical',
+              source: 'lesson',
+              lessonId: 'rook-vertical',
+              knowledge: 'rook-move',
+              difficulty: 1,
+              wrongCount: 1,
+              streak: 2,
+              lastSeenDay: 20000,
+              dueDay: 20003,
+              resolved: true,
+            },
+          ],
+        }),
+      );
+    });
+    await page5.reload({ waitUntil: 'networkidle0' });
+    await page5.click('#corner-themes [data-theme="walnut"]');
+    await page5.click('#corner-accessories [data-accessory="scarf"]');
+    await page5.click('#codex-grid [data-piece="r"] .codex-toggle');
+    await page5.waitForSelector('#codex-back-r', { visible: true });
+
+    const unlockedCheck = await page5.evaluate(() => ({
+      theme: document.documentElement.dataset.boardTheme,
+      accessoryVisible: !document.querySelector('.companion-accessory')?.hidden,
+      accessoryId: document.querySelector('.companion-accessory')?.dataset.accessory,
+      codexExpanded: document
+        .querySelector('#codex-grid [data-piece="r"] .codex-toggle')
+        ?.getAttribute('aria-expanded'),
+      rookStatus: document.querySelector('#codex-grid [data-piece="r"]')?.dataset.status,
+      earnedBadges: [...document.querySelectorAll('#badges-grid .badge-card[data-earned="true"]')].map(
+        (el) => el.dataset.badge,
+      ),
+    }));
+    check(unlockedCheck.theme === 'walnut', `切换胡桃木棋盘风格失败：${unlockedCheck.theme}`);
+    check(
+      unlockedCheck.accessoryVisible && unlockedCheck.accessoryId === 'scarf',
+      `切换红巾徽饰失败：${JSON.stringify(unlockedCheck)}`,
+    );
+    check(unlockedCheck.codexExpanded === 'true', '棋子图鉴卡片未能展开背面');
+    check(
+      unlockedCheck.earnedBadges.includes('first-step') &&
+        unlockedCheck.earnedBadges.includes('independent-spark') &&
+        unlockedCheck.earnedBadges.includes('mistake-graduate'),
+      `已解锁徽章缺失：${JSON.stringify(unlockedCheck.earnedBadges)}`,
+    );
+    await page5.reload({ waitUntil: 'networkidle0' });
+    check(
+      (await page5.evaluate(() => document.documentElement.dataset.boardTheme)) === 'walnut',
+      '刷新后胡桃木棋盘主题未保留',
+    );
+    const smallGrowthS5 = await targetAudit(page5);
+    check(!smallGrowthS5.length, `阶段 5 成长页控件小于 44×44px：${JSON.stringify(smallGrowthS5)}`);
+    await page5.screenshot({ path: join(shots, 'growth-stage5-desktop.png'), fullPage: true });
+
+    await page5.setViewport({ width: 320, height: 720 });
+    await page5.evaluate(() => window.scrollTo(0, 0));
+    const overflowS5 = await page5.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    check(overflowS5 <= 1, `阶段 5 成长页在 320px 横向溢出 ${overflowS5}px`);
+    await page5.screenshot({ path: join(shots, 'growth-stage5-320.png'), fullPage: true });
+
+    // Profile isolation: adding a second profile starts with default classic theme & no accessory
+    await page5.setViewport({ width: 1024, height: 768 });
+    await page5.click('#profile-chip');
+    await page5.waitForSelector('#profile-dialog[open]', { visible: true });
+    await page5.click('#profile-dialog-add');
+    await page5.waitForSelector('#profile-editor-dialog[open]', { visible: true });
+    await page5.type('#profile-name-input', '小梅');
+    await page5.click('#profile-editor-save');
+    await page5.waitForNavigation({ waitUntil: 'networkidle0' });
+    const isolatedTheme = await page5.evaluate(() => ({
+      name: document.querySelector('#profile-chip-name')?.textContent,
+      theme: document.documentElement.dataset.boardTheme,
+      cornerRaw: localStorage.getItem('chess-kids-corner-v1'),
+    }));
+    check(
+      isolatedTheme.name === '小梅' && isolatedTheme.theme === 'classic',
+      `切换新档案后小天地装扮未隔离：${JSON.stringify(isolatedTheme)}`,
+    );
+  } finally {
+    await contextS5.close();
+  }
 
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {

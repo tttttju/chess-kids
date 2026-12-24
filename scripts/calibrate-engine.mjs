@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { Chess } from 'chess.js';
+import { RulesGame } from '../src/rules.js';
 import { analyzePosition, chooseMove, LEVELS, REVIEW_ANALYSIS } from '../src/engine-search.js';
+import { analyzeReview } from '../src/review-analysis.js';
 import { StockfishSession } from '../src/stockfish.js';
-import { CALIBRATION_POSITIONS, REVIEW_POSITIONS, moveKey } from '../tests/engine-positions.js';
+import { CALIBRATION_POSITIONS, REVIEW_POSITIONS, REVIEW_GRADE_FIXTURES, moveKey } from '../tests/engine-positions.js';
 
 const require = createRequire(import.meta.url);
 const initStockfish = require('stockfish');
@@ -114,6 +116,7 @@ try {
 const stockfishParams = stockfishSession.options;
 const stockfishMoveResults = [];
 const stockfishReviewResults = [];
+const stockfishGradeResults = [];
 if (!stockfishError) {
   for (const position of CALIBRATION_POSITIONS) {
     let analysis;
@@ -160,13 +163,37 @@ if (!stockfishError) {
     const hit = error ? false : !analysis.failed && analysis.completedDepth >= position.minDepth;
     stockfishReviewResults.push({ position, analysis, elapsed, hit, error });
   }
+  for (const fixture of REVIEW_GRADE_FIXTURES) {
+    const game = new RulesGame(fixture.fen);
+    for (const move of fixture.moves) game.move(move.from, move.to, move.promotion);
+    const started = performance.now();
+    let item = null;
+    let error = null;
+    try {
+      const reviewed = await analyzeReview({
+        game,
+        playerColor: fixture.playerColor,
+        facts: [],
+        analyze: (fen) => stockfishSession.analyze(fen),
+      });
+      item = reviewed.analysis.find((entry) => entry.grade === fixture.expectedGrade) || reviewed.analysis[0] || null;
+    } catch (failure) {
+      error = failure.message;
+    }
+    const elapsed = performance.now() - started;
+    const hit = !error && Boolean(item && item.grade === fixture.expectedGrade);
+    stockfishGradeResults.push({ fixture, item, elapsed, hit, error });
+  }
 }
 stockfishSession.terminate();
 const stockfishFailures = [
   ...stockfishMoveResults.filter((result) => !result.hit),
   ...stockfishReviewResults.filter((result) => !result.hit),
+  ...stockfishGradeResults.filter((result) => !result.hit),
 ];
-const stockfishTotal = stockfishError ? 1 : stockfishMoveResults.length + stockfishReviewResults.length;
+const stockfishTotal = stockfishError
+  ? 1
+  : stockfishMoveResults.length + stockfishReviewResults.length + stockfishGradeResults.length;
 const totalFailures = failures.length + reviewFailures.length + stockfishFailures.length + (stockfishError ? 1 : 0);
 const totalItems = results.length + reviewResults.length + stockfishTotal;
 
@@ -234,7 +261,7 @@ const reviewRows = reviewResults
       `| ${position.id} | ${analysis.completedDepth} | ${position.minDepth} | ${analysis.aborted ? '是' : '否'} | ${analysis.score ?? '—'} | ${analysis.nodes} | ${elapsed.toFixed(1)} | ${hit ? '通过' : '未通过'} |`,
   )
   .join('\n');
-const reviewProfile = `深度 ${REVIEW_ANALYSIS.depth}，静态搜索 ${REVIEW_ANALYSIS.quiescence}，节点上限 ${REVIEW_ANALYSIS.nodeLimit}，单次时间上限 ${REVIEW_ANALYSIS.timeLimitMs} ms，展示阈值 250 分。`;
+const reviewProfile = `深度 ${REVIEW_ANALYSIS.depth}，静态搜索 ${REVIEW_ANALYSIS.quiescence}，节点上限 ${REVIEW_ANALYSIS.nodeLimit}，单次时间上限 ${REVIEW_ANALYSIS.timeLimitMs} ms，三档阈值：好棋 ≤ 35 分、可以更好 120–249 分、明显失误 ≥ 250 分。`;
 
 const stockfishRows = stockfishMoveResults
   .map(
@@ -246,6 +273,12 @@ const stockfishReviewRows = stockfishReviewResults
   .map(
     ({ position, analysis, elapsed, hit, error }) =>
       `| ${position.id} | ${analysis ? analysis.completedDepth : '—'} | ${position.minDepth} | ${analysis ? (analysis.aborted ? '是' : '否') : '—'} | ${analysis && analysis.score !== null && analysis.score !== undefined ? analysis.score : '—'} | ${analysis ? analysis.nodes : '—'} | ${elapsed.toFixed(1)} | ${hit ? '通过' : '未通过'}${error ? `（${error}）` : ''} |`,
+  )
+  .join('\n');
+const stockfishGradeRows = stockfishGradeResults
+  .map(
+    ({ fixture, item, elapsed, hit, error }) =>
+      `| ${fixture.id} | ${fixture.expectedGrade} | ${item ? item.grade : '—'} | ${item ? item.kind : '—'} | ${item ? item.loss : '—'} | ${item ? item.completedDepth : '—'} | ${elapsed.toFixed(1)} | ${hit ? '通过' : '未通过'}${error ? `（${error}）` : ''} |`,
   )
   .join('\n');
 const stockfishSection = stockfishError
@@ -265,6 +298,12 @@ ${stockfishRows}
 | 局面 | 完成深度 | 要求 | 中断 | 评分 | 节点 | 耗时(ms) | 结果 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${stockfishReviewRows}
+
+### 复盘三档分级（Stockfish）
+
+| 局面 | 预期档位 | 实际档位 | 类型 | 厘兵差 | 完成深度 | 耗时(ms) | 结果 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${stockfishGradeRows}
 `;
 
 const selfPlayLines = selfPlay
@@ -341,6 +380,13 @@ ${stockfishReviewResults
   .map(
     (failure) =>
       `- Stockfish 复盘 / ${failure.position.id}：${failure.error || `完成深度 ${failure.analysis?.completedDepth ?? 0}，中止 ${failure.analysis?.aborted}`}`,
+  )
+  .join('\n')}
+${stockfishGradeResults
+  .filter((failure) => !failure.hit)
+  .map(
+    (failure) =>
+      `- Stockfish 三档复盘 / ${failure.fixture.id}：${failure.error || `预期 ${failure.fixture.expectedGrade}，实际 ${failure.item?.grade ?? '无'}`}`,
   )
   .join('\n')}
 ${totalFailures === 0 ? '全部通过。' : ''}

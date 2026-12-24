@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  STORAGE_KEYS,
+  PERSONAL_KEYS,
+  isPersonalKey,
   load,
   save,
   freshRecord,
@@ -9,6 +12,9 @@ import {
   loadPracticeHistory,
   savePracticeResult,
   updatePracticeAnalysis,
+  loadCornerPreferences,
+  saveCornerPreferences,
+  normalizeAnalysisGrade,
 } from '../src/storage.js';
 import { localDay } from '../src/progress.js';
 import { lessons } from '../src/courses.js';
@@ -241,4 +247,86 @@ test('分析字段损坏时丢弃分析但保留对局与规则事实', () => {
   assert.equal(loaded.games.length, 1);
   assert.deepEqual(loaded.games[0].analysis, []);
   assert.deepEqual(loaded.games[0].moves, record.moves);
+});
+
+test('三档复盘支持 good-move、grade 和最多 3 条记录，旧记录无 grade 时兼容推导', () => {
+  const storage = memory();
+  const fen = '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1';
+  const analysis = [
+    {
+      grade: 'good',
+      kind: 'good-move',
+      fen,
+      played: { from: 'a1', to: 'a8' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 0,
+      completedDepth: 14,
+    },
+    {
+      grade: 'blunder',
+      kind: 'material-loss',
+      fen,
+      played: { from: 'a1', to: 'a2' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 400,
+      completedDepth: 14,
+    },
+    {
+      grade: 'inaccuracy',
+      kind: 'position-loss',
+      fen,
+      played: { from: 'a1', to: 'b1' },
+      suggested: { from: 'a1', to: 'a8' },
+      loss: 160,
+      completedDepth: 14,
+    },
+  ];
+  assert.equal(savePracticeResult(storage, historyRecord('graded', { analysis })), true);
+  assert.deepEqual(loadPracticeHistory(storage).games[0].analysis, analysis);
+
+  // Reject 4 entries or unknown grade.
+  assert.equal(updatePracticeAnalysis(storage, 'graded', [...analysis, analysis[0]]), false);
+  assert.equal(updatePracticeAnalysis(storage, 'graded', [{ ...analysis[0], grade: 'super' }]), false);
+
+  assert.equal(normalizeAnalysisGrade({ kind: 'good-move', loss: 0 }), 'good');
+  assert.equal(normalizeAnalysisGrade({ kind: 'missed-mate', loss: 0 }), 'blunder');
+  assert.equal(normalizeAnalysisGrade({ kind: 'material-loss', loss: 300 }), 'blunder');
+  assert.equal(normalizeAnalysisGrade({ kind: 'position-loss', loss: 150 }), 'inaccuracy');
+  assert.equal(normalizeAnalysisGrade({ grade: 'good', kind: 'position-loss', loss: 200 }), 'good');
+});
+
+test('小天地装扮键纳入个人键隔离，读写、损坏修复与不可用降级正常', () => {
+  assert.equal(STORAGE_KEYS.corner, 'chess-kids-corner-v1');
+  assert.ok(PERSONAL_KEYS.includes(STORAGE_KEYS.corner));
+  assert.equal(isPersonalKey(STORAGE_KEYS.corner), true);
+
+  const storage = memory();
+  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'classic', companionAccessory: 'none' });
+  assert.equal(saveCornerPreferences(storage, { boardTheme: 'walnut', companionAccessory: 'scarf' }), true);
+  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'walnut', companionAccessory: 'scarf' });
+
+  // Invalid fields fall back safely when saving.
+  assert.equal(saveCornerPreferences(storage, { boardTheme: 'unknown', companionAccessory: 'bad' }), true);
+  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'classic', companionAccessory: 'none' });
+
+  // Corrupt JSON repairs silently to defaults.
+  storage.setItem(STORAGE_KEYS.corner, '{broken');
+  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'classic', companionAccessory: 'none' });
+  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEYS.corner)), {
+    version: 1,
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
+
+  // Storage throwing returns default and false without throwing.
+  const denied = {
+    getItem() {
+      throw new Error('denied');
+    },
+    setItem() {
+      throw new Error('denied');
+    },
+  };
+  assert.deepEqual(loadCornerPreferences(denied), { boardTheme: 'classic', companionAccessory: 'none' });
+  assert.equal(saveCornerPreferences(denied, { boardTheme: 'walnut', companionAccessory: 'scarf' }), false);
 });
