@@ -1,534 +1,2107 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="claude:viewport-fit-sides" content="cover">
-<title>规则动画 · 小小棋手</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#07090a">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="小小棋手">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+XiaoWei&display=swap">
-<link rel="preload" href="assets/fonts/zcool-xiaowei-title.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face{
-  font-family:"ZCOOL XiaoWei";
-  font-style:normal;
-  font-weight:400;
-  font-display:swap;
-  src:url("assets/fonts/zcool-xiaowei-title.woff2") format("woff2");
-  unicode-range:U+002F,U+0030-0039,U+00B7,U+2160-2168,U+4E00-9FFF,U+FF0C,U+FF1F;
-}
-/* 布局：棋盘如祭坛居左，右侧是一页讲义，底部一条十三课的星轨。单一夜色世界，不随主题切换。 */
-:root{
-  color-scheme:dark;
-  --ink:#07090a; --ink-2:#0f1716; --moss:#1c3a32; --moss-hi:#28524a;
-  --stone:#cdbf9b; --stone-lo:#b3a47e;
-  --gold:#c8a55f; --gold-hi:#f1dca6; --bone:#f4ecd8; --dim:#b6af99; --faint:#8e8a78;
-  --blood:#b23a48; --blood-hi:#ee7480;
-  --f-display:"ZCOOL XiaoWei","Noto Serif SC","Source Han Serif CN","Songti SC","STZhongsong","Noto Serif CJK SC","STSong",serif;
-  --f-body:"Noto Serif SC","Source Han Serif CN","Songti SC","Noto Serif CJK SC","STSong",serif;
-  --f-latin:"Cinzel","Trajan Pro",Georgia,"Times New Roman",serif;
-  --f-ital:"Cormorant Garamond",Georgia,"Times New Roman",serif;
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
-  --spd:1;
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{
-  background:
-    radial-gradient(90% 70% at 28% 46%, #17302a 0%, rgba(15,23,22,.6) 45%, transparent 75%),
-    radial-gradient(60% 50% at 88% 8%, rgba(200,165,95,.10), transparent 70%),
-    linear-gradient(180deg,#0b1112,var(--ink));
-  background-color:var(--ink);
-  color:var(--bone); font-family:var(--f-body); font-size:16px; line-height:1.75;
-  overflow-x:hidden;
-}
-#motes,.grain{position:fixed; inset:0; width:100%; height:100%; pointer-events:none}
-.grain{background-image:var(--grain); opacity:.14; mix-blend-mode:overlay}
-.candle{position:fixed; width:46vmax; height:46vmax; border-radius:50%; pointer-events:none;
-  background:radial-gradient(closest-side, rgba(226,170,90,.13), transparent); animation:flicker 5.5s ease-in-out infinite}
-.candle.a{left:-18vmax; top:-20vmax}
-.candle.b{right:-20vmax; bottom:-24vmax; animation-delay:-2.3s}
-@keyframes flicker{0%,100%{opacity:.75}22%{opacity:1}41%{opacity:.82}63%{opacity:.96}80%{opacity:.7}}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <title>规则动画 · 小小棋手</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0b1512" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="小小棋手" />
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23173b32' stroke='%23a97e34' stroke-width='6'/%3E%3Ctext x='50' y='73' font-size='62' text-anchor='middle' fill='%23f4de9c'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+XiaoWei&display=swap"
+    />
+    <link rel="preload" href="assets/fonts/zcool-xiaowei-title.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: 'ZCOOL XiaoWei';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('assets/fonts/zcool-xiaowei-title.woff2') format('woff2');
+        unicode-range: U+002F, U+0030-0039, U+00B7, U+2160-2168, U+4E00-9FFF, U+FF0C, U+FF1F;
+      }
 
-.app{position:relative; min-height:100%; display:grid; grid-template-rows:auto 1fr auto; gap:clamp(12px,2.4vh,28px);
-  padding-block:clamp(14px,2.6vh,30px);
-  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
-  max-width:1280px; margin:0 auto}
+      /* 布局：棋盘如夜课剧场居左，右侧是开放式讲义手札，底部十三课星轨。
+         与主站夜课剧场共享深林绿与暖烛黄铜血脉。 */
+      :root {
+        color-scheme: dark;
+        --ink: #0b1512;
+        --ink-2: #12221d;
+        --moss: #2c5246;
+        --moss-hi: #346254;
+        --stone: #cfc2a3;
+        --stone-lo: #b6a785;
+        --gold: #dfb86e;
+        --gold-hi: #f4de9c;
+        --bone: #f2ead7;
+        --dim: #b8c2b9;
+        --faint: #84938a;
+        --blood: #b23a48;
+        --blood-hi: #ee7480;
+        --f-display:
+          'ZCOOL XiaoWei', 'Noto Serif SC', 'Source Han Serif CN', 'Songti SC', 'STZhongsong', 'Noto Serif CJK SC',
+          'STSong', serif;
+        --f-body: 'Noto Serif SC', 'Source Han Serif CN', 'Songti SC', 'Noto Serif CJK SC', 'STSong', serif;
+        --f-latin: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+        --f-ital: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+        --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+        --spd: 1;
+      }
 
-/* 页眉 */
-.mast{display:flex; align-items:center; gap:16px; font-family:var(--f-latin); font-size:11px; letter-spacing:.34em; text-transform:uppercase; color:var(--dim)}
-.mast::before,.mast::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(200,165,95,.45))}
-.mast::after{transform:scaleX(-1)}
-.mast i{font-style:normal; color:var(--gold); font-size:8px}
-.mast span{white-space:nowrap}
-.mast .return-home{display:inline-flex; align-items:center; min-height:44px; color:var(--gold-hi); font-family:var(--f-body); font-size:14px; font-weight:600; letter-spacing:.06em; text-underline-offset:4px; text-decoration-thickness:1px}
-.mast .cn{font-family:var(--f-display); letter-spacing:.5em; font-size:14px; color:var(--gold-hi); text-indent:.5em}
+      * {
+        box-sizing: border-box;
+      }
 
-/* 舞台 */
-.stage{display:grid; grid-template-columns:auto minmax(280px,400px); justify-content:center; align-items:center; gap:clamp(28px,5vw,76px); min-width:0}
-.boardwrap{width:min(calc(100vh - 215px), 56vw, 720px); min-width:260px; max-width:100%}
-.frame{position:relative; padding:24px; border-radius:3px;
-  background:linear-gradient(145deg,#231b12,#0e0b08 60%,#1a140d);
-  box-shadow:0 0 0 1px rgba(200,165,95,.55), 0 0 0 5px #0c0a07, 0 0 0 6px rgba(200,165,95,.25),
-             0 40px 80px -20px rgba(0,0,0,.9), 0 0 120px -30px rgba(200,165,95,.28)}
-.frame::before{content:""; position:absolute; inset:0; background-image:var(--grain); opacity:.25; mix-blend-mode:overlay; pointer-events:none}
-.coords{position:absolute; display:grid; font-family:var(--f-latin); font-size:10px; color:rgba(200,165,95,.75); place-items:center; pointer-events:none}
-.coords.files{left:24px; right:24px; bottom:0; height:24px; grid-template-columns:repeat(8,1fr)}
-.coords.ranks{top:24px; bottom:24px; left:0; width:24px; grid-template-rows:repeat(8,1fr)}
-.board{position:relative; aspect-ratio:1; max-width:100%; container-type:inline-size; overflow:hidden;
-  background:repeating-conic-gradient(var(--moss) 0 25%, var(--stone) 0 50%) 0 0/25% 25%;
-  box-shadow:0 0 0 1px rgba(241,220,166,.6), inset 0 0 60px rgba(0,0,0,.45)}
-.board::after{content:""; position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(120% 120% at 30% 20%, rgba(255,236,190,.14), transparent 55%), var(--grain); mix-blend-mode:soft-light; opacity:.9}
-.board.jolt{animation:jolt .28s}
-@keyframes jolt{25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1.5px,1.5px)}75%{transform:translate(1px,1px)}}
-.layer{position:absolute; inset:0; pointer-events:none}
-#paths,#fx{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+      html,
+      body {
+        height: 100%;
+      }
 
-/* 标记 */
-.mark{position:absolute; width:12.5%; height:12.5%; animation:markIn .4s both; animation-delay:var(--d,0ms)}
-@keyframes markIn{from{opacity:0; transform:scale(.6)}}
-.mark.dot::after{content:""; position:absolute; inset:39%; background:var(--gold-hi); transform:rotate(45deg); box-shadow:0 0 10px 1px var(--gold), 0 0 0 1px rgba(60,40,10,.5)}
-.mark.cap{box-shadow:inset 0 0 0 2px var(--gold-hi), inset 0 0 22px rgba(241,220,166,.65); animation:markIn .4s both, throb 1.1s ease-in-out infinite}
-@keyframes throb{50%{box-shadow:inset 0 0 0 2px var(--gold-hi), inset 0 0 8px rgba(241,220,166,.4)}}
-.mark.from{background:rgba(241,220,166,.2); box-shadow:inset 0 0 0 2px rgba(241,220,166,.75)}
-.mark.tint{background:rgba(241,220,166,.38); box-shadow:inset 0 0 0 1px rgba(255,243,207,.8), inset 0 0 16px rgba(241,220,166,.6)}
-.mark.danger{background:rgba(178,58,72,.5); box-shadow:inset 0 0 0 1px rgba(238,116,128,.7), inset 0 0 18px rgba(120,10,25,.6)}
-.mark.block::before,.mark.block::after{content:""; position:absolute; left:22%; right:22%; top:calc(50% - 1.5px); height:3px; border-radius:2px; background:var(--blood-hi); box-shadow:0 0 8px var(--blood), 0 0 0 1px rgba(40,0,5,.6); transform:rotate(45deg)}
-.mark.block::after{transform:rotate(-45deg)}
-#paths polyline{fill:none; stroke:var(--gold-hi); stroke-width:.07; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; animation:draw .7s ease-out forwards; filter:drop-shadow(0 0 .08px var(--gold))}
-#paths circle{fill:var(--gold-hi); opacity:0; animation:fadeIn .3s .6s forwards}
-#paths .red polyline{stroke:var(--blood-hi)} #paths .red circle{fill:var(--blood-hi)}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes fadeIn{to{opacity:1}}
+      body {
+        margin: 0;
+        background:
+          radial-gradient(88% 68% at 28% 44%, #19362e 0%, rgba(16, 31, 26, 0.65) 48%, transparent 78%),
+          radial-gradient(62% 52% at 88% 10%, rgba(223, 184, 110, 0.11), transparent 70%),
+          linear-gradient(180deg, #0e1c18 0%, var(--ink) 100%);
+        background-color: var(--ink);
+        color: var(--bone);
+        font-family: var(--f-body);
+        font-size: 16px;
+        line-height: 1.75;
+        overflow-x: hidden;
+      }
 
-/* 棋子 */
-.pc{position:absolute; left:0; top:0; width:12.5%; height:12.5%; transition:transform calc(700ms / var(--spd)) cubic-bezier(.55,.05,.2,1)}
-.pc svg{display:block; width:100%; height:100%; overflow:visible; stroke-width:.95; stroke-linejoin:round; filter:drop-shadow(0 2.5px 2px rgba(0,0,0,.6)); transition:transform .8s, filter .8s}
-.pc.w{--eye:#6d5830} .pc.w svg{fill:url(#g-ivory); stroke:#5b4a28}
-.pc.b{--eye:#d7b672} .pc.b svg{fill:url(#g-onyx); stroke:#c3a160}
-.pc.moving{z-index:5}
-.pc.in svg{animation:arrive .65s both; animation-delay:var(--d,0ms)}
-@keyframes arrive{from{opacity:0; transform:translateY(-38%) scale(.7); filter:blur(3px) brightness(2.2)}}
-.pc.out svg{animation:vanish .3s both}
-@keyframes vanish{to{opacity:0; transform:scale(.7)}}
-.pc.hop svg{animation:hop calc(700ms / var(--spd)) ease-in-out}
-@keyframes hop{50%{transform:translateY(-22%) scale(1.28); filter:drop-shadow(0 12px 6px rgba(0,0,0,.5))}}
-.pc.shatter svg{animation:crack .26s both}
-@keyframes crack{40%{transform:scale(1.15); filter:brightness(3)}100%{transform:scale(.5); opacity:0}}
-.pc.flash svg{animation:flash .8s both; animation-delay:var(--d,0ms)}
-@keyframes flash{35%{transform:translateY(-10%) scale(1.14); filter:drop-shadow(0 0 7px var(--gold-hi)) brightness(1.3)}}
-.pc.check svg{animation:alarm .9s ease-in-out infinite}
-@keyframes alarm{50%{filter:drop-shadow(0 0 9px var(--blood-hi)) drop-shadow(0 0 3px var(--blood-hi))}}
-.pc.deny svg{animation:shake .5s}
-@keyframes shake{20%,60%{transform:translateX(-9%)}40%,80%{transform:translateX(9%)}}
-.pc.fallen svg{transform:rotate(84deg) translate(6%,4%); filter:grayscale(.7) brightness(.55) drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+      #motes,
+      .grain {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
 
-#note{position:absolute; left:50%; top:3.2%; transform:translate(-50%,-6px); width:max-content; max-width:92%; text-align:center;
-  padding:.35em 1.1em; font-size:clamp(12px,2.6cqw,16px); line-height:1.5; color:var(--gold-hi); letter-spacing:.08em;
-  background:rgba(7,9,10,.88); border:1px solid rgba(200,165,95,.55); border-radius:2px; opacity:0; transition:opacity .4s, transform .4s; pointer-events:none}
-#note.show{opacity:1; transform:translate(-50%,0)}
-#voice-hint{position:absolute; left:50%; bottom:3.2%; transform:translate(-50%,6px); width:max-content; max-width:92%; text-align:center;
-  padding:.35em 1.1em; font-size:clamp(12px,2.6cqw,15px); line-height:1.5; color:var(--gold-hi); letter-spacing:.08em;
-  background:rgba(7,9,10,.92); border:1px solid rgba(200,165,95,.65); border-radius:2px; opacity:0; transition:opacity .4s, transform .4s; pointer-events:none}
-#voice-hint.show{opacity:1; transform:translate(-50%,0)}
-#stamp{position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:1.2cqw; text-align:center; pointer-events:none; opacity:0; transition:opacity .7s;
-  background:radial-gradient(closest-side, rgba(5,7,8,.9), rgba(5,7,8,.55) 62%, transparent)}
-#stamp.show{opacity:1}
-#stamp b{font:400 16cqw/1.1 var(--f-display); letter-spacing:.18em; text-indent:.18em; transform:scale(1.25); transition:transform 1.1s cubic-bezier(.2,.8,.2,1);
-  background:linear-gradient(180deg,#fff3cf,var(--gold) 60%,#8a6a2f); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 18px rgba(200,165,95,.45))}
-#stamp.show b{transform:none}
-#stamp span{font:400 2.6cqw var(--f-latin); letter-spacing:.5em; text-indent:.5em; color:var(--gold); display:flex; align-items:center; gap:1.6cqw}
-#stamp span::before,#stamp span::after{content:""; width:9cqw; height:1px; background:linear-gradient(90deg,transparent,var(--gold))}
-#stamp span::after{transform:scaleX(-1)}
+      .grain {
+        background-image: var(--grain);
+        opacity: 0.11;
+        mix-blend-mode: overlay;
+      }
 
-/* 讲义 */
-.panel{min-width:0; display:flex; flex-direction:column; gap:14px}
-.panel.swap > *{animation:rise .7s both}
-.panel.swap > :nth-child(2){animation-delay:.06s}.panel.swap > :nth-child(3){animation-delay:.12s}.panel.swap > :nth-child(4){animation-delay:.2s}
-@keyframes rise{from{opacity:.7; transform:translateY(8px)}}
-.eyebrow{margin:0; font-family:var(--f-latin); font-size:12px; letter-spacing:.32em; color:var(--gold); display:flex; align-items:center; gap:12px; flex-wrap:wrap}
-.eyebrow b{font-weight:400; font-family:var(--f-body); letter-spacing:.3em; color:var(--dim)}
-.eyebrow b em{font-style:normal; font-family:var(--f-latin); color:var(--gold-hi)}
-h1{margin:0; font:400 clamp(44px,4.6vw,64px)/1.12 var(--f-display); letter-spacing:.08em; text-wrap:balance;
-  background:linear-gradient(180deg,#fff6da 10%,var(--gold) 70%,#9a7838); -webkit-background-clip:text; background-clip:text; color:transparent}
-h1.long{font-size:clamp(36px,4.2vw,56px)}
-.motto{margin:0; color:var(--dim); font-size:15px; letter-spacing:.14em; padding-bottom:16px; border-bottom:1px solid rgba(200,165,95,.22); position:relative}
-.motto::after{content:""; position:absolute; left:0; bottom:-3.5px; width:6px; height:6px; background:var(--gold); transform:rotate(45deg)}
-.points{list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:14px}
-.points li{position:relative; padding-left:24px; color:var(--faint); font-size:15.5px; line-height:1.85; transition:color .6s; text-align:left}
-.points li::before{content:""; position:absolute; left:3px; top:.72em; width:7px; height:7px; border:1px solid currentColor; transform:rotate(45deg); transition:background .6s, box-shadow .6s}
-.points li.done{color:var(--dim)}
-.points li.on{color:var(--bone)}
-.points li.on::before{background:var(--gold-hi); border-color:var(--gold-hi); box-shadow:0 0 10px var(--gold)}
+      .candle {
+        position: fixed;
+        width: 46vmax;
+        height: 46vmax;
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(closest-side, rgba(232, 182, 102, 0.14), transparent);
+        animation: flicker 5.5s ease-in-out infinite;
+      }
 
-/* 控制 */
-.controls{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:clamp(16px,3vw,36px)}
-.btns{display:flex; align-items:center; gap:8px}
-button{font:inherit; color:inherit; background:none; border:0; cursor:pointer; padding:0}
-button:focus-visible{outline:1px solid var(--gold-hi); outline-offset:3px}
-.btn{width:38px; height:38px; display:grid; place-items:center; border-radius:50%; color:var(--gold); border:1px solid rgba(200,165,95,.3); transition:color .2s, border-color .2s, background .2s}
-.btn:hover{color:var(--gold-hi); border-color:var(--gold-hi); background:rgba(200,165,95,.08)}
-.btn[aria-pressed="false"]{color:var(--faint); border-color:rgba(143,140,121,.35)}
-.btn svg{width:14px; height:14px; fill:currentColor}
-.btn.main{width:50px; height:50px; border-color:var(--gold); box-shadow:0 0 24px -6px var(--gold), inset 0 0 12px rgba(200,165,95,.15)}
-.btn.main svg{width:17px; height:17px}
-.btn.speed{width:auto; padding:0 13px; border-radius:19px; font-family:var(--f-ital); font-size:16px; letter-spacing:.04em; font-variant-numeric:tabular-nums lining-nums; min-width:58px}
-.timeline{position:relative; display:flex; min-width:0}
-.timeline::before,.timeline .fill{content:""; position:absolute; top:13px; left:calc(100% / 26); height:1px}
-.timeline::before{right:calc(100% / 26); background:rgba(200,165,95,.22)}
-.timeline .fill{width:calc((100% - 100% / 13) * var(--p,0)); background:linear-gradient(90deg,var(--gold),var(--gold-hi)); box-shadow:0 0 8px var(--gold); transition:width .6s}
-.tick{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:7px; padding:8px 0 2px; position:relative; font-family:var(--f-latin); font-size:10px; letter-spacing:.06em; color:var(--faint); transition:color .3s}
-.tick::before{content:""; width:9px; height:9px; transform:rotate(45deg); background:var(--ink); border:1px solid rgba(200,165,95,.45); transition:all .3s}
-.tick.past{color:var(--dim)} .tick.past::before{background:var(--gold); border-color:var(--gold)}
-.tick:hover{color:var(--gold-hi)} .tick:hover::before{border-color:var(--gold-hi)}
-.tick[aria-current="true"]{color:var(--gold-hi)}
-.tick[aria-current="true"]::before{background:var(--gold-hi); border-color:var(--gold-hi); box-shadow:0 0 0 4px rgba(200,165,95,.18), 0 0 14px var(--gold); transform:rotate(45deg) scale(1.25)}
+      .candle.a {
+        left: -18vmax;
+        top: -20vmax;
+      }
 
-@media (max-width:860px){
-  .stage{grid-template-columns:minmax(0,1fr); gap:20px; align-items:start}
-  .boardwrap{width:min(100%, 520px, calc(100vh - 300px)); margin:0 auto}
-  .frame{padding:16px} .coords.files{left:16px; right:16px; height:16px} .coords.ranks{top:16px; bottom:16px; width:16px} .coords{font-size:10px}
-  .panel{gap:8px; max-width:520px; width:100%; margin:0 auto}
-  h1,h1.long{font-size:34px}
-  .motto{font-size:13px; padding-bottom:12px}
-  .points li:not(.on){display:none}
-  .points li{font-size:15px; min-height:5.6em}
-  .controls{grid-template-columns:minmax(0,1fr); justify-items:center; gap:10px}
-  .timeline{width:100%} .tick{font-size:10px; letter-spacing:0}
-  .mast .side{display:none}
-}
-html.is-embed .mast, html.is-embed .timeline{display:none}
-html.is-embed .app{grid-template-rows:1fr auto; gap:12px; padding-block:10px 14px}
-html.is-embed .boardwrap{width:min(calc(100vh - 130px), 52vw, 520px)}
-html.is-embed .controls{grid-template-columns:auto; justify-content:center}
-@media (prefers-reduced-motion:reduce){
-  .candle,.pc.in svg,.pc.hop svg,.pc.flash svg,.panel.swap > *{animation:none}
-  #motes{display:none}
-}
-</style>
-</head>
-<body style="margin:0">
+      .candle.b {
+        right: -20vmax;
+        bottom: -24vmax;
+        animation-delay: -2.3s;
+      }
 
-<canvas id="motes" aria-hidden="true"></canvas>
-<div class="candle a" aria-hidden="true"></div><div class="candle b" aria-hidden="true"></div>
-<div class="grain" aria-hidden="true"></div>
+      @keyframes flicker {
+        0%,
+        100% {
+          opacity: 0.76;
+        }
+        22% {
+          opacity: 1;
+        }
+        41% {
+          opacity: 0.84;
+        }
+        63% {
+          opacity: 0.96;
+        }
+        80% {
+          opacity: 0.72;
+        }
+      }
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="g-ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#e9dcba"/><stop offset="1" stop-color="#b9a676"/></linearGradient>
-    <linearGradient id="g-onyx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b5f59"/><stop offset=".45" stop-color="#1a2422"/><stop offset="1" stop-color="#050707"/></linearGradient>
-    <g id="base"><path d="M15 32h15l1.5 3.6h-18z"/><path d="M10.5 39.5v-2.5q0-1.4 1.4-1.4h21.2q1.4 0 1.4 1.4v2.5z"/></g>
-    <symbol id="pc-P" viewBox="0 0 45 45"><path d="M19.3 21.5C19 26 17 28.5 15.5 32h14c-1.5-3.5-3.5-6-3.8-10.5z"/><path d="M16.5 20.4q6-2.2 12 0v2.1q-6-1.6-12 0z"/><circle cx="22.5" cy="13.6" r="5.2"/><use href="#base"/></symbol>
-    <symbol id="pc-R" viewBox="0 0 45 45"><path d="M15.5 32l1.3-13.5h11.4L29.5 32z"/><path d="M12.5 18.5v-9h4.2v3h3.4v-3h4.8v3h3.4v-3h4.2v9z"/><use href="#base"/></symbol>
-    <symbol id="pc-B" viewBox="0 0 45 45"><path d="M17 32c1.8-2 2.6-3.6 2.8-5.5h5.4c.2 1.9 1 3.5 2.8 5.5z"/><path d="M22.5 8.2c4.6 3.6 6.8 7.4 6.8 10.9 0 3.3-2.6 6.1-6.8 6.1s-6.8-2.8-6.8-6.1c0-3.5 2.2-7.3 6.8-10.9z"/><path d="M16 25h13v2.4H16z"/><circle cx="22.5" cy="6.6" r="1.9"/><path d="M24.3 12.8l-3.6 5.4" fill="none" stroke="var(--eye)" stroke-width="1.3" stroke-linecap="round"/><use href="#base"/></symbol>
-    <symbol id="pc-N" viewBox="0 0 45 45"><path d="M15 32c.2-6.5 4-9.500 5-13.6-2.400 1.600-4.600 3.600-7.200 3.400-2.200-.2-2.900-2.300-1.800-4.100l6-7.400.9-4.300 3.300 2.700c7 .6 11.300 6.300 11.300 14.300 0 3.600-.9 6.600-1.500 9z"/><path d="M22.400 11.800c3.800 1.700 6.200 5.700 6.300 11.200" fill="none" stroke="var(--eye)" stroke-width=".9" stroke-linecap="round" opacity=".65"/><circle cx="17.5" cy="13.700" r="1.100" fill="var(--eye)" stroke="none"/><use href="#base"/></symbol>
-    <symbol id="pc-Q" viewBox="0 0 45 45"><path d="M11.500 14 16 28h13l4.500-14-5 7-.5-10-3.500 9-2-10-2 10-3.500-9-.5 10z"/><path d="M16 28h13l1 4H15z"/><circle cx="11.500" cy="12.600" r="1.800"/><circle cx="17" cy="9.600" r="1.800"/><circle cx="22.500" cy="8.600" r="1.800"/><circle cx="28" cy="9.600" r="1.800"/><circle cx="33.500" cy="12.600" r="1.800"/><use href="#base"/></symbol>
-    <symbol id="pc-K" viewBox="0 0 45 45"><path d="M21.400 3.500h2.200v2.800h2.800v2.200h-2.800v8h-2.200v-8h-2.800V6.300h2.800z"/><path d="M22.500 16.500c3.200-3.600 9.500-2.600 9.500 2.200 0 3.600-2.600 6.200-3 9.300H16c-.4-3.100-3-5.700-3-9.300 0-4.800 6.300-5.800 9.500-2.200z"/><path d="M22.500 17.500V27" fill="none" stroke="var(--eye)" stroke-width=".9" stroke-linecap="round" opacity=".65"/><path d="M16 28h13l1 4H15z"/><use href="#base"/></symbol>
-  </defs>
-</svg>
+      .app {
+        position: relative;
+        min-height: 100%;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: clamp(12px, 2.2vh, 26px);
+        padding-block: clamp(12px, 2.2vh, 26px);
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        max-width: 1280px;
+        margin: 0 auto;
+      }
 
-<div class="app">
-  <header class="mast"><a class="return-home" href="./index.html">← 小小棋手</a><span class="side">Ludus Scaccorum</span><i>◆</i><span class="cn">规则动画课</span><i>◆</i><span class="side">Lectiones XIII</span></header>
+      /* 页眉 */
+      .mast {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--f-latin);
+        font-size: 11px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
 
-  <main class="stage">
-    <section class="boardwrap" aria-label="演示棋盘">
-      <div class="frame">
-        <div class="coords ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
-        <div class="coords files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
-        <div class="board" id="board">
-          <div class="layer" id="marks"></div>
-          <svg id="paths" viewBox="0 0 8 8" aria-hidden="true"></svg>
-          <div class="layer" id="pieces"></div>
-          <div class="layer" id="marksTop"></div>
-          <canvas id="fx" aria-hidden="true"></canvas>
-          <div id="note" role="status"></div>
-          <div id="voice-hint" role="status">点一下画面，开启讲解配音</div>
-          <div id="stamp"><b></b><span></span></div>
+      .mast::before,
+      .mast::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(223, 184, 110, 0.45));
+      }
+
+      .mast::after {
+        transform: scaleX(-1);
+      }
+
+      .mast i {
+        font-style: normal;
+        color: var(--gold);
+        font-size: 8px;
+        flex: none;
+      }
+
+      .mast span {
+        white-space: nowrap;
+      }
+
+      .mast .return-home {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 44px;
+        padding: 0 0.7rem 0 0.55rem;
+        border: 1px solid rgba(223, 184, 110, 0.32);
+        border-radius: 999px;
+        background: rgba(18, 34, 29, 0.65);
+        color: var(--gold-hi);
+        font-family: var(--f-body);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        white-space: nowrap;
+        transition:
+          border-color 140ms ease,
+          background-color 140ms ease;
+      }
+
+      .mast .return-home:hover {
+        border-color: var(--gold-hi);
+        background: rgba(31, 58, 49, 0.85);
+      }
+
+      .mast .return-home:focus-visible {
+        outline: 2px solid var(--gold-hi);
+        outline-offset: 2px;
+      }
+
+      .mast .cn {
+        font-family: var(--f-display);
+        letter-spacing: 0.46em;
+        font-size: 15px;
+        color: var(--gold-hi);
+        text-indent: 0.46em;
+      }
+
+      /* 舞台 */
+      .stage {
+        display: grid;
+        grid-template-columns: auto minmax(290px, 410px);
+        justify-content: center;
+        align-items: center;
+        gap: clamp(24px, 4.5vw, 68px);
+        min-width: 0;
+      }
+
+      .boardwrap {
+        width: min(calc(100vh - 205px), 55vw, 680px);
+        min-width: 260px;
+        max-width: 100%;
+      }
+
+      /* 胡桃乌木棋框 + 四角古铜镶件（与主站棋盘材质统一） */
+      .frame {
+        position: relative;
+        padding: 22px;
+        border-radius: 5px;
+        background: linear-gradient(145deg, #322419 0%, #1c140e 58%, #120d09 100%);
+        box-shadow:
+          inset 1px 1px 0 rgba(244, 222, 156, 0.28),
+          inset -1px -1px 0 rgba(0, 0, 0, 0.72),
+          0 0 0 1px rgba(223, 184, 110, 0.56),
+          0 0 0 4px #100c09,
+          0 0 0 5px rgba(223, 184, 110, 0.24),
+          0 36px 72px -18px rgba(0, 0, 0, 0.86),
+          0 0 96px -26px rgba(223, 184, 110, 0.22);
+      }
+
+      .frame::before,
+      .frame::after {
+        content: '';
+        position: absolute;
+        inset: 6px;
+        pointer-events: none;
+        border-radius: 2px;
+        opacity: 0.68;
+      }
+
+      .frame::before {
+        background:
+          linear-gradient(var(--gold-hi), var(--gold-hi)) top left / 11px 1.5px no-repeat,
+          linear-gradient(var(--gold-hi), var(--gold-hi)) top left / 1.5px 11px no-repeat,
+          linear-gradient(var(--gold-hi), var(--gold-hi)) top right / 11px 1.5px no-repeat,
+          linear-gradient(var(--gold-hi), var(--gold-hi)) top right / 1.5px 11px no-repeat;
+      }
+
+      .frame::after {
+        background:
+          linear-gradient(var(--gold-hi), var(--gold-hi)) bottom left / 11px 1.5px no-repeat,
+          linear-gradient(var(--gold-hi), var(--gold-hi)) bottom left / 1.5px 11px no-repeat,
+          linear-gradient(var(--gold-hi), var(--gold-hi)) bottom right / 11px 1.5px no-repeat,
+          linear-gradient(var(--gold-hi), var(--gold-hi)) bottom right / 1.5px 11px no-repeat;
+      }
+
+      .coords {
+        position: absolute;
+        display: grid;
+        font-family: var(--f-latin);
+        font-size: 10px;
+        font-weight: 600;
+        color: rgba(235, 210, 152, 0.82);
+        place-items: center;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .coords.files {
+        left: 22px;
+        right: 22px;
+        bottom: 0;
+        height: 22px;
+        grid-template-columns: repeat(8, 1fr);
+      }
+
+      .coords.ranks {
+        top: 22px;
+        bottom: 22px;
+        left: 0;
+        width: 22px;
+        grid-template-rows: repeat(8, 1fr);
+      }
+
+      .board {
+        position: relative;
+        aspect-ratio: 1;
+        max-width: 100%;
+        container-type: inline-size;
+        overflow: hidden;
+        border-radius: 2px;
+        background: repeating-conic-gradient(var(--moss) 0 25%, var(--stone) 0 50%) 0 0 / 25% 25%;
+        box-shadow:
+          0 0 0 1px rgba(244, 222, 156, 0.56),
+          inset 0 0 44px rgba(0, 0, 0, 0.36);
+      }
+
+      .board::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(110% 100% at 30% 18%, rgba(244, 218, 154, 0.14), transparent 62%), var(--grain);
+        mix-blend-mode: soft-light;
+        opacity: 0.78;
+      }
+
+      .board.jolt {
+        animation: jolt 0.28s;
+      }
+
+      @keyframes jolt {
+        25% {
+          transform: translate(1.5px, -1px);
+        }
+        50% {
+          transform: translate(-1.5px, 1.5px);
+        }
+        75% {
+          transform: translate(1px, 1px);
+        }
+      }
+
+      .layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      #paths,
+      #fx {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* 标记 */
+      .mark {
+        position: absolute;
+        width: 12.5%;
+        height: 12.5%;
+        animation: markIn 0.4s both;
+        animation-delay: var(--d, 0ms);
+      }
+
+      @keyframes markIn {
+        from {
+          opacity: 0;
+          transform: scale(0.6);
+        }
+      }
+
+      .mark.dot::after {
+        content: '';
+        position: absolute;
+        inset: 39%;
+        background: var(--gold-hi);
+        transform: rotate(45deg);
+        box-shadow:
+          0 0 10px 1px var(--gold),
+          0 0 0 1px rgba(60, 40, 10, 0.5);
+      }
+
+      .mark.cap {
+        box-shadow:
+          inset 0 0 0 2px var(--gold-hi),
+          inset 0 0 22px rgba(244, 222, 156, 0.65);
+        animation:
+          markIn 0.4s both,
+          throb 1.1s ease-in-out infinite;
+      }
+
+      @keyframes throb {
+        50% {
+          box-shadow:
+            inset 0 0 0 2px var(--gold-hi),
+            inset 0 0 8px rgba(244, 222, 156, 0.4);
+        }
+      }
+
+      .mark.from {
+        background: rgba(244, 222, 156, 0.2);
+        box-shadow: inset 0 0 0 2px rgba(244, 222, 156, 0.75);
+      }
+
+      .mark.tint {
+        background: rgba(244, 222, 156, 0.36);
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 243, 207, 0.8),
+          inset 0 0 16px rgba(244, 222, 156, 0.58);
+      }
+
+      .mark.danger {
+        background: rgba(178, 58, 72, 0.5);
+        box-shadow:
+          inset 0 0 0 1px rgba(238, 116, 128, 0.7),
+          inset 0 0 18px rgba(120, 10, 25, 0.6);
+      }
+
+      .mark.block::before,
+      .mark.block::after {
+        content: '';
+        position: absolute;
+        left: 22%;
+        right: 22%;
+        top: calc(50% - 1.5px);
+        height: 3px;
+        border-radius: 2px;
+        background: var(--blood-hi);
+        box-shadow:
+          0 0 8px var(--blood),
+          0 0 0 1px rgba(40, 0, 5, 0.6);
+        transform: rotate(45deg);
+      }
+
+      .mark.block::after {
+        transform: rotate(-45deg);
+      }
+
+      #paths polyline {
+        fill: none;
+        stroke: var(--gold-hi);
+        stroke-width: 0.07;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: draw 0.7s ease-out forwards;
+        filter: drop-shadow(0 0 0.08px var(--gold));
+      }
+
+      #paths circle {
+        fill: var(--gold-hi);
+        opacity: 0;
+        animation: fadeIn 0.3s 0.6s forwards;
+      }
+
+      #paths .red polyline {
+        stroke: var(--blood-hi);
+      }
+
+      #paths .red circle {
+        fill: var(--blood-hi);
+      }
+
+      @keyframes draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* 棋子 */
+      .pc {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 12.5%;
+        height: 12.5%;
+        transition: transform calc(700ms / var(--spd)) cubic-bezier(0.55, 0.05, 0.2, 1);
+      }
+
+      .pc svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        stroke-width: 0.95;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 2.5px 2px rgba(0, 0, 0, 0.58));
+        transition:
+          transform 0.8s,
+          filter 0.8s;
+      }
+
+      .pc.w {
+        --eye: #6d5830;
+      }
+
+      .pc.w svg {
+        fill: url(#g-ivory);
+        stroke: #5b4a28;
+      }
+
+      .pc.b {
+        --eye: #d7b672;
+      }
+
+      .pc.b svg {
+        fill: url(#g-onyx);
+        stroke: #c3a160;
+      }
+
+      .pc.moving {
+        z-index: 5;
+      }
+
+      .pc.in svg {
+        animation: arrive 0.65s both;
+        animation-delay: var(--d, 0ms);
+      }
+
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(-38%) scale(0.7);
+          filter: blur(3px) brightness(2.2);
+        }
+      }
+
+      .pc.out svg {
+        animation: vanish 0.3s both;
+      }
+
+      @keyframes vanish {
+        to {
+          opacity: 0;
+          transform: scale(0.7);
+        }
+      }
+
+      .pc.hop svg {
+        animation: hop calc(700ms / var(--spd)) ease-in-out;
+      }
+
+      @keyframes hop {
+        50% {
+          transform: translateY(-22%) scale(1.28);
+          filter: drop-shadow(0 12px 6px rgba(0, 0, 0, 0.5));
+        }
+      }
+
+      .pc.shatter svg {
+        animation: crack 0.26s both;
+      }
+
+      @keyframes crack {
+        40% {
+          transform: scale(1.15);
+          filter: brightness(3);
+        }
+        100% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+      }
+
+      .pc.flash svg {
+        animation: flash 0.8s both;
+        animation-delay: var(--d, 0ms);
+      }
+
+      @keyframes flash {
+        35% {
+          transform: translateY(-10%) scale(1.14);
+          filter: drop-shadow(0 0 7px var(--gold-hi)) brightness(1.3);
+        }
+      }
+
+      .pc.check svg {
+        animation: alarm 0.9s ease-in-out infinite;
+      }
+
+      @keyframes alarm {
+        50% {
+          filter: drop-shadow(0 0 9px var(--blood-hi)) drop-shadow(0 0 3px var(--blood-hi));
+        }
+      }
+
+      .pc.deny svg {
+        animation: shake 0.5s;
+      }
+
+      @keyframes shake {
+        20%,
+        60% {
+          transform: translateX(-9%);
+        }
+        40%,
+        80% {
+          transform: translateX(9%);
+        }
+      }
+
+      .pc.fallen svg {
+        transform: rotate(84deg) translate(6%, 4%);
+        filter: grayscale(0.7) brightness(0.55) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+      }
+
+      #note,
+      #voice-hint {
+        position: absolute;
+        left: 50%;
+        width: max-content;
+        max-width: 90%;
+        text-align: center;
+        padding: 0.34em 1.05em;
+        font-size: clamp(12px, 2.5cqw, 15px);
+        line-height: 1.45;
+        color: var(--gold-hi);
+        letter-spacing: 0.06em;
+        background: rgba(11, 21, 18, 0.84);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(223, 184, 110, 0.55);
+        border-radius: 999px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+        opacity: 0;
+        transition:
+          opacity 0.35s,
+          transform 0.35s;
+        pointer-events: none;
+      }
+
+      #note {
+        top: 3%;
+        transform: translate(-50%, -6px);
+      }
+
+      #note.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      #voice-hint {
+        bottom: 3%;
+        transform: translate(-50%, 6px);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5em;
+      }
+
+      #voice-hint::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--gold-hi);
+        box-shadow: 0 0 8px var(--gold);
+        flex: none;
+      }
+
+      #voice-hint.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      #stamp {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.2cqw;
+        text-align: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.7s;
+        background: radial-gradient(closest-side, rgba(11, 21, 18, 0.92), rgba(11, 21, 18, 0.55) 62%, transparent);
+      }
+
+      #stamp.show {
+        opacity: 1;
+      }
+
+      #stamp b {
+        font: 400 16cqw / 1.1 var(--f-display);
+        letter-spacing: 0.18em;
+        text-indent: 0.18em;
+        transform: scale(1.25);
+        transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        background: linear-gradient(180deg, #fff3cf, var(--gold) 60%, #8a6a2f);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 18px rgba(223, 184, 110, 0.45));
+      }
+
+      #stamp.show b {
+        transform: none;
+      }
+
+      #stamp span {
+        font: 400 2.6cqw var(--f-latin);
+        letter-spacing: 0.5em;
+        text-indent: 0.5em;
+        color: var(--gold);
+        display: flex;
+        align-items: center;
+        gap: 1.6cqw;
+      }
+
+      #stamp span::before,
+      #stamp span::after {
+        content: '';
+        width: 9cqw;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--gold));
+      }
+
+      #stamp span::after {
+        transform: scaleX(-1);
+      }
+
+      /* 右侧开放式讲义手札（呼应主站边栏手札语言） */
+      .panel {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding-left: clamp(20px, 2.4vw, 32px);
+        border-left: 1px solid rgba(223, 184, 110, 0.22);
+      }
+
+      .panel.swap > * {
+        animation: rise 0.65s both;
+      }
+
+      .panel.swap > :nth-child(2) {
+        animation-delay: 0.06s;
+      }
+
+      .panel.swap > :nth-child(3) {
+        animation-delay: 0.12s;
+      }
+
+      .panel.swap > :nth-child(4) {
+        animation-delay: 0.18s;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0.7;
+          transform: translateY(8px);
+        }
+      }
+
+      .eyebrow {
+        margin: 0;
+        font-family: var(--f-latin);
+        font-size: 12px;
+        letter-spacing: 0.28em;
+        color: var(--gold);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .eyebrow b {
+        font-weight: 400;
+        font-family: var(--f-body);
+        letter-spacing: 0.24em;
+        color: var(--dim);
+      }
+
+      .eyebrow b em {
+        font-style: normal;
+        font-family: var(--f-latin);
+        color: var(--gold-hi);
+      }
+
+      .point-step {
+        display: none;
+        margin-inline-start: auto;
+        font-family: var(--f-latin);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        color: var(--gold-hi);
+        font-variant-numeric: tabular-nums;
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(40px, 4.4vw, 60px) / 1.12 var(--f-display);
+        letter-spacing: 0.08em;
+        text-wrap: balance;
+        background: linear-gradient(180deg, #fff6da 10%, var(--gold) 70%, #9a7838);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      h1.long {
+        font-size: clamp(34px, 3.8vw, 52px);
+      }
+
+      .motto {
+        margin: 0;
+        color: var(--dim);
+        font-size: 15px;
+        letter-spacing: 0.12em;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(223, 184, 110, 0.24);
+        position: relative;
+      }
+
+      .motto::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -3.5px;
+        width: 6px;
+        height: 6px;
+        background: var(--gold);
+        transform: rotate(45deg);
+      }
+
+      .points {
+        list-style: none;
+        margin: 4px 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+
+      .points li {
+        position: relative;
+        padding-left: 24px;
+        color: var(--faint);
+        font-size: 15.5px;
+        line-height: 1.82;
+        transition: color 0.55s;
+        text-align: left;
+      }
+
+      .points li::before {
+        content: '';
+        position: absolute;
+        left: 3px;
+        top: 0.72em;
+        width: 7px;
+        height: 7px;
+        border: 1px solid currentColor;
+        transform: rotate(45deg);
+        transition:
+          background 0.55s,
+          box-shadow 0.55s;
+      }
+
+      .points li.done {
+        color: var(--dim);
+      }
+
+      .points li.on {
+        color: var(--bone);
+      }
+
+      .points li.on::before {
+        background: var(--gold-hi);
+        border-color: var(--gold-hi);
+        box-shadow: 0 0 10px var(--gold);
+      }
+
+      .practice-bridge {
+        margin-top: 8px;
+        padding-top: 14px;
+        border-top: 1px dashed rgba(223, 184, 110, 0.22);
+      }
+
+      .practice-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 44px;
+        padding: 0 1rem;
+        border: 1px solid rgba(223, 184, 110, 0.45);
+        border-radius: 5px;
+        background: rgba(25, 45, 39, 0.72);
+        color: var(--gold-hi);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        transition:
+          border-color 140ms ease,
+          background-color 140ms ease,
+          transform 120ms ease;
+      }
+
+      .practice-link:hover {
+        border-color: var(--gold-hi);
+        background: rgba(34, 62, 53, 0.92);
+        transform: translateY(-1px);
+      }
+
+      .practice-link:focus-visible {
+        outline: 2px solid var(--gold-hi);
+        outline-offset: 2px;
+      }
+
+      /* 控制与星轨（全部控件保证 ≥ 44×44 px 触控热区） */
+      .controls {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: clamp(14px, 2.8vw, 32px);
+      }
+
+      .btns {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--gold-hi);
+        outline-offset: 2px;
+      }
+
+      .btn {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--gold);
+        border: 1px solid rgba(223, 184, 110, 0.34);
+        background: rgba(18, 34, 29, 0.52);
+        transition:
+          color 0.2s,
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.12s;
+      }
+
+      .btn:hover {
+        color: var(--gold-hi);
+        border-color: var(--gold-hi);
+        background: rgba(223, 184, 110, 0.12);
+      }
+
+      .btn:active {
+        transform: scale(0.96);
+      }
+
+      .btn[aria-pressed='false'] {
+        color: var(--faint);
+        border-color: rgba(132, 147, 138, 0.36);
+      }
+
+      .btn svg {
+        width: 15px;
+        height: 15px;
+        fill: currentColor;
+      }
+
+      .btn.main {
+        width: 52px;
+        height: 52px;
+        border-color: var(--gold);
+        background: rgba(25, 45, 39, 0.85);
+        box-shadow:
+          0 0 24px -6px var(--gold),
+          inset 0 0 12px rgba(223, 184, 110, 0.16);
+      }
+
+      .btn.main svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .btn.speed {
+        width: auto;
+        min-width: 58px;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font-family: var(--f-ital);
+        font-size: 16px;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums lining-nums;
+      }
+
+      .timeline {
+        position: relative;
+        display: flex;
+        min-width: 0;
+      }
+
+      .timeline::before,
+      .timeline .fill {
+        content: '';
+        position: absolute;
+        top: 16px;
+        left: calc(100% / 26);
+        height: 1px;
+      }
+
+      .timeline::before {
+        right: calc(100% / 26);
+        background: rgba(223, 184, 110, 0.24);
+      }
+
+      .timeline .fill {
+        width: calc((100% - 100% / 13) * var(--p, 0));
+        background: linear-gradient(90deg, var(--gold), var(--gold-hi));
+        box-shadow: 0 0 8px var(--gold);
+        transition: width 0.6s;
+      }
+
+      .tick {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 7px;
+        padding: 11px 0 4px;
+        position: relative;
+        font-family: var(--f-latin);
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        color: var(--faint);
+        transition: color 0.3s;
+      }
+
+      .tick::before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        transform: rotate(45deg);
+        background: var(--ink);
+        border: 1px solid rgba(223, 184, 110, 0.45);
+        transition: all 0.3s;
+      }
+
+      .tick.past {
+        color: var(--dim);
+      }
+
+      .tick.past::before {
+        background: var(--gold);
+        border-color: var(--gold);
+      }
+
+      .tick:hover {
+        color: var(--gold-hi);
+      }
+
+      .tick:hover::before {
+        border-color: var(--gold-hi);
+      }
+
+      .tick[aria-current='true'] {
+        color: var(--gold-hi);
+      }
+
+      .tick[aria-current='true']::before {
+        background: var(--gold-hi);
+        border-color: var(--gold-hi);
+        box-shadow:
+          0 0 0 4px rgba(223, 184, 110, 0.18),
+          0 0 14px var(--gold);
+        transform: rotate(45deg) scale(1.25);
+      }
+
+      /* 非嵌入式移动端（<= 860px）单栏布局 */
+      @media (max-width: 860px) {
+        html:not(.is-embed) .stage {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 18px;
+          align-items: start;
+        }
+
+        html:not(.is-embed) .boardwrap {
+          width: min(100%, 500px, calc(100vh - 310px));
+          margin: 0 auto;
+        }
+
+        html:not(.is-embed) .frame {
+          padding: 15px;
+        }
+
+        html:not(.is-embed) .coords.files {
+          left: 15px;
+          right: 15px;
+          height: 15px;
+        }
+
+        html:not(.is-embed) .coords.ranks {
+          top: 15px;
+          bottom: 15px;
+          width: 15px;
+        }
+
+        html:not(.is-embed) .coords {
+          font-size: 9.5px;
+        }
+
+        html:not(.is-embed) .panel {
+          gap: 8px;
+          max-width: 500px;
+          width: 100%;
+          margin: 0 auto;
+          padding-left: 0;
+          border-left: 0;
+        }
+
+        html:not(.is-embed) .point-step {
+          display: inline-block;
+        }
+
+        html:not(.is-embed) h1,
+        html:not(.is-embed) h1.long {
+          font-size: 32px;
+        }
+
+        html:not(.is-embed) .motto {
+          font-size: 13.5px;
+          padding-bottom: 10px;
+        }
+
+        html:not(.is-embed) .points li:not(.on) {
+          display: none;
+        }
+
+        html:not(.is-embed) .points li {
+          font-size: 15px;
+          min-height: 4.8em;
+        }
+
+        html:not(.is-embed) .practice-bridge {
+          margin-top: 2px;
+          padding-top: 10px;
+        }
+
+        html:not(.is-embed) .controls {
+          grid-template-columns: minmax(0, 1fr);
+          justify-items: center;
+          gap: 10px;
+        }
+
+        html:not(.is-embed) .timeline {
+          width: 100%;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+          scroll-snap-type: x proximity;
+          padding-bottom: 2px;
+        }
+
+        html:not(.is-embed) .timeline::-webkit-scrollbar {
+          display: none;
+        }
+
+        html:not(.is-embed) .timeline::before,
+        html:not(.is-embed) .timeline .fill {
+          display: none;
+        }
+
+        html:not(.is-embed) .tick {
+          flex: 0 0 46px;
+          min-width: 46px;
+          min-height: 44px;
+          font-size: 10.5px;
+          letter-spacing: 0.02em;
+          scroll-snap-align: center;
+        }
+
+        html:not(.is-embed) .mast .side {
+          display: none;
+        }
+      }
+
+      /* 超窄手机（<= 480px，包括 320px）：单行页眉、无折行零溢出 */
+      @media (max-width: 480px) {
+        html:not(.is-embed) .app {
+          padding-left: max(10px, env(safe-area-inset-left, 0px));
+          padding-right: max(10px, env(safe-area-inset-right, 0px));
+        }
+
+        html:not(.is-embed) .mast {
+          gap: 8px;
+        }
+
+        html:not(.is-embed) .mast::before,
+        html:not(.is-embed) .mast::after {
+          min-width: 8px;
+        }
+
+        html:not(.is-embed) .mast .return-home {
+          padding: 0 0.55rem;
+          font-size: 13px;
+        }
+
+        html:not(.is-embed) .mast .cn {
+          font-size: 13.5px;
+          letter-spacing: 0.22em;
+          text-indent: 0.22em;
+        }
+
+        html:not(.is-embed) .btns {
+          gap: 6px;
+        }
+      }
+
+      /* 关内「看一遍」嵌入模式：600px–880px 保持紧凑双栏，一屏完整展示棋盘、讲义与控件 */
+      html.is-embed .mast,
+      html.is-embed .timeline,
+      html.is-embed .practice-bridge {
+        display: none;
+      }
+
+      html.is-embed .app {
+        grid-template-rows: 1fr auto;
+        gap: 10px;
+        padding-block: 10px 12px;
+      }
+
+      html.is-embed .stage {
+        grid-template-columns: auto minmax(220px, 340px);
+        gap: clamp(16px, 3vw, 32px);
+        align-items: center;
+      }
+
+      html.is-embed .boardwrap {
+        width: min(calc(100vh - 94px), 47vw, 410px);
+        min-width: 220px;
+      }
+
+      html.is-embed .frame {
+        padding: 15px;
+      }
+
+      html.is-embed .coords.files {
+        left: 15px;
+        right: 15px;
+        height: 15px;
+      }
+
+      html.is-embed .coords.ranks {
+        top: 15px;
+        bottom: 15px;
+        width: 15px;
+      }
+
+      html.is-embed .panel {
+        gap: 8px;
+        padding-left: 18px;
+      }
+
+      html.is-embed h1,
+      html.is-embed h1.long {
+        font-size: clamp(26px, 3.2vw, 36px);
+      }
+
+      html.is-embed .motto {
+        font-size: 13px;
+        padding-bottom: 10px;
+      }
+
+      html.is-embed .points {
+        gap: 8px;
+      }
+
+      html.is-embed .points li {
+        font-size: 13.5px;
+        line-height: 1.65;
+        padding-left: 18px;
+      }
+
+      html.is-embed .controls {
+        grid-template-columns: auto;
+        justify-content: center;
+      }
+
+      @media (max-width: 580px) {
+        html.is-embed .stage {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+
+        html.is-embed .boardwrap {
+          width: min(100%, 300px);
+          margin: 0 auto;
+        }
+
+        html.is-embed .panel {
+          padding-left: 0;
+          border-left: 0;
+        }
+
+        html.is-embed .points li:not(.on) {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .candle,
+        .pc.in svg,
+        .pc.hop svg,
+        .pc.flash svg,
+        .panel.swap > * {
+          animation: none;
+        }
+
+        #motes {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="motes" aria-hidden="true"></canvas>
+    <div class="candle a" aria-hidden="true"></div>
+    <div class="candle b" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="g-ivory" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fffaf0" />
+          <stop offset=".55" stop-color="#e9dcba" />
+          <stop offset="1" stop-color="#b9a676" />
+        </linearGradient>
+        <linearGradient id="g-onyx" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#4b5f59" />
+          <stop offset=".45" stop-color="#1a2422" />
+          <stop offset="1" stop-color="#050707" />
+        </linearGradient>
+        <g id="base">
+          <path d="M15 32h15l1.5 3.6h-18z" />
+          <path d="M10.5 39.5v-2.5q0-1.4 1.4-1.4h21.2q1.4 0 1.4 1.4v2.5z" />
+        </g>
+        <symbol id="pc-P" viewBox="0 0 45 45">
+          <path d="M19.3 21.5C19 26 17 28.5 15.5 32h14c-1.5-3.5-3.5-6-3.8-10.5z" />
+          <path d="M16.5 20.4q6-2.2 12 0v2.1q-6-1.6-12 0z" />
+          <circle cx="22.5" cy="13.6" r="5.2" />
+          <use href="#base" />
+        </symbol>
+        <symbol id="pc-R" viewBox="0 0 45 45">
+          <path d="M15.5 32l1.3-13.5h11.4L29.5 32z" />
+          <path d="M12.5 18.5v-9h4.2v3h3.4v-3h4.8v3h3.4v-3h4.2v9z" />
+          <use href="#base" />
+        </symbol>
+        <symbol id="pc-B" viewBox="0 0 45 45">
+          <path d="M17 32c1.8-2 2.6-3.6 2.8-5.5h5.4c.2 1.9 1 3.5 2.8 5.5z" />
+          <path
+            d="M22.5 8.2c4.6 3.6 6.8 7.4 6.8 10.9 0 3.3-2.6 6.1-6.8 6.1s-6.8-2.8-6.8-6.1c0-3.5 2.2-7.3 6.8-10.9z"
+          />
+          <path d="M16 25h13v2.4H16z" />
+          <circle cx="22.5" cy="6.6" r="1.9" />
+          <path d="M24.3 12.8l-3.6 5.4" fill="none" stroke="var(--eye)" stroke-width="1.3" stroke-linecap="round" />
+          <use href="#base" />
+        </symbol>
+        <symbol id="pc-N" viewBox="0 0 45 45">
+          <path
+            d="M15 32c.2-6.5 4-9.500 5-13.6-2.400 1.600-4.600 3.600-7.200 3.400-2.200-.2-2.900-2.300-1.800-4.100l6-7.400.9-4.300 3.300 2.700c7 .6 11.300 6.300 11.300 14.300 0 3.600-.9 6.600-1.500 9z"
+          />
+          <path
+            d="M22.400 11.800c3.800 1.700 6.200 5.700 6.300 11.200"
+            fill="none"
+            stroke="var(--eye)"
+            stroke-width=".9"
+            stroke-linecap="round"
+            opacity=".65"
+          />
+          <circle cx="17.5" cy="13.700" r="1.100" fill="var(--eye)" stroke="none" />
+          <use href="#base" />
+        </symbol>
+        <symbol id="pc-Q" viewBox="0 0 45 45">
+          <path d="M11.500 14 16 28h13l4.500-14-5 7-.5-10-3.500 9-2-10-2 10-3.500-9-.5 10z" />
+          <path d="M16 28h13l1 4H15z" />
+          <circle cx="11.500" cy="12.600" r="1.800" />
+          <circle cx="17" cy="9.600" r="1.800" />
+          <circle cx="22.500" cy="8.600" r="1.800" />
+          <circle cx="28" cy="9.600" r="1.800" />
+          <circle cx="33.500" cy="12.600" r="1.800" />
+          <use href="#base" />
+        </symbol>
+        <symbol id="pc-K" viewBox="0 0 45 45">
+          <path d="M21.400 3.500h2.200v2.800h2.800v2.200h-2.800v8h-2.200v-8h-2.800V6.300h2.800z" />
+          <path
+            d="M22.500 16.500c3.200-3.600 9.500-2.600 9.500 2.200 0 3.600-2.600 6.200-3 9.300H16c-.4-3.100-3-5.700-3-9.300 0-4.800 6.300-5.800 9.500-2.200z"
+          />
+          <path
+            d="M22.500 17.500V27"
+            fill="none"
+            stroke="var(--eye)"
+            stroke-width=".9"
+            stroke-linecap="round"
+            opacity=".65"
+          />
+          <path d="M16 28h13l1 4H15z" />
+          <use href="#base" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="app">
+      <header class="mast">
+        <a class="return-home" href="./index.html">← 小小棋手</a>
+        <span class="side">Ludus Scaccorum</span>
+        <i>◆</i>
+        <span class="cn">规则动画课</span>
+        <i>◆</i>
+        <span class="side">Lectiones XIII</span>
+      </header>
+
+      <main class="stage">
+        <section class="boardwrap" aria-label="演示棋盘">
+          <div class="frame">
+            <div class="coords ranks" aria-hidden="true">
+              <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span
+              ><span>1</span>
+            </div>
+            <div class="coords files" aria-hidden="true">
+              <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span
+              ><span>H</span>
+            </div>
+            <div class="board" id="board">
+              <div class="layer" id="marks"></div>
+              <svg id="paths" viewBox="0 0 8 8" aria-hidden="true"></svg>
+              <div class="layer" id="pieces"></div>
+              <div class="layer" id="marksTop"></div>
+              <canvas id="fx" aria-hidden="true"></canvas>
+              <div id="note" role="status"></div>
+              <div id="voice-hint" role="status">点一下画面，开启讲解配音</div>
+              <div id="stamp"><b></b><span></span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel" aria-live="polite">
+          <p class="eyebrow">
+            <span id="latin"></span>
+            <b>第 <em id="num"></em> 课</b>
+            <span class="point-step" id="point-step" aria-hidden="true"></span>
+          </p>
+          <h1 id="title"></h1>
+          <p class="motto" id="motto"></p>
+          <ol class="points" id="points"></ol>
+          <div class="practice-bridge">
+            <a class="practice-link" id="practice-link" href="./?lesson=board-basics"></a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="btns">
+          <button class="btn" id="prev" aria-label="上一课" title="上一课 ←">
+            <svg viewBox="0 0 16 16"><path d="M11 2 4 8l7 6z" /></svg>
+          </button>
+          <button class="btn main" id="play" aria-label="暂停" title="播放 / 暂停（空格）">
+            <svg viewBox="0 0 16 16"><path id="playIcon" d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z" /></svg>
+          </button>
+          <button class="btn" id="next" aria-label="下一课" title="下一课 →">
+            <svg viewBox="0 0 16 16"><path d="m5 2 7 6-7 6z" /></svg>
+          </button>
+          <button class="btn speed" id="speed" aria-label="播放速度" title="播放速度">1×</button>
+          <button class="btn" id="voice" aria-label="配音开关" aria-pressed="true" title="配音开关">
+            <svg viewBox="0 0 16 16">
+              <path d="M2 6h3l4-3.5v11L5 10H2z" />
+              <path id="voiceMark" d="M10.5 5a4.2 4.2 0 0 1 0 6l-.9-.9a2.9 2.9 0 0 0 0-4.2z" />
+            </svg>
+          </button>
         </div>
-      </div>
-    </section>
-
-    <section class="panel" id="panel" aria-live="polite">
-      <p class="eyebrow"><span id="latin"></span><b>第 <em id="num"></em> 课</b></p>
-      <h1 id="title"></h1>
-      <p class="motto" id="motto"></p>
-      <ol class="points" id="points"></ol>
-    </section>
-  </main>
-
-  <footer class="controls">
-    <div class="btns">
-      <button class="btn" id="prev" aria-label="上一课" title="上一课 ←"><svg viewBox="0 0 16 16"><path d="M11 2 4 8l7 6z"/></svg></button>
-      <button class="btn main" id="play" aria-label="暂停" title="播放 / 暂停（空格）"><svg viewBox="0 0 16 16"><path id="playIcon" d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/></svg></button>
-      <button class="btn" id="next" aria-label="下一课" title="下一课 →"><svg viewBox="0 0 16 16"><path d="m5 2 7 6-7 6z"/></svg></button>
-      <button class="btn speed" id="speed" aria-label="播放速度" title="播放速度">1×</button>
-      <button class="btn" id="voice" aria-label="配音开关" aria-pressed="true" title="配音开关"><svg viewBox="0 0 16 16"><path d="M2 6h3l4-3.5v11L5 10H2z"/><path id="voiceMark" d="M10.5 5a4.2 4.2 0 0 1 0 6l-.9-.9a2.9 2.9 0 0 0 0-4.2z"/></svg></button>
+        <nav class="timeline" id="timeline" aria-label="课程目录"><span class="fill"></span></nav>
+      </footer>
     </div>
-    <nav class="timeline" id="timeline" aria-label="课程目录"><span class="fill"></span></nav>
-  </footer>
-</div>
 
-<script type="module">
-import { CH, START } from './src/rules-animation-courses.js';
-import { AnimationVoice } from './src/animation-voice.js';
-(() => {
-'use strict';
-const $ = s => document.querySelector(s);
-const F = 'abcdefgh';
-const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII'];
-const xy = sq => [F.indexOf(sq[0]), 8 - +sq[1]];
-const sqOf = (x, y) => F[x] + (8 - y);
-const list = v => Array.isArray(v) ? v : v.trim().split(/\s+/);
+    <script type="module">
+      import { CH, START, CHAPTER_PRACTICE } from './src/rules-animation-courses.js';
+      import { AnimationVoice } from './src/animation-voice.js';
+      (() => {
+        'use strict';
+        const $ = (s) => document.querySelector(s);
+        const F = 'abcdefgh';
+        const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
+        const xy = (sq) => [F.indexOf(sq[0]), 8 - +sq[1]];
+        const sqOf = (x, y) => F[x] + (8 - y);
+        const list = (v) => (Array.isArray(v) ? v : v.trim().split(/\s+/));
 
-/* ───────── 舞台 ───────── */
-const board = $('#board'), elPieces = $('#pieces'), elMarks = $('#marks'), elTop = $('#marksTop'), elPaths = $('#paths'), elNote = $('#note'), elStamp = $('#stamp');
-const urlParams = new URLSearchParams(location.search);
-if (urlParams.get('embed') === '1') document.documentElement.classList.add('is-embed');
-const paramChapter = Number.parseInt(urlParams.get('chapter') ?? '', 10);
-const initialChapter = Number.isInteger(paramChapter) && paramChapter >= 0 && paramChapter < CH.length ? paramChapter : 0;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const MOVE = 700, CANCEL = Symbol('cancel');
-const pieces = new Map();
-let gen = 0, idx = initialChapter, playing = !reduced, ended = false, speed = 1;
+        /* ───────── 舞台 ───────── */
+        const board = $('#board'),
+          elPieces = $('#pieces'),
+          elMarks = $('#marks'),
+          elTop = $('#marksTop'),
+          elPaths = $('#paths'),
+          elNote = $('#note'),
+          elStamp = $('#stamp');
+        const urlParams = new URLSearchParams(location.search);
+        if (urlParams.get('embed') === '1') document.documentElement.classList.add('is-embed');
+        const paramChapter = Number.parseInt(urlParams.get('chapter') ?? '', 10);
+        const initialChapter =
+          Number.isInteger(paramChapter) && paramChapter >= 0 && paramChapter < CH.length ? paramChapter : 0;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const MOVE = 700,
+          CANCEL = Symbol('cancel');
+        const pieces = new Map();
+        let gen = 0,
+          idx = initialChapter,
+          playing = !reduced,
+          ended = false,
+          speed = 1;
 
-/* ───────── 配音：读完再走，故障静默 ───────── */
-const VOICE_KEY = 'chess-kids-rules-voice-v1';
-const elHint = $('#voice-hint');
-let voiceOn = true, currentPoint = 0, voiceBtnUnlock = false;
-try { voiceOn = JSON.parse(localStorage.getItem(VOICE_KEY))?.enabled !== false; } catch { /* 坏数据视为开启 */ }
-const voice = new AnimationVoice({ audioFactory: src => { const a = new Audio(src); a.preload = 'auto'; return a; }, enabled: voiceOn });
-voice.setPaused(!playing);
-fetch('./assets/audio/rules/manifest.json').then(r => r.ok ? r.json() : null).then(m => { if (m && Array.isArray(m.clips)) { voice.setClips(m.clips); voice.prepare(idx); } }).catch(() => {});
-// 自动播放策略：首次点击或按键后解锁；若当前这一条在解锁前已跳过，立即在本次手势内补读。
-const unlock = () => {
-  voice.unlock();
-  removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock);
-  renderVoice();
-  if (voiceOn && !ended) voice.say(idx, currentPoint);
-};
-addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
-const VOICE_MARK = { on:'M10.5 5a4.2 4.2 0 0 1 0 6l-.9-.9a2.9 2.9 0 0 0 0-4.2z', off:'M10.2 6.2l1.4 1.4 1.4-1.4 1 1-1.4 1.4 1.4 1.4-1 1-1.4-1.4-1.4 1.4-1-1 1.4-1.4-1.4-1.4z' };
-function renderVoice(){
-  $('#voice').setAttribute('aria-pressed', String(voiceOn));
-  $('#voiceMark').setAttribute('d', VOICE_MARK[voiceOn ? 'on' : 'off']);
-  elHint.classList.toggle('show', voiceOn && !voice.unlocked && !ended);
-}
-$('#voice').addEventListener('pointerdown', () => { voiceBtnUnlock = !voice.unlocked; });
-$('#voice').onclick = () => {
-  // 首次点击扬声器只用于解锁并出声，不把它当成关闭。
-  if (voiceBtnUnlock) { voiceBtnUnlock = false; return; }
-  voiceOn = !voiceOn;
-  voice.setEnabled(voiceOn);
-  if (voiceOn) { voice.prepare(idx); if (!ended) voice.say(idx, currentPoint); }
-  try { localStorage.setItem(VOICE_KEY, JSON.stringify({ enabled: voiceOn })); } catch { /* 存储不可用不影响本页 */ }
-  renderVoice();
-};
-renderVoice();
+        /* ───────── 配音：读完再走，故障静默 ───────── */
+        const VOICE_KEY = 'chess-kids-rules-voice-v1';
+        const elHint = $('#voice-hint');
+        let voiceOn = true,
+          currentPoint = 0,
+          voiceBtnUnlock = false;
+        try {
+          voiceOn = JSON.parse(localStorage.getItem(VOICE_KEY))?.enabled !== false;
+        } catch {
+          /* 坏数据视为开启 */
+        }
+        const voice = new AnimationVoice({
+          audioFactory: (src) => {
+            const a = new Audio(src);
+            a.preload = 'auto';
+            return a;
+          },
+          enabled: voiceOn,
+        });
+        voice.setPaused(!playing);
+        fetch('./assets/audio/rules/manifest.json')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((m) => {
+            if (m && Array.isArray(m.clips)) {
+              voice.setClips(m.clips);
+              voice.prepare(idx);
+            }
+          })
+          .catch(() => {});
+        // 自动播放策略：首次点击或按键后解锁；若当前这一条在解锁前已跳过，立即在本次手势内补读。
+        const unlock = () => {
+          voice.unlock();
+          removeEventListener('pointerdown', unlock);
+          removeEventListener('keydown', unlock);
+          renderVoice();
+          if (voiceOn && !ended) voice.say(idx, currentPoint);
+        };
+        addEventListener('pointerdown', unlock);
+        addEventListener('keydown', unlock);
+        const VOICE_MARK = {
+          on: 'M10.5 5a4.2 4.2 0 0 1 0 6l-.9-.9a2.9 2.9 0 0 0 0-4.2z',
+          off: 'M10.2 6.2l1.4 1.4 1.4-1.4 1 1-1.4 1.4 1.4 1.4-1 1-1.4-1.4-1.4 1.4-1-1 1.4-1.4-1.4-1.4z',
+        };
+        function renderVoice() {
+          $('#voice').setAttribute('aria-pressed', String(voiceOn));
+          $('#voiceMark').setAttribute('d', VOICE_MARK[voiceOn ? 'on' : 'off']);
+          elHint.classList.toggle('show', voiceOn && !voice.unlocked && !ended);
+        }
+        $('#voice').addEventListener('pointerdown', () => {
+          voiceBtnUnlock = !voice.unlocked;
+        });
+        $('#voice').onclick = () => {
+          // 首次点击扬声器只用于解锁并出声，不把它当成关闭。
+          if (voiceBtnUnlock) {
+            voiceBtnUnlock = false;
+            return;
+          }
+          voiceOn = !voiceOn;
+          voice.setEnabled(voiceOn);
+          if (voiceOn) {
+            voice.prepare(idx);
+            if (!ended) voice.say(idx, currentPoint);
+          }
+          try {
+            localStorage.setItem(VOICE_KEY, JSON.stringify({ enabled: voiceOn }));
+          } catch {
+            /* 存储不可用不影响本页 */
+          }
+          renderVoice();
+        };
+        renderVoice();
 
-const pos = (el, sq) => { const [x, y] = xy(sq); el.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
-function sleep(ms){
-  const g = gen;
-  return new Promise((res, rej) => {
-    let left = ms, last = performance.now();
-    const tick = now => {
-      if (g !== gen) return rej(CANCEL);
-      const dt = Math.min(now - last, 100); last = now;
-      if (playing) left -= dt * speed;
-      left <= 0 ? res() : requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-}
-function place(sq, c, t, delay = -1){
-  const el = document.createElement('div');
-  el.className = `pc ${c}`;
-  el.innerHTML = `<svg viewBox="0 0 45 45"><use href="#pc-${t}"/></svg>`;
-  pos(el, sq);
-  if (delay >= 0) { el.classList.add('in'); el.style.setProperty('--d', delay + 'ms'); setTimeout(() => el.classList.remove('in'), delay + 750); }
-  elPieces.appendChild(el);
-  pieces.set(sq, { el, c, t });
-}
-function drop(sq){ const p = pieces.get(sq); if (!p) return; pieces.delete(sq); p.el.classList.add('out'); setTimeout(() => p.el.remove(), 320); }
-const parse = str => new Map(list(str).map(k => [k.slice(2), { c: k[0], t: k[1] }]));
-function reachOf(sq){
-  const p = pieces.get(sq), [x, y] = xy(sq), out = [];
-  const ray = (dx, dy, max) => { for (let i = 1; i <= max; i++) { const nx = x + dx * i, ny = y + dy * i; if (nx < 0 || nx > 7 || ny < 0 || ny > 7) break; const s2 = sqOf(nx, ny), q = pieces.get(s2); if (q) { if (q.c !== p.c) out.push({ sq: s2, kind: 'cap', d: i }); break; } out.push({ sq: s2, kind: 'dot', d: i }); } };
-  const R = [[1,0],[-1,0],[0,1],[0,-1]], B = [[1,1],[1,-1],[-1,1],[-1,-1]];
-  if (p.t === 'R' || p.t === 'Q') R.forEach(d => ray(...d, 7));
-  if (p.t === 'B' || p.t === 'Q') B.forEach(d => ray(...d, 7));
-  if (p.t === 'K') [...R, ...B].forEach(d => ray(...d, 1));
-  if (p.t === 'N') [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]].forEach(d => ray(...d, 1));
-  return out;
-}
-function addMark(sq, kind, delay = 0){
-  const [x, y] = xy(sq), m = document.createElement('div');
-  m.className = 'mark ' + kind; m.style.left = x * 12.5 + '%'; m.style.top = y * 12.5 + '%'; m.style.setProperty('--d', delay + 'ms');
-  (kind === 'block' ? elTop : elMarks).appendChild(m);
-}
+        const pos = (el, sq) => {
+          const [x, y] = xy(sq);
+          el.style.transform = `translate(${x * 100}%,${y * 100}%)`;
+        };
+        function sleep(ms) {
+          const g = gen;
+          return new Promise((res, rej) => {
+            let left = ms,
+              last = performance.now();
+            const tick = (now) => {
+              if (g !== gen) return rej(CANCEL);
+              const dt = Math.min(now - last, 100);
+              last = now;
+              if (playing) left -= dt * speed;
+              left <= 0 ? res() : requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+        }
+        function place(sq, c, t, delay = -1) {
+          const el = document.createElement('div');
+          el.className = `pc ${c}`;
+          el.innerHTML = `<svg viewBox="0 0 45 45"><use href="#pc-${t}"/></svg>`;
+          pos(el, sq);
+          if (delay >= 0) {
+            el.classList.add('in');
+            el.style.setProperty('--d', delay + 'ms');
+            setTimeout(() => el.classList.remove('in'), delay + 750);
+          }
+          elPieces.appendChild(el);
+          pieces.set(sq, { el, c, t });
+        }
+        function drop(sq) {
+          const p = pieces.get(sq);
+          if (!p) return;
+          pieces.delete(sq);
+          p.el.classList.add('out');
+          setTimeout(() => p.el.remove(), 320);
+        }
+        const parse = (str) => new Map(list(str).map((k) => [k.slice(2), { c: k[0], t: k[1] }]));
+        function reachOf(sq) {
+          const p = pieces.get(sq),
+            [x, y] = xy(sq),
+            out = [];
+          const ray = (dx, dy, max) => {
+            for (let i = 1; i <= max; i++) {
+              const nx = x + dx * i,
+                ny = y + dy * i;
+              if (nx < 0 || nx > 7 || ny < 0 || ny > 7) break;
+              const s2 = sqOf(nx, ny),
+                q = pieces.get(s2);
+              if (q) {
+                if (q.c !== p.c) out.push({ sq: s2, kind: 'cap', d: i });
+                break;
+              }
+              out.push({ sq: s2, kind: 'dot', d: i });
+            }
+          };
+          const R = [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ],
+            B = [
+              [1, 1],
+              [1, -1],
+              [-1, 1],
+              [-1, -1],
+            ];
+          if (p.t === 'R' || p.t === 'Q') R.forEach((d) => ray(...d, 7));
+          if (p.t === 'B' || p.t === 'Q') B.forEach((d) => ray(...d, 7));
+          if (p.t === 'K') [...R, ...B].forEach((d) => ray(...d, 1));
+          if (p.t === 'N')
+            [
+              [1, 2],
+              [2, 1],
+              [2, -1],
+              [1, -2],
+              [-1, -2],
+              [-2, -1],
+              [-2, 1],
+              [-1, 2],
+            ].forEach((d) => ray(...d, 1));
+          return out;
+        }
+        function addMark(sq, kind, delay = 0) {
+          const [x, y] = xy(sq),
+            m = document.createElement('div');
+          m.className = 'mark ' + kind;
+          m.style.left = x * 12.5 + '%';
+          m.style.top = y * 12.5 + '%';
+          m.style.setProperty('--d', delay + 'ms');
+          (kind === 'block' ? elTop : elMarks).appendChild(m);
+        }
 
-const s = {
-  wait: sleep,
-  async say(i){ currentPoint = i; [...$('#points').children].forEach((li, k) => { li.className = k === i ? 'on' : k < i ? 'done' : ''; }); setProgress(i / CH[idx].points.length); await voice.say(idx, i); },
-  clear(){ elMarks.replaceChildren(); elTop.replaceChildren(); elPaths.replaceChildren(); elNote.classList.remove('show'); elStamp.classList.remove('show'); },
-  async setup(str, stagger = 40){
-    s.clear();
-    const want = parse(str);
-    for (const [sq, p] of [...pieces]) { const w = want.get(sq); if (!w || w.c !== p.c || w.t !== p.t) drop(sq); else p.el.className = `pc ${p.c}`; }
-    let n = 0;
-    for (const [sq, w] of want) if (!pieces.has(sq)) place(sq, w.c, w.t, n++ * stagger);
-    await sleep(n ? 650 + n * stagger : 100);
-  },
-  async add(str){ let n = 0; for (const [sq, w] of parse(str)) place(sq, w.c, w.t, n++ * 140); await sleep(600 + n * 140); },
-  find: t => [...pieces].filter(([, p]) => p.t === t).map(([sq]) => sq),
-  colorSquares(parity){ const o = []; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if ((x + y) % 2 === parity) o.push(sqOf(x, y)); return o; },
-  mark(sqs, kind, stagger = 0){ list(sqs).forEach((sq, i) => addMark(sq, kind, i * stagger)); },
-  reach(sq){ addMark(sq, 'from'); reachOf(sq).forEach(r => addMark(r.sq, r.kind, r.d * 70)); },
-  path(sqs, kind = ''){
-    const pts = list(sqs).map(q => xy(q).map(v => v + .5)), end = pts[pts.length - 1];
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); if (kind) g.setAttribute('class', kind);
-    g.innerHTML = `<polyline pathLength="1" points="${pts.map(p => p.join(',')).join(' ')}"/><circle cx="${end[0]}" cy="${end[1]}" r=".13"/>`;
-    elPaths.appendChild(g);
-  },
-  pulse(sqs){ sqs.forEach((sq, i) => { const p = pieces.get(sq); if (!p) return; const el = p.el; el.classList.remove('flash'); void el.offsetWidth; el.style.setProperty('--d', i * 45 + 'ms'); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900 + i * 45); }); },
-  flag(sq, cls, on = true){ const p = pieces.get(sq); if (!p) return; p.el.classList.toggle(cls, on); if (cls === 'deny') setTimeout(() => p.el.classList.remove('deny'), 550); },
-  note(t){ elNote.textContent = t; elNote.classList.add('show'); },
-  stamp(big, small){ elStamp.firstElementChild.textContent = big; elStamp.lastElementChild.textContent = small; elStamp.classList.add('show'); },
-  morph(sq, t){ const p = pieces.get(sq); if (!p) return; p.t = t; p.el.querySelector('use').setAttribute('href', '#pc-' + t); s.pulse([sq]); sparks(sq, 10); },
-  sparkle(sq){ sparks(sq, 46); },
-  async move(from, to, o = {}){
-    const p = pieces.get(from); if (!p) return;
-    const capSq = o.capture || to, victim = pieces.get(capSq);
-    pieces.delete(from); if (victim) pieces.delete(capSq); pieces.set(to, p);
-    p.el.classList.remove('hop'); void p.el.offsetWidth;
-    p.el.classList.add('moving'); if (p.t === 'N') p.el.classList.add('hop');
-    pos(p.el, to);
-    await sleep(MOVE * .7);
-    if (victim) { victim.el.classList.add('shatter'); setTimeout(() => victim.el.remove(), 270); burst(capSq, victim.c); board.classList.remove('jolt'); void board.offsetWidth; board.classList.add('jolt'); }
-    await sleep(MOVE * .3 + (o.rest ?? 320));
-    p.el.classList.remove('moving', 'hop');
-  },
-  both(a, b){ return Promise.all([s.move(...a), s.move(...b)]); },
-};
+        const elStep = $('#point-step');
+        function updatePointStep(i) {
+          if (elStep) elStep.textContent = `${i + 1} / ${CH[idx].points.length}`;
+        }
 
-/* ───────── 讲义与控制 ───────── */
-const elTimeline = $('#timeline'), elFill = elTimeline.querySelector('.fill'), panel = $('#panel');
-CH.forEach((c, i) => {
-  const b = document.createElement('button');
-  b.className = 'tick'; b.textContent = ROMAN[i]; b.title = c.title; b.setAttribute('aria-label', `第 ${i + 1} 课：${c.title}`);
-  b.onclick = () => go(i);
-  elTimeline.appendChild(b);
-});
-function setProgress(frac){ elTimeline.style.setProperty('--p', Math.min(1, (idx + frac) / (CH.length - 1))); }
-function renderPanel(){
-  const c = CH[idx];
-  $('#latin').textContent = c.latin; $('#num').textContent = ROMAN[idx];
-  const h = $('#title'); h.textContent = c.title; h.classList.toggle('long', !!c.long);
-  $('#motto').textContent = c.motto;
-  $('#points').innerHTML = c.points.map((p, i) => `<li class="${i ? '' : 'on'}">${p}</li>`).join('');
-  panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap');
-  [...elTimeline.querySelectorAll('.tick')].forEach((t, i) => { t.classList.toggle('past', i < idx); t.setAttribute('aria-current', i === idx); });
-  setProgress(0);
-}
-const ICON = { play:'M4 2l10 6-10 6z', pause:'M3 2h3.5v12H3zM9.5 2H13v12H9.500z', replay:'M8 2.500a5.500 5.500 0 1 0 5.300 7h-1.900A3.700 3.700 0 1 1 8 4.300c1 0 1.900.4 2.600 1L8.500 7.500H14V2l-2.100 2.100A5.500 5.500 0 0 0 8 2.500z' };
-function renderBtn(){
-  const k = ended ? 'replay' : playing ? 'pause' : 'play';
-  $('#playIcon').setAttribute('d', ICON[k]);
-  $('#play').setAttribute('aria-label', { play:'播放', pause:'暂停', replay:'重播' }[k]);
-}
-async function run(i){
-  const g = ++gen; idx = i; ended = false; currentPoint = 0; renderVoice();
-  voice.cancel(); voice.prepare(idx);
-  const live = new Set([...pieces.values()].map(p => p.el));
-  elPieces.querySelectorAll('.pc').forEach(el => { if (!live.has(el)) el.remove(); });
-  s.clear(); renderPanel(); renderBtn();
-  try {
-    await CH[i].run(s);
-    setProgress(i === CH.length - 1 ? 0 : 1);
-    await sleep(1500);
-    if (g !== gen) return;
-    if (i < CH.length - 1) run(i + 1); else { ended = true; playing = false; voice.setPaused(true); renderBtn(); renderVoice(); }
-  } catch (e) { if (e !== CANCEL) throw e; }
-}
-function go(i){ playing = true; voice.setPaused(false); run(Math.max(0, Math.min(CH.length - 1, i))); }
-function toggle(){ if (ended) return go(0); playing = !playing; voice.setPaused(!playing); renderBtn(); }
-$('#play').onclick = toggle;
-$('#prev').onclick = () => go(idx - 1);
-$('#next').onclick = () => go(idx + 1);
-$('#speed').onclick = e => {
-  speed = { 1: 1.5, 1.5: 0.75, 0.75: 1 }[speed];
-  document.documentElement.style.setProperty('--spd', speed);
-  voice.setRate(speed);
-  e.currentTarget.textContent = speed + '×';
-};
-document.addEventListener('keydown', e => {
-  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
-  else if (e.key === 'ArrowRight') go(idx + 1);
-  else if (e.key === 'ArrowLeft') go(idx - 1);
-});
+        const s = {
+          wait: sleep,
+          async say(i) {
+            currentPoint = i;
+            updatePointStep(i);
+            [...$('#points').children].forEach((li, k) => {
+              li.className = k === i ? 'on' : k < i ? 'done' : '';
+            });
+            setProgress(i / CH[idx].points.length);
+            await voice.say(idx, i);
+          },
+          clear() {
+            elMarks.replaceChildren();
+            elTop.replaceChildren();
+            elPaths.replaceChildren();
+            elNote.classList.remove('show');
+            elStamp.classList.remove('show');
+          },
+          async setup(str, stagger = 40) {
+            s.clear();
+            const want = parse(str);
+            for (const [sq, p] of [...pieces]) {
+              const w = want.get(sq);
+              if (!w || w.c !== p.c || w.t !== p.t) drop(sq);
+              else p.el.className = `pc ${p.c}`;
+            }
+            let n = 0;
+            for (const [sq, w] of want) if (!pieces.has(sq)) place(sq, w.c, w.t, n++ * stagger);
+            await sleep(n ? 650 + n * stagger : 100);
+          },
+          async add(str) {
+            let n = 0;
+            for (const [sq, w] of parse(str)) place(sq, w.c, w.t, n++ * 140);
+            await sleep(600 + n * 140);
+          },
+          find: (t) => [...pieces].filter(([, p]) => p.t === t).map(([sq]) => sq),
+          colorSquares(parity) {
+            const o = [];
+            for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if ((x + y) % 2 === parity) o.push(sqOf(x, y));
+            return o;
+          },
+          mark(sqs, kind, stagger = 0) {
+            list(sqs).forEach((sq, i) => addMark(sq, kind, i * stagger));
+          },
+          reach(sq) {
+            addMark(sq, 'from');
+            reachOf(sq).forEach((r) => addMark(r.sq, r.kind, r.d * 70));
+          },
+          path(sqs, kind = '') {
+            const pts = list(sqs).map((q) => xy(q).map((v) => v + 0.5)),
+              end = pts[pts.length - 1];
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            if (kind) g.setAttribute('class', kind);
+            g.innerHTML = `<polyline pathLength="1" points="${pts.map((p) => p.join(',')).join(' ')}"/><circle cx="${end[0]}" cy="${end[1]}" r=".13"/>`;
+            elPaths.appendChild(g);
+          },
+          pulse(sqs) {
+            sqs.forEach((sq, i) => {
+              const p = pieces.get(sq);
+              if (!p) return;
+              const el = p.el;
+              el.classList.remove('flash');
+              void el.offsetWidth;
+              el.style.setProperty('--d', i * 45 + 'ms');
+              el.classList.add('flash');
+              setTimeout(() => el.classList.remove('flash'), 900 + i * 45);
+            });
+          },
+          flag(sq, cls, on = true) {
+            const p = pieces.get(sq);
+            if (!p) return;
+            p.el.classList.toggle(cls, on);
+            if (cls === 'deny') setTimeout(() => p.el.classList.remove('deny'), 550);
+          },
+          note(t) {
+            elNote.textContent = t;
+            elNote.classList.add('show');
+          },
+          stamp(big, small) {
+            elStamp.firstElementChild.textContent = big;
+            elStamp.lastElementChild.textContent = small;
+            elStamp.classList.add('show');
+          },
+          morph(sq, t) {
+            const p = pieces.get(sq);
+            if (!p) return;
+            p.t = t;
+            p.el.querySelector('use').setAttribute('href', '#pc-' + t);
+            s.pulse([sq]);
+            sparks(sq, 10);
+          },
+          sparkle(sq) {
+            sparks(sq, 46);
+          },
+          async move(from, to, o = {}) {
+            const p = pieces.get(from);
+            if (!p) return;
+            const capSq = o.capture || to,
+              victim = pieces.get(capSq);
+            pieces.delete(from);
+            if (victim) pieces.delete(capSq);
+            pieces.set(to, p);
+            p.el.classList.remove('hop');
+            void p.el.offsetWidth;
+            p.el.classList.add('moving');
+            if (p.t === 'N') p.el.classList.add('hop');
+            pos(p.el, to);
+            await sleep(MOVE * 0.7);
+            if (victim) {
+              victim.el.classList.add('shatter');
+              setTimeout(() => victim.el.remove(), 270);
+              burst(capSq, victim.c);
+              board.classList.remove('jolt');
+              void board.offsetWidth;
+              board.classList.add('jolt');
+            }
+            await sleep(MOVE * 0.3 + (o.rest ?? 320));
+            p.el.classList.remove('moving', 'hop');
+          },
+          both(a, b) {
+            return Promise.all([s.move(...a), s.move(...b)]);
+          },
+        };
 
-/* ───────── 粒子：碎裂的石像与浮尘 ───────── */
-const fx = $('#fx'), fctx = fx.getContext('2d'), motes = $('#motes'), mctx = motes.getContext('2d');
-let shards = [], dust = [], dpr = 1;
-function resize(){
-  dpr = Math.min(devicePixelRatio || 1, 2);
-  fx.width = fx.height = Math.max(1, Math.round(board.clientWidth * dpr));
-  motes.width = innerWidth * dpr; motes.height = innerHeight * dpr;
-}
-const rnd = (a, b) => a + Math.random() * (b - a);
-const TONES = { w:['#fff6de','#e0d2ad','#b9a57a'], b:['#3d4f4a','#161e1c','#5c726b'], g:['#f1dca6','#c8a55f','#fff3cf'] };
-function burst(sq, c){
-  const [x, y] = xy(sq), u = fx.width / 8, cx = (x + .5) * u, cy = (y + .5) * u;
-  for (let i = 0; i < 30; i++) { const a = rnd(0, 6.283), v = rnd(.02, .11) * u; shards.push({ x: cx + rnd(-.2, .2) * u, y: cy + rnd(-.25, .25) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .05 * u, r: rnd(.03, .1) * u, rot: rnd(0, 6), vr: rnd(-.3, .3), life: 1, k: rnd(.012, .022), col: TONES[c][i % 3], tri: true }); }
-  sparks(sq, 22);
-}
-function sparks(sq, n){
-  const [x, y] = xy(sq), u = fx.width / 8, cx = (x + .5) * u, cy = (y + .5) * u;
-  for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(.01, .09) * u; shards.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .02 * u, r: rnd(.008, .022) * u, life: 1, k: rnd(.014, .03), col: TONES.g[i % 3], tri: false }); }
-}
-function frame(t){
-  if (shards.length || fx._dirty) {
-    fctx.clearRect(0, 0, fx.width, fx.height); fx._dirty = shards.length > 0;
-    const g = fx.width / 8 * .006;
-    shards = shards.filter(p => p.life > 0);
-    for (const p of shards) {
-      p.x += p.vx; p.y += p.vy; p.vy += p.tri ? g : g * .3; p.vx *= .985; p.life -= p.k;
-      fctx.globalAlpha = Math.max(0, p.life); fctx.fillStyle = p.col;
-      if (p.tri) { p.rot += p.vr; fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.beginPath(); fctx.moveTo(-p.r, p.r * .7); fctx.lineTo(p.r * .9, p.r * .5); fctx.lineTo(p.r * .1, -p.r); fctx.closePath(); fctx.fill(); fctx.restore(); }
-      else { fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 6.283); fctx.fill(); }
-    }
-    fctx.globalAlpha = 1;
-  }
-  if (!reduced) {
-    mctx.clearRect(0, 0, motes.width, motes.height);
-    for (const m of dust) {
-      m.y -= m.v; m.x += Math.sin(t / 1900 + m.ph) * .12;
-      if (m.y < -.02) { m.y = 1.02; m.x = Math.random(); }
-      const a = (.35 + .65 * Math.abs(Math.sin(t / 1300 + m.ph))) * m.a, px = m.x * motes.width, py = m.y * motes.height, r = m.r * dpr;
-      mctx.globalAlpha = a * .25; mctx.fillStyle = '#e6b866'; mctx.beginPath(); mctx.arc(px, py, r * 3.2, 0, 6.283); mctx.fill();
-      mctx.globalAlpha = a; mctx.fillStyle = '#ffe9b8'; mctx.beginPath(); mctx.arc(px, py, r, 0, 6.283); mctx.fill();
-    }
-  }
-  requestAnimationFrame(frame);
-}
-for (let i = 0; i < 54; i++) dust.push({ x: Math.random(), y: Math.random(), v: rnd(.00012, .0006), r: rnd(.5, 1.7), a: rnd(.25, .8), ph: rnd(0, 6.283) });
-addEventListener('resize', resize); new ResizeObserver(resize).observe(board);
-resize(); requestAnimationFrame(frame);
+        /* ───────── 讲义与控制 ───────── */
+        const elTimeline = $('#timeline'),
+          panel = $('#panel'),
+          elPracticeLink = $('#practice-link');
+        CH.forEach((c, i) => {
+          const b = document.createElement('button');
+          b.className = 'tick';
+          b.textContent = ROMAN[i];
+          b.title = c.title;
+          b.setAttribute('aria-label', `第 ${i + 1} 课：${c.title}`);
+          b.onclick = () => go(i);
+          elTimeline.appendChild(b);
+        });
+        function setProgress(frac) {
+          elTimeline.style.setProperty('--p', Math.min(1, (idx + frac) / (CH.length - 1)));
+        }
+        function renderPanel() {
+          const c = CH[idx];
+          $('#latin').textContent = c.latin;
+          $('#num').textContent = ROMAN[idx];
+          updatePointStep(0);
+          const h = $('#title');
+          h.textContent = c.title;
+          h.classList.toggle('long', !!c.long);
+          $('#motto').textContent = c.motto;
+          $('#points').innerHTML = c.points.map((p, i) => `<li class="${i ? '' : 'on'}">${p}</li>`).join('');
+          const bridge = CHAPTER_PRACTICE[idx];
+          if (elPracticeLink && bridge) {
+            elPracticeLink.href = bridge.href;
+            elPracticeLink.textContent = `${bridge.label} →`;
+          }
+          panel.classList.remove('swap');
+          void panel.offsetWidth;
+          panel.classList.add('swap');
+          const ticks = [...elTimeline.querySelectorAll('.tick')];
+          ticks.forEach((t, i) => {
+            t.classList.toggle('past', i < idx);
+            t.setAttribute('aria-current', i === idx);
+          });
+          if (elTimeline.scrollWidth > elTimeline.clientWidth && ticks[idx]) {
+            ticks[idx].scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+          }
+          setProgress(0);
+        }
+        const ICON = {
+          play: 'M4 2l10 6-10 6z',
+          pause: 'M3 2h3.5v12H3zM9.5 2H13v12H9.500z',
+          replay:
+            'M8 2.500a5.500 5.500 0 1 0 5.300 7h-1.900A3.700 3.700 0 1 1 8 4.300c1 0 1.900.4 2.600 1L8.500 7.500H14V2l-2.100 2.100A5.500 5.500 0 0 0 8 2.500z',
+        };
+        function renderBtn() {
+          const k = ended ? 'replay' : playing ? 'pause' : 'play';
+          $('#playIcon').setAttribute('d', ICON[k]);
+          $('#play').setAttribute('aria-label', { play: '播放', pause: '暂停', replay: '重播' }[k]);
+        }
+        async function run(i) {
+          const g = ++gen;
+          idx = i;
+          ended = false;
+          currentPoint = 0;
+          renderVoice();
+          voice.cancel();
+          voice.prepare(idx);
+          const live = new Set([...pieces.values()].map((p) => p.el));
+          elPieces.querySelectorAll('.pc').forEach((el) => {
+            if (!live.has(el)) el.remove();
+          });
+          s.clear();
+          renderPanel();
+          renderBtn();
+          try {
+            await CH[i].run(s);
+            setProgress(i === CH.length - 1 ? 0 : 1);
+            await sleep(1500);
+            if (g !== gen) return;
+            if (i < CH.length - 1) run(i + 1);
+            else {
+              ended = true;
+              playing = false;
+              voice.setPaused(true);
+              renderBtn();
+              renderVoice();
+            }
+          } catch (e) {
+            if (e !== CANCEL) throw e;
+          }
+        }
+        function go(i) {
+          playing = true;
+          voice.setPaused(false);
+          run(Math.max(0, Math.min(CH.length - 1, i)));
+        }
+        function toggle() {
+          if (ended) return go(0);
+          playing = !playing;
+          voice.setPaused(!playing);
+          renderBtn();
+        }
+        $('#play').onclick = toggle;
+        $('#prev').onclick = () => go(idx - 1);
+        $('#next').onclick = () => go(idx + 1);
+        $('#speed').onclick = (e) => {
+          speed = { 1: 1.5, 1.5: 0.75, 0.75: 1 }[speed];
+          document.documentElement.style.setProperty('--spd', speed);
+          voice.setRate(speed);
+          e.currentTarget.textContent = speed + '×';
+        };
+        document.addEventListener('keydown', (e) => {
+          if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            toggle();
+          } else if (e.key === 'ArrowRight') go(idx + 1);
+          else if (e.key === 'ArrowLeft') go(idx - 1);
+        });
 
-/* ───────── 开场：首帧即是摆好的棋盘 ───────── */
-function start(data){
-  for (const [sq, w] of parse(START)) place(sq, w.c, w.t);
-  run(Number.isInteger(data && data.idx) ? data.idx : initialChapter);
-}
-const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ idx }));
-if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
-})();
-</script>
-</body>
+        /* ───────── 粒子：碎裂的石像与浮尘 ───────── */
+        const fx = $('#fx'),
+          fctx = fx.getContext('2d'),
+          motes = $('#motes'),
+          mctx = motes.getContext('2d');
+        let shards = [],
+          dust = [],
+          dpr = 1;
+        function resize() {
+          dpr = Math.min(devicePixelRatio || 1, 2);
+          fx.width = fx.height = Math.max(1, Math.round(board.clientWidth * dpr));
+          motes.width = innerWidth * dpr;
+          motes.height = innerHeight * dpr;
+        }
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const TONES = {
+          w: ['#fff6de', '#e0d2ad', '#b9a57a'],
+          b: ['#3d4f4a', '#161e1c', '#5c726b'],
+          g: ['#f1dca6', '#c8a55f', '#fff3cf'],
+        };
+        function burst(sq, c) {
+          const [x, y] = xy(sq),
+            u = fx.width / 8,
+            cx = (x + 0.5) * u,
+            cy = (y + 0.5) * u;
+          for (let i = 0; i < 30; i++) {
+            const a = rnd(0, 6.283),
+              v = rnd(0.02, 0.11) * u;
+            shards.push({
+              x: cx + rnd(-0.2, 0.2) * u,
+              y: cy + rnd(-0.25, 0.25) * u,
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v - 0.05 * u,
+              r: rnd(0.03, 0.1) * u,
+              rot: rnd(0, 6),
+              vr: rnd(-0.3, 0.3),
+              life: 1,
+              k: rnd(0.012, 0.022),
+              col: TONES[c][i % 3],
+              tri: true,
+            });
+          }
+          sparks(sq, 22);
+        }
+        function sparks(sq, n) {
+          const [x, y] = xy(sq),
+            u = fx.width / 8,
+            cx = (x + 0.5) * u,
+            cy = (y + 0.5) * u;
+          for (let i = 0; i < n; i++) {
+            const a = rnd(0, 6.283),
+              v = rnd(0.01, 0.09) * u;
+            shards.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v - 0.02 * u,
+              r: rnd(0.008, 0.022) * u,
+              life: 1,
+              k: rnd(0.014, 0.03),
+              col: TONES.g[i % 3],
+              tri: false,
+            });
+          }
+        }
+        function frame(t) {
+          if (shards.length || fx._dirty) {
+            fctx.clearRect(0, 0, fx.width, fx.height);
+            fx._dirty = shards.length > 0;
+            const g = (fx.width / 8) * 0.006;
+            shards = shards.filter((p) => p.life > 0);
+            for (const p of shards) {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += p.tri ? g : g * 0.3;
+              p.vx *= 0.985;
+              p.life -= p.k;
+              fctx.globalAlpha = Math.max(0, p.life);
+              fctx.fillStyle = p.col;
+              if (p.tri) {
+                p.rot += p.vr;
+                fctx.save();
+                fctx.translate(p.x, p.y);
+                fctx.rotate(p.rot);
+                fctx.beginPath();
+                fctx.moveTo(-p.r, p.r * 0.7);
+                fctx.lineTo(p.r * 0.9, p.r * 0.5);
+                fctx.lineTo(p.r * 0.1, -p.r);
+                fctx.closePath();
+                fctx.fill();
+                fctx.restore();
+              } else {
+                fctx.beginPath();
+                fctx.arc(p.x, p.y, p.r, 0, 6.283);
+                fctx.fill();
+              }
+            }
+            fctx.globalAlpha = 1;
+          }
+          if (!reduced) {
+            mctx.clearRect(0, 0, motes.width, motes.height);
+            for (const m of dust) {
+              m.y -= m.v;
+              m.x += Math.sin(t / 1900 + m.ph) * 0.12;
+              if (m.y < -0.02) {
+                m.y = 1.02;
+                m.x = Math.random();
+              }
+              const a = (0.35 + 0.65 * Math.abs(Math.sin(t / 1300 + m.ph))) * m.a,
+                px = m.x * motes.width,
+                py = m.y * motes.height,
+                r = m.r * dpr;
+              mctx.globalAlpha = a * 0.25;
+              mctx.fillStyle = '#e6b866';
+              mctx.beginPath();
+              mctx.arc(px, py, r * 3.2, 0, 6.283);
+              mctx.fill();
+              mctx.globalAlpha = a;
+              mctx.fillStyle = '#ffe9b8';
+              mctx.beginPath();
+              mctx.arc(px, py, r, 0, 6.283);
+              mctx.fill();
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+        for (let i = 0; i < 54; i++)
+          dust.push({
+            x: Math.random(),
+            y: Math.random(),
+            v: rnd(0.00012, 0.0006),
+            r: rnd(0.5, 1.7),
+            a: rnd(0.25, 0.8),
+            ph: rnd(0, 6.283),
+          });
+        addEventListener('resize', resize);
+        new ResizeObserver(resize).observe(board);
+        resize();
+        requestAnimationFrame(frame);
+
+        /* ───────── 开场：首帧即是摆好的棋盘 ───────── */
+        function start(data) {
+          for (const [sq, w] of parse(START)) place(sq, w.c, w.t);
+          run(Number.isInteger(data && data.idx) ? data.idx : initialChapter);
+        }
+        const hot = window.claude && window.claude.hot;
+        if (hot && hot.snapshot) hot.snapshot(() => ({ idx }));
+        if (hot && hot.ready) hot.ready(start);
+        else start((hot && hot.data) || {});
+      })();
+    </script>
+  </body>
 </html>

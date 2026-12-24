@@ -547,3 +547,20 @@ export const CH = [
     },
   },
 ];
+
+// 每节规则动画对应的主站实战练习入口（规则动画页独用，嵌入式预览时隐藏）。
+export const CHAPTER_PRACTICE = [
+  { lessonId: 'board-basics', href: './?lesson=board-basics', label: '去练「认识棋盘」' },
+  { lessonId: 'pawn-forward', href: './?lesson=pawn-forward', label: '去练「认识兵的前进」' },
+  { lessonId: 'rook-vertical', href: './?lesson=rook-vertical', label: '去练「认识车的走法」' },
+  { lessonId: 'bishop-diagonal', href: './?lesson=bishop-diagonal', label: '去练「认识象的走法」' },
+  { lessonId: 'knight-jump', href: './?lesson=knight-jump', label: '去练「认识马的走法」' },
+  { lessonId: 'queen-movement', href: './?lesson=queen-movement', label: '去练「认识后的走法」' },
+  { lessonId: 'king-step', href: './?lesson=king-step', label: '去练「认识王的走法」' },
+  { lessonId: 'castle-intro', href: './?lesson=castle-intro', label: '去练「王车易位」' },
+  { lessonId: 'en-passant', href: './?lesson=en-passant', label: '去练「吃过路兵」' },
+  { lessonId: 'promotion', href: './?lesson=promotion', label: '去练「兵升变」' },
+  { lessonId: 'king-safety-check', href: './?lesson=king-safety-check', label: '去练「将军时保护国王」' },
+  { lessonId: 'threefold-repeat', href: './?lesson=threefold-repeat', label: '去练「三次重复和棋」' },
+  { lessonId: null, href: './#practice', label: '去和电脑下一盘' },
+];

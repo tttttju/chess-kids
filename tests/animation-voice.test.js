@@ -4,7 +4,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { AnimationVoice, textHash } from '../src/animation-voice.js';
-import { CH } from '../src/rules-animation-courses.js';
+import { CH, CHAPTER_PRACTICE } from '../src/rules-animation-courses.js';
+import { lessons } from '../src/courses.js';
 
 const fakeAudio = () => {
   const listeners = new Map();
@@ -271,5 +272,19 @@ test('清单覆盖全部讲义：文件存在、时长为正、哈希与原文�
       assert.equal(clip.textHash, textHash(text), `${clip.file} 文本已改动，需重录（npm run voice:manifest）`);
       assert.ok(existsSync(path.join(dir, clip.file)), `${clip.file} 不存在`);
     });
+  });
+});
+
+test('规则动画每节课的去练入口均指向有效关卡或陪练页', () => {
+  assert.equal(CHAPTER_PRACTICE.length, CH.length);
+  const validIds = new Set(lessons.map((course) => course.id));
+  CHAPTER_PRACTICE.forEach((entry, index) => {
+    assert.ok(entry.label && entry.label.trim().length > 0, `第 ${index + 1} 课缺少去练按钮文案`);
+    if (entry.lessonId) {
+      assert.ok(validIds.has(entry.lessonId), `第 ${index + 1} 课指向不存在的关卡：${entry.lessonId}`);
+      assert.equal(entry.href, `./?lesson=${entry.lessonId}`);
+    } else {
+      assert.equal(entry.href, './#practice');
+    }
   });
 });
