@@ -19,6 +19,14 @@
   - `region-7.webp` 战术工坊、`region-8.webp` 残局高塔、`region-9.webp` 开局营地
 - 规格：720 像素宽 WebP，约 10–34 KB/张。
 
+## 电脑对手立绘 `opponents/`、棋子藏书卡 `codex/` 与首页扉页 `home/`
+
+- 与「小兵豆豆」及「微缩王国」同源的手工木雕/软陶微缩原创插画（MIT 许可分发）：
+  - `opponents/pony.webp`（慢悠悠小驹）、`opponents/bishop.webp`（思思象骑士）、`opponents/tower.webp`（石铁高塔卫）：320×320 WebP，约 6–7 KB/张。
+  - `codex/piece-{p,r,n,b,q,k}.webp`：6 张棋子博物藏书卡微缩木雕版画，320×400 WebP，约 4.5–5.6 KB/张。
+  - `home/hero-tabletop.webp`：首页微缩棋桌与小兵豆豆迎宾主视觉，720×540 WebP，约 40 KB。
+- `icons/`：PWA 应用图标（`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`）。
+
 概念图原图只保留在 `docs/design/2026-12-17-concepts/` 作为评审记录，不进入发布目录。
 
 ## 规则动画配音 `audio/rules/`

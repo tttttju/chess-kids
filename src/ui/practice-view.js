@@ -20,6 +20,7 @@ const practiceBoard = $('#practice-board');
 const promotionDialog = $('#promotion-dialog');
 const practiceSpeakButton = $('#practice-speak');
 const COMBO_ORDER = ['learn', 'try', 'solo'];
+const OPPONENT_PORTRAITS = { learn: 'pony', try: 'bishop', solo: 'tower' };
 
 function practiceSquareLabel(square, occupant, isTarget, isClue, isLastMove) {
   const piece = occupant
@@ -242,14 +243,21 @@ export function createPracticeView(ctx) {
       ...COMBO_ORDER.map((assistance) => {
         const combo = text.practice.combos[assistance];
         const opponent = text.practice.opponents[assistance];
+        const portraitKey = OPPONENT_PORTRAITS[assistance];
         const label = choiceRadio('practice-combo', assistance, '', practice.settings.assistance === assistance);
         label.classList.add('choice-combo');
-        const emblem = document.createElement('span');
-        emblem.className = 'choice-emblem';
-        emblem.setAttribute('aria-hidden', 'true');
-        const pieceSvg = createPieceSvg(opponent.piece, opponent.tone);
-        if (pieceSvg) emblem.append(pieceSvg);
-        label.querySelector('input').after(emblem);
+        const portraitWrap = document.createElement('span');
+        portraitWrap.className = 'opponent-portrait-wrap';
+        portraitWrap.setAttribute('aria-hidden', 'true');
+        const img = document.createElement('img');
+        img.className = 'opponent-portrait';
+        img.src = `assets/opponents/${portraitKey}.webp`;
+        img.alt = '';
+        img.width = 88;
+        img.height = 88;
+        img.decoding = 'async';
+        portraitWrap.append(img);
+        label.querySelector('input').after(portraitWrap);
         label
           .querySelector('span:last-child')
           .replaceChildren(

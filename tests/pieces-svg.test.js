@@ -4,10 +4,13 @@ import {
   SVG_NS,
   PIECE_TYPES,
   ICON_NAMES,
+  BADGE_MATERIALS,
   createPieceDefsSvg,
   ensurePieceDefs,
   createPieceSvg,
   createIconSvg,
+  createBadgeSvg,
+  createCodexDiagramSvg,
 } from '../src/pieces-svg.js';
 
 function createFakeDocument() {
@@ -109,4 +112,34 @@ test('createIconSvg builds every declared icon and returns null for unknown name
     assert.ok(icon.children.length >= 1);
   }
   assert.equal(createIconSvg('nonexistent', { doc }), null);
+});
+
+test('createBadgeSvg builds all 12 sculpted brass/enamel/wax medallions in earned and locked states', () => {
+  const doc = createFakeDocument();
+  const badgeIds = Object.keys(BADGE_MATERIALS);
+  assert.equal(badgeIds.length, 12);
+  for (const id of badgeIds) {
+    const earned = createBadgeSvg(id, 'crown', { earned: true, doc });
+    const locked = createBadgeSvg(id, 'piece:q', { earned: false, doc });
+    assert.equal(earned.namespaceURI, SVG_NS);
+    assert.equal(earned.getAttribute('viewBox'), '0 0 64 64');
+    assert.ok(earned.getAttribute('class').includes('is-earned'));
+    assert.ok(locked.getAttribute('class').includes('is-locked'));
+    assert.ok(earned.children.length >= 3);
+  }
+});
+
+test('createCodexDiagramSvg builds a 5x5 movement diagram for all 6 chess pieces', () => {
+  const doc = createFakeDocument();
+  for (const type of PIECE_TYPES) {
+    const svg = createCodexDiagramSvg(type, { doc });
+    assert.ok(svg, `expected codex diagram for ${type}`);
+    assert.equal(svg.namespaceURI, SVG_NS);
+    assert.equal(svg.getAttribute('viewBox'), '0 0 100 100');
+    const squares = svg.findAll((el) => el.tagName === 'rect' && /codex-sq-/.test(el.getAttribute('class') || ''));
+    assert.equal(squares.length, 25, `expected 25 squares for ${type}`);
+    const use = svg.findAll((el) => el.tagName === 'use' && el.getAttribute('href') === `#piece-${type}`);
+    assert.equal(use.length, 1, `expected piece symbol for ${type}`);
+  }
+  assert.equal(createCodexDiagramSvg('x', { doc }), null);
 });

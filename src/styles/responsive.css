@@ -32,11 +32,8 @@
   .hero-stage {
     border-left: 0;
     border-top: 1px solid rgba(169, 126, 52, 0.35);
-    min-height: 250px;
-  }
-
-  .demo-frame {
-    width: 185px;
+    min-height: 240px;
+    aspect-ratio: 4 / 3;
   }
 
   .journey-rail {
@@ -175,19 +172,12 @@
 
 @media (max-width: 480px) {
   .hero-stage {
-    padding: 1.4rem 1.8rem 2.2rem 1rem;
+    min-height: 200px;
   }
 
-  .demo-frame {
-    width: 170px;
-    margin-right: 16px;
-  }
-
-  .hero-cameo {
-    width: 58px;
-    height: 58px;
-    right: 12px;
-    bottom: 12px;
+  .hero-accessory-pin {
+    right: 10px;
+    bottom: 10px;
   }
 
   .board-frame {

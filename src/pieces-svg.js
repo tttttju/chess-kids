@@ -57,7 +57,166 @@ const PIECE_GRADIENTS = [
       ['1', '#7c5a20'],
     ],
   },
+  {
+    id: 'g-badge-brass',
+    stops: [
+      ['0', '#f8e6ae'],
+      ['.45', '#d0a34c'],
+      ['.82', '#9d7227'],
+      ['1', '#735015'],
+    ],
+  },
+  {
+    id: 'g-badge-enamel',
+    stops: [
+      ['0', '#2d6a59'],
+      ['.55', '#1a473b'],
+      ['1', '#0e2c24'],
+    ],
+  },
+  {
+    id: 'g-badge-wax',
+    stops: [
+      ['0', '#c84b4f'],
+      ['.5', '#9f353a'],
+      ['1', '#6e1e23'],
+    ],
+  },
+  {
+    id: 'g-badge-locked',
+    stops: [
+      ['0', '#e9dfc9'],
+      ['1', '#d6c8ad'],
+    ],
+  },
 ];
+
+export const BADGE_MATERIALS = Object.freeze({
+  'first-step': 'brass',
+  'independent-spark': 'brass',
+  'rules-graduate': 'brass',
+  'tactics-eye': 'brass',
+  'piece-collector': 'enamel',
+  'endgame-finisher': 'enamel',
+  'opening-planner': 'enamel',
+  'notation-reader': 'enamel',
+  'mistake-graduate': 'wax',
+  'first-game': 'wax',
+  'checkmate-artist': 'wax',
+  'calm-defender': 'wax',
+});
+
+const WAX_SEAL_PATH =
+  'M32 3.5c2.7 0 4.5 2.4 7.1 3.1 2.6.7 5.4-.4 7.6 1.1 2.2 1.5 2.5 4.5 4.4 6.4 1.9 1.9 4.9 2.2 6.4 4.4 1.5 2.2.4 5 1.1 7.6.7 2.6 3.1 4.4 3.1 7.1s-2.4 4.5-3.1 7.1c-.7 2.6.4 5.4-1.1 7.6-1.5 2.2-4.5 2.5-6.4 4.4-1.9 1.9-2.2 4.9-4.4 6.4-2.2 1.5-5 .4-7.6 1.1-2.6.7-4.4 3.1-7.1 3.1s-4.5-2.4-7.1-3.1c-2.6-.7-5.4.4-7.6-1.1-2.2-1.5-2.5-4.5-4.4-6.4-1.9-1.9-4.9-2.2-6.4-4.4-1.5-2.2-.4-5-1.1-7.6C5.9 37.7 3.5 35.9 3.5 33.2s2.4-4.5 3.1-7.1c.7-2.6-.4-5.4 1.1-7.6 1.5-2.2 4.5-2.5 6.4-4.4 1.9-1.9 2.2-4.9 4.4-6.4 2.2-1.5 5-.4 7.6-1.1C27.5 5.9 29.3 3.5 32 3.5z';
+
+const CODEX_DIAGRAMS = {
+  r: {
+    origin: [2, 2],
+    moves: [
+      [2, 0],
+      [2, 1],
+      [2, 3],
+      [2, 4],
+      [0, 2],
+      [1, 2],
+      [3, 2],
+      [4, 2],
+    ],
+    captures: [],
+    rays: [
+      [10, 50, 90, 50],
+      [50, 10, 50, 90],
+    ],
+  },
+  b: {
+    origin: [2, 2],
+    moves: [
+      [0, 0],
+      [1, 1],
+      [3, 3],
+      [4, 4],
+      [4, 0],
+      [3, 1],
+      [1, 3],
+      [0, 4],
+    ],
+    captures: [],
+    rays: [
+      [10, 10, 90, 90],
+      [90, 10, 10, 90],
+    ],
+  },
+  n: {
+    origin: [2, 2],
+    moves: [
+      [1, 0],
+      [3, 0],
+      [0, 1],
+      [4, 1],
+      [0, 3],
+      [4, 3],
+      [1, 4],
+      [3, 4],
+    ],
+    captures: [],
+    rays: [],
+  },
+  q: {
+    origin: [2, 2],
+    moves: [
+      [2, 0],
+      [2, 1],
+      [2, 3],
+      [2, 4],
+      [0, 2],
+      [1, 2],
+      [3, 2],
+      [4, 2],
+      [0, 0],
+      [1, 1],
+      [3, 3],
+      [4, 4],
+      [4, 0],
+      [3, 1],
+      [1, 3],
+      [0, 4],
+    ],
+    captures: [],
+    rays: [
+      [10, 50, 90, 50],
+      [50, 10, 50, 90],
+      [10, 10, 90, 90],
+      [90, 10, 10, 90],
+    ],
+  },
+  k: {
+    origin: [2, 2],
+    moves: [
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [1, 2],
+      [3, 2],
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ],
+    captures: [],
+    rays: [],
+  },
+  p: {
+    origin: [2, 3],
+    moves: [
+      [2, 2],
+      [2, 1],
+    ],
+    captures: [
+      [1, 2],
+      [3, 2],
+    ],
+    rays: [[50, 70, 50, 30]],
+  },
+};
 
 // Silhouettes match rules-animation.html so the daylight book and evening
 // theater share one sculptural Staunton language.
@@ -348,5 +507,217 @@ export function createIconSvg(name, { className = '', doc = document } = {}) {
   for (const [tag, attrs] of shapes) {
     svg.append(svgEl(doc, tag, attrs));
   }
+  return svg;
+}
+
+/** Create a sculpted 64×64 brass / enamel / wax-seal growth badge SVG. */
+export function createBadgeSvg(badgeId, iconSpec, { earned = false, doc = document } = {}) {
+  const material = BADGE_MATERIALS[badgeId] || 'brass';
+  const svg = svgEl(doc, 'svg', {
+    viewBox: '0 0 64 64',
+    class: `badge-medal-svg badge-medal-${material}${earned ? ' is-earned' : ' is-locked'}`,
+    'aria-hidden': 'true',
+  });
+  const baseFill = earned ? `url(#g-badge-${material})` : 'url(#g-badge-locked)';
+  const rimStroke = earned ? (material === 'wax' ? '#f0c79e' : '#f4de9c') : 'rgba(122, 110, 90, 0.42)';
+
+  if (material === 'wax') {
+    svg.append(
+      svgEl(doc, 'path', {
+        d: WAX_SEAL_PATH,
+        fill: baseFill,
+        stroke: earned ? '#621a1e' : 'rgba(122, 110, 90, 0.35)',
+        'stroke-width': '1.6',
+      }),
+      svgEl(doc, 'circle', {
+        cx: '32',
+        cy: '33',
+        r: '21',
+        fill: 'none',
+        stroke: rimStroke,
+        'stroke-width': '1.4',
+        opacity: earned ? '0.78' : '0.45',
+        ...(earned ? {} : { 'stroke-dasharray': '3 3' }),
+      }),
+    );
+  } else if (material === 'enamel') {
+    svg.append(
+      svgEl(doc, 'circle', {
+        cx: '32',
+        cy: '32',
+        r: '27.5',
+        fill: earned ? 'url(#g-badge-brass)' : 'none',
+        stroke: rimStroke,
+        'stroke-width': '1.4',
+      }),
+      svgEl(doc, 'circle', {
+        cx: '32',
+        cy: '32',
+        r: '23.5',
+        fill: baseFill,
+        stroke: rimStroke,
+        'stroke-width': '1.1',
+      }),
+      svgEl(doc, 'circle', {
+        cx: '32',
+        cy: '32',
+        r: '19.5',
+        fill: 'none',
+        stroke: rimStroke,
+        'stroke-width': '0.9',
+        'stroke-dasharray': '2.4 2.8',
+        opacity: earned ? '0.7' : '0.4',
+      }),
+    );
+  } else {
+    svg.append(
+      svgEl(doc, 'circle', {
+        cx: '32',
+        cy: '32',
+        r: '27',
+        fill: baseFill,
+        stroke: earned ? '#7a5518' : 'rgba(122, 110, 90, 0.35)',
+        'stroke-width': '1.6',
+      }),
+      svgEl(doc, 'circle', {
+        cx: '32',
+        cy: '32',
+        r: '22',
+        fill: 'none',
+        stroke: rimStroke,
+        'stroke-width': '1.3',
+        opacity: earned ? '0.85' : '0.45',
+        ...(earned ? {} : { 'stroke-dasharray': '3 3' }),
+      }),
+    );
+  }
+
+  if (earned) {
+    svg.append(
+      svgEl(doc, 'path', {
+        d: 'M16 20A20 20 0 0 1 46 16',
+        fill: 'none',
+        stroke: '#fff7de',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+        opacity: '0.36',
+      }),
+    );
+  }
+
+  const emblemColor = earned
+    ? material === 'brass'
+      ? '#4a310b'
+      : material === 'enamel'
+        ? '#f4de9c'
+        : '#fdf3dc'
+    : 'rgba(105, 96, 80, 0.58)';
+
+  if (typeof iconSpec === 'string' && iconSpec.startsWith('piece:')) {
+    const type = iconSpec.slice(6);
+    if (PIECE_TYPES.includes(type)) {
+      const g = svgEl(doc, 'g', {
+        transform: 'translate(16.5, 16) scale(0.7)',
+        fill: emblemColor,
+        stroke: earned ? 'rgba(20, 14, 6, 0.45)' : 'none',
+        'stroke-width': '1',
+      });
+      g.append(svgEl(doc, 'use', { href: `#piece-${type}` }));
+      svg.append(g);
+    }
+  } else if (ICON_SHAPES[iconSpec]) {
+    const g = svgEl(doc, 'g', {
+      transform: 'translate(18, 18) scale(1.4)',
+      fill: 'none',
+      stroke: emblemColor,
+      color: emblemColor,
+      'stroke-width': '1.65',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    });
+    for (const [tag, attrs] of ICON_SHAPES[iconSpec]) {
+      g.append(svgEl(doc, tag, attrs));
+    }
+    svg.append(g);
+  }
+
+  return svg;
+}
+
+/** Create a pure 5×5 miniature movement diagram SVG for the back of Piece Codex cards. */
+export function createCodexDiagramSvg(pieceType, { doc = document } = {}) {
+  const spec = CODEX_DIAGRAMS[pieceType];
+  if (!spec) return null;
+  const svg = svgEl(doc, 'svg', {
+    viewBox: '0 0 100 100',
+    class: `codex-diagram-svg codex-diagram-${pieceType}`,
+    'aria-hidden': 'true',
+  });
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      const isDark = (row + col) % 2 === 1;
+      svg.append(
+        svgEl(doc, 'rect', {
+          x: col * 20,
+          y: row * 20,
+          width: 20,
+          height: 20,
+          class: isDark ? 'codex-sq-dark' : 'codex-sq-light',
+        }),
+      );
+    }
+  }
+  for (const [x1, y1, x2, y2] of spec.rays) {
+    svg.append(
+      svgEl(doc, 'line', {
+        x1,
+        y1,
+        x2,
+        y2,
+        class: 'codex-ray',
+      }),
+    );
+  }
+  for (const [col, row] of spec.moves) {
+    const cx = col * 20 + 10;
+    const cy = row * 20 + 10;
+    svg.append(
+      svgEl(doc, 'rect', {
+        x: cx - 3.2,
+        y: cy - 3.2,
+        width: 6.4,
+        height: 6.4,
+        transform: `rotate(45 ${cx} ${cy})`,
+        class: 'codex-dot',
+      }),
+    );
+  }
+  for (const [col, row] of spec.captures) {
+    svg.append(
+      svgEl(doc, 'circle', {
+        cx: col * 20 + 10,
+        cy: row * 20 + 10,
+        r: 6.2,
+        class: 'codex-cap-ring',
+      }),
+    );
+  }
+  const [ox, oy] = spec.origin;
+  const pieceGroup = svgEl(doc, 'g', {
+    transform: `translate(${ox * 20 + 1}, ${oy * 20 + 1}) scale(0.4)`,
+    class: 'piece-svg-w',
+  });
+  pieceGroup.append(svgEl(doc, 'use', { href: `#piece-${pieceType}` }));
+  svg.append(pieceGroup);
+  svg.append(
+    svgEl(doc, 'rect', {
+      x: 0.75,
+      y: 0.75,
+      width: 98.5,
+      height: 98.5,
+      fill: 'none',
+      class: 'codex-frame',
+    }),
+  );
   return svg;
 }

@@ -2943,15 +2943,67 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 200));
     await pageA.screenshot({ path: join(shots, 'lesson-day-meadow.png'), fullPage: true });
 
-    // Night mode practice setup + board preview.
+    // Night mode practice setup + opponent portraits verification.
     await pageA.click('#theme-toggle');
     await pageA.goto(base + '/#practice', { waitUntil: 'domcontentloaded' });
     await pageA.waitForSelector('#practice-setup:not([hidden]) #practice-start', { timeout: 10000 });
+    await pageA.waitForFunction(
+      () =>
+        document.querySelectorAll('#practice-combos .opponent-portrait').length === 3 &&
+        [...document.querySelectorAll('#practice-combos .opponent-portrait')].every(
+          (img) => img.complete && img.naturalWidth >= 200,
+        ),
+      { timeout: 10000 },
+    );
+    const opponentImages = await pageA.$$eval('#practice-combos .opponent-portrait', (imgs) =>
+      imgs.map((img) => ({ src: img.getAttribute('src'), complete: img.complete, w: img.naturalWidth })),
+    );
+    check(
+      opponentImages.length === 3 && opponentImages.every((item) => item.complete && item.w >= 200),
+      `三位具名对手微缩立绘未正确加载：${JSON.stringify(opponentImages)}`,
+    );
     await new Promise((resolve) => setTimeout(resolve, 200));
     await pageA.screenshot({ path: join(shots, 'practice-night-1024.png'), fullPage: true });
 
-    // Batch 2: Growth 3-tab gallery (keyboard navigation + brass segmented volume + 320px audit).
+    // Batch 3 daylight checks: practice opponent cards + growth gallery (6 codex art + 3D flip diagram + 12 sculpted SVG badges).
+    await pageA.click('#theme-toggle');
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageA.screenshot({ path: join(shots, 'practice-day-opponents.png'), fullPage: true });
+
     await pageA.goto(base + '/#growth', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#codex-grid .codex-art', { timeout: 10000 });
+    await pageA.waitForFunction(
+      () =>
+        document.querySelectorAll('#codex-grid .codex-art').length === 6 &&
+        [...document.querySelectorAll('#codex-grid .codex-art')].every(
+          (img) => img.complete && img.naturalWidth >= 200,
+        ),
+      { timeout: 10000 },
+    );
+    const galleryArt = await pageA.evaluate(() => ({
+      codexArts: [...document.querySelectorAll('#codex-grid .codex-art')].filter(
+        (i) => i.complete && i.naturalWidth >= 200,
+      ).length,
+      badgeMedals: document.querySelectorAll('#badges-grid .badge-medal-svg').length,
+    }));
+    check(galleryArt.codexArts === 6, `棋子图鉴 6 张微缩版画未全部加载（实际 ${galleryArt.codexArts}）`);
+    check(galleryArt.badgeMedals === 12, `成长徽章应渲染 12 枚实体矢量勋章（实际 ${galleryArt.badgeMedals}）`);
+    await pageA.click('#codex-grid .codex-card[data-piece="r"] .codex-toggle');
+    const codexFlipped = await pageA.evaluate(
+      () =>
+        document.querySelector('#codex-grid .codex-card[data-piece="r"]')?.classList.contains('is-flipped') &&
+        Boolean(document.querySelector('#codex-back-r .codex-diagram-svg')),
+    );
+    check(codexFlipped, '棋子图鉴翻面后未显示 5×5 微缩走法棋盘');
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    await pageA.screenshot({ path: join(shots, 'growth-gallery-day-1024.png'), fullPage: true });
+
+    // Switch back to night for Batch 2 tab assertions + night gallery screenshot.
+    await pageA.click('#theme-toggle');
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageA.screenshot({ path: join(shots, 'growth-gallery-night-1024.png'), fullPage: true });
+
+    // Batch 2: Growth 3-tab gallery (keyboard navigation + brass segmented volume + 320px audit).
     await pageA.waitForSelector('#growth-tab-gallery', { timeout: 10000 });
     await pageA.focus('#growth-tab-gallery');
     await pageA.keyboard.press('ArrowRight');

@@ -2,7 +2,7 @@
 // reads session records and forwards navigation, never checks chess goals.
 import { lessons, knowledge } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
-import { createPieceSvg, createIconSvg } from '../pieces-svg.js';
+import { createPieceSvg, createIconSvg, createBadgeSvg, createCodexDiagramSvg } from '../pieces-svg.js';
 import {
   lessonStatus,
   summarizeLessons,
@@ -94,37 +94,6 @@ export function createOverviewView(ctx) {
     );
   }
 
-  function renderDemoBoard() {
-    const demo = $('#home-demo-board');
-    if (!demo) return;
-    const cells = [];
-    for (let rank = 5; rank >= 1; rank--) {
-      for (let file = 0; file < 5; file++) {
-        const square = `${String.fromCharCode(97 + file)}${rank}`;
-        const cell = document.createElement('span');
-        cell.className = `demo-sq ${(file + rank) % 2 ? 'dark' : 'light'}`;
-        if (square === 'a1') {
-          const pieceWrap = document.createElement('span');
-          pieceWrap.className = 'demo-piece';
-          const svg = createPieceSvg('r', 'w');
-          if (svg) pieceWrap.append(svg);
-          cell.append(pieceWrap);
-        } else if (square === 'a5') {
-          const starWrap = document.createElement('span');
-          starWrap.className = 'demo-star';
-          const star = createIconSvg('star');
-          if (star) starWrap.append(star);
-          cell.append(starWrap);
-        }
-        cells.push(cell);
-      }
-    }
-    const path = document.createElement('span');
-    path.className = 'demo-path';
-    path.setAttribute('aria-hidden', 'true');
-    demo.replaceChildren(...cells, path);
-  }
-
   function syncFeedbackControls() {
     const feedback = ctx.state.feedback;
     $('#sound-toggle').checked = feedback.soundEnabled;
@@ -165,7 +134,6 @@ export function createOverviewView(ctx) {
   }
 
   function fillText() {
-    renderDemoBoard();
     $('#home-more').textContent = text.pages.homeMore;
     setButtonContent($('#catalog-map-btn'), 'map', text.map.mapView);
     setButtonContent($('#catalog-list-btn'), 'list', text.map.listView);
@@ -502,11 +470,6 @@ export function createOverviewView(ctx) {
     );
   }
 
-  function renderBadgeIcon(iconSpec) {
-    if (iconSpec.startsWith('piece:')) return createPieceSvg(iconSpec.slice(6), 'brass');
-    return createIconSvg(iconSpec);
-  }
-
   function renderMyCorner(records, badgeModel) {
     const profile = ctx.profileView?.getActiveProfile();
     const avatarEl = $('#corner-avatar');
@@ -647,42 +610,55 @@ export function createOverviewView(ctx) {
     $('#codex-grid').replaceChildren(
       ...entries.map((entry) => {
         const copy = text.codex.pieces[entry.id];
-        const card = element('li', 'codex-card', '');
+        const expanded = entry.status !== 'locked' && expandedCodex.has(entry.id);
+        const card = element('li', `codex-card${expanded ? ' is-flipped' : ''}`, '');
         card.dataset.piece = entry.id;
         card.dataset.status = entry.status;
-        const expanded = entry.status !== 'locked' && expandedCodex.has(entry.id);
 
-        const front = element('div', 'codex-front', '');
-        const pieceWrap = element('span', 'codex-piece', '');
-        pieceWrap.setAttribute('aria-hidden', 'true');
-        const svg = createPieceSvg(entry.piece, entry.status === 'mastered' ? 'brass' : 'emerald');
-        if (svg) pieceWrap.append(svg);
-        if (entry.status === 'mastered') {
-          const seal = element('span', 'codex-seal', '');
-          const crown = createIconSvg('crown');
-          if (crown) seal.append(crown);
-          pieceWrap.append(seal);
-        }
-        const meta = element('div', 'codex-meta', '');
         const statusText =
           entry.status === 'mastered'
             ? text.codex.masteredTag
             : entry.status === 'collected'
               ? text.codex.collectedTag
               : text.codex.lockedTag;
-        meta.append(
+
+        const stage = element('div', 'codex-stage', '');
+        const frontFace = element('div', 'codex-face codex-face-front', '');
+        const plate = element('div', 'codex-plate', '');
+        plate.setAttribute('aria-hidden', 'true');
+        const art = document.createElement('img');
+        art.className = 'codex-art';
+        art.src = `assets/codex/piece-${entry.piece}.webp`;
+        art.alt = '';
+        art.width = 320;
+        art.height = 400;
+        art.decoding = 'async';
+        plate.append(art);
+        if (entry.status === 'mastered') {
+          const seal = element('span', 'codex-seal', '');
+          const crown = createIconSvg('crown');
+          if (crown) seal.append(crown);
+          plate.append(seal);
+        }
+
+        const meta = element('div', 'codex-meta', '');
+        const codeRow = element('div', 'codex-code-row', '');
+        codeRow.append(
           element('span', 'codex-code', `${copy.code} · ${copy.name}`),
-          element('strong', '', copy.title),
           element('span', 'codex-status', statusText),
         );
-        front.append(pieceWrap, meta);
+        meta.append(codeRow, element('strong', '', copy.title));
+        frontFace.append(plate, meta);
 
         const guideCourse = lessons.find((course) => course.id === entry.guideLesson);
         const reviewCourse = lessons.find((course) => course.id === entry.reviewLessonId) || guideCourse;
-        card.append(front);
 
         if (entry.status === 'locked') {
-          card.append(element('p', 'codex-motto', text.codex.lockedHint(guideCourse ? guideCourse.title : copy.name)));
+          frontFace.append(
+            element('p', 'codex-motto', text.codex.lockedHint(guideCourse ? guideCourse.title : copy.name)),
+          );
+          stage.append(frontFace);
+          card.append(stage);
           const actions = element('div', 'codex-actions', '');
           const link = document.createElement('a');
           link.className = 'secondary codex-link';
@@ -691,13 +667,23 @@ export function createOverviewView(ctx) {
           actions.append(link);
           card.append(actions);
         } else {
-          card.append(element('p', 'codex-motto', copy.motto));
-          if (expanded) {
-            const back = element('div', 'codex-back', '');
-            back.id = `codex-back-${entry.id}`;
-            back.append(element('p', '', copy.rules), element('p', '', copy.special));
-            card.append(back);
-          }
+          frontFace.append(element('p', 'codex-motto', copy.motto));
+          const backFace = element('div', 'codex-face codex-face-back codex-back', '');
+          backFace.id = `codex-back-${entry.id}`;
+          backFace.hidden = !expanded;
+          const backHead = element('div', 'codex-back-head', '');
+          backHead.append(
+            element('span', 'codex-code', `${copy.code} · ${copy.name}`),
+            element('strong', '', copy.title),
+          );
+          const diagramWrap = element('div', 'codex-diagram-wrap', '');
+          diagramWrap.setAttribute('aria-hidden', 'true');
+          const diagramSvg = createCodexDiagramSvg(entry.piece);
+          if (diagramSvg) diagramWrap.append(diagramSvg);
+          backFace.append(backHead, diagramWrap, element('p', '', copy.rules), element('p', '', copy.special));
+          stage.append(frontFace, backFace);
+          card.append(stage);
+
           const actions = element('div', 'codex-actions', '');
           const toggle = document.createElement('button');
           toggle.type = 'button';
@@ -732,8 +718,8 @@ export function createOverviewView(ctx) {
         card.dataset.earned = String(badge.earned);
         const medallion = element('span', 'badge-medallion', '');
         medallion.setAttribute('aria-hidden', 'true');
-        const icon = renderBadgeIcon(badge.icon);
-        if (icon) medallion.append(icon);
+        const medalSvg = createBadgeSvg(badge.id, badge.icon, { earned: badge.earned });
+        if (medalSvg) medallion.append(medalSvg);
         const body = element('div', 'badge-body', '');
         const titleRow = element('div', 'badge-title-row', '');
         titleRow.append(element('strong', '', copy.title));
