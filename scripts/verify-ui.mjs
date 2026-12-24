@@ -25,6 +25,7 @@ const MIME = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.webp': 'image/webp',
   '.m4a': 'audio/mp4',
   '.png': 'image/png',
@@ -759,6 +760,7 @@ try {
   const pageSfx = await contextSfx.newPage();
   const sfxErrors = [];
   pageSfx.on('pageerror', (error) => sfxErrors.push(error.message));
+  await pageSfx.setBypassServiceWorker(true);
   await pageSfx.setRequestInterception(true);
   pageSfx.on('request', (request) => {
     if (request.url().includes('/assets/audio/sfx/')) request.abort();
@@ -832,6 +834,7 @@ try {
   await pageCV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
   await pageCV.click('#companion-voice-toggle');
   // 配音文件全部不可用：关卡照常可走，页面零报错。
+  await pageCV.setBypassServiceWorker(true);
   await pageCV.setRequestInterception(true);
   pageCV.on('request', (request) => {
     if (request.url().includes('/assets/audio/companion/')) request.abort();
@@ -940,6 +943,7 @@ try {
     '关闭自动朗读后回到关卡仍自动朗读了说明',
   );
   // 配音文件全部 404 时手动朗读也不报错、不调用 speechSynthesis
+  await pageLV.setBypassServiceWorker(true);
   await pageLV.setRequestInterception(true);
   pageLV.on('request', (request) => {
     if (request.url().includes('/assets/audio/lecture/') && request.url().endsWith('.m4a')) request.abort();
@@ -1383,6 +1387,7 @@ try {
     if (text.includes('stockfish-19-lite-single') || text.includes('ERR_FAILED')) return;
     errors.push(`D console: ${text} @ ${message.location()?.url || '?'}`);
   });
+  await pageD.setBypassServiceWorker(true);
   await pageD.setRequestInterception(true);
   pageD.on('request', (request) => {
     if (request.url().includes('/node_modules/stockfish/')) request.abort();
@@ -1689,6 +1694,7 @@ try {
   await pageV.waitForFunction(() => document.querySelectorAll('#points li.done').length > 0, { timeout: 15000 });
   await pageV.click('#voice');
   allowAudioFailures = true;
+  await pageV.setBypassServiceWorker(true);
   await pageV.setRequestInterception(true);
   pageV.on('request', (request) => {
     if (request.url().endsWith('.m4a')) request.abort();
@@ -2479,6 +2485,7 @@ try {
   // without overflow; keep the screenshot for the offline typography record.
   contextF = await browser.createBrowserContext();
   const pageF = await contextF.newPage();
+  await pageF.setBypassServiceWorker(true);
   await pageF.setRequestInterception(true);
   const blockedFontRequests = [];
   pageF.on('request', (request) => {
@@ -2689,6 +2696,125 @@ try {
     );
   } finally {
     await contextS5.close();
+  }
+
+  // PWA: manifest, Service Worker precache, offline card layout, and full CDP offline flow.
+  const contextPwa = await browser.createBrowserContext();
+  try {
+    const pagePwa = await contextPwa.newPage();
+    pagePwa.on('dialog', (dialog) => dialog.accept());
+    pagePwa.on('pageerror', (error) => errors.push(`PWA pageerror: ${error.message}`));
+    pagePwa.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      const msg = message.text();
+      // Expected network errors when verifying offline Stockfish fallback and external fonts.
+      if (
+        msg.includes('fonts.g') ||
+        msg.includes('ERR_INTERNET_DISCONNECTED') ||
+        msg.includes('Failed to load resource')
+      ) {
+        return;
+      }
+      errors.push(`PWA console: ${msg}`);
+    });
+    await pagePwa.setViewport({ width: 1024, height: 768 });
+    await pagePwa.goto(base + '/', { waitUntil: 'networkidle0' });
+    const manifestInfo = await pagePwa.evaluate(async () => {
+      const link = document.querySelector('link[rel="manifest"]');
+      const href = link?.getAttribute('href') || '';
+      const res = href ? await fetch(href) : null;
+      const data = res?.ok ? await res.json() : null;
+      return { href, status: res?.status || 0, startUrl: data?.start_url, scope: data?.scope };
+    });
+    check(
+      manifestInfo.href === 'manifest.webmanifest' &&
+        manifestInfo.status === 200 &&
+        manifestInfo.startUrl === './' &&
+        manifestInfo.scope === './',
+      `manifest.webmanifest 检查失败：${JSON.stringify(manifestInfo)}`,
+    );
+
+    const swReady = await pagePwa.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const keys = await caches.keys();
+      return { active: Boolean(reg.active), coreKeys: keys.filter((k) => k.startsWith('chess-kids-core-')) };
+    });
+    check(swReady.active && swReady.coreKeys.length === 1, `Service Worker 未建立核心缓存：${JSON.stringify(swReady)}`);
+
+    // Check offline card UI on #growth at 1024px and 320px.
+    await pagePwa.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+    await pagePwa.waitForSelector('#offline-card:not([hidden])', { timeout: 5000 });
+    await pagePwa.waitForFunction(
+      () => document.querySelector('#offline-essentials-detail')?.textContent?.includes('已缓存'),
+      { timeout: 5000 },
+    );
+    const smallOffline = await targetAudit(pagePwa);
+    check(!smallOffline.length, `离线缓存卡片控件小于 44×44px：${JSON.stringify(smallOffline)}`);
+    await pagePwa.screenshot({ path: join(shots, 'growth-offline-desktop.png'), fullPage: true });
+    await pagePwa.setViewport({ width: 320, height: 720 });
+    const offlineOverflow = await pagePwa.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    check(offlineOverflow <= 1, `离线缓存卡片在 320px 横向溢出 ${offlineOverflow}px`);
+    await pagePwa.screenshot({ path: join(shots, 'growth-offline-320.png'), fullPage: true });
+
+    // Switch browser offline via CDP and verify core app, lesson, practice fallback, online notice and rules-animation.
+    await pagePwa.setViewport({ width: 1024, height: 768 });
+    const cdp = await pagePwa.createCDPSession();
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: true,
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0,
+    });
+    try {
+      await pagePwa.goto(base + '/', { waitUntil: 'domcontentloaded' });
+      await pagePwa.waitForSelector('#home-view:not([hidden]) #resume', { timeout: 8000 });
+
+      await pagePwa.goto(base + '/?lesson=rook-vertical', { waitUntil: 'domcontentloaded' });
+      await pagePwa.waitForSelector('#board [data-square="a5"]', { timeout: 8000 });
+      await pagePwa.click('#board [data-square="a1"]');
+      await pagePwa.click('#board [data-square="a5"]');
+      const offlineMoved = await pagePwa.$eval('#board [data-square="a5"]', (el) =>
+        Boolean(el.querySelector('.piece')),
+      );
+      check(offlineMoved, '离线状态下无法完成第一关走子');
+
+      await pagePwa.goto(base + '/#practice', { waitUntil: 'domcontentloaded' });
+      await pagePwa.waitForSelector('#practice-start', { timeout: 8000 });
+      await pagePwa.click('input[name="practice-combo"][value="try"]');
+      await pagePwa.click('#practice-start');
+      await pagePwa.waitForSelector('#practice-board [data-square="e2"]', { timeout: 8000 });
+      await pagePwa.click('#practice-board [data-square="e2"]');
+      await pagePwa.click('#practice-board [data-square="e4"]');
+      await pagePwa.waitForFunction(
+        () => {
+          const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+          return saved?.moves?.length >= 2;
+        },
+        { timeout: 15000 },
+      );
+
+      await pagePwa.goto(base + '/#online', { waitUntil: 'domcontentloaded' });
+      await pagePwa.waitForSelector('#online-offline-note:not([hidden])', { timeout: 5000 });
+      const offlineNotice = await pagePwa.$eval('#online-offline-note', (el) => el.textContent.trim());
+      check(offlineNotice.includes('离线'), `离线联机页未显示离线提示：${offlineNotice}`);
+
+      await pagePwa.goto(base + '/rules-animation.html', { waitUntil: 'domcontentloaded' });
+      await pagePwa.waitForSelector('#title', { timeout: 8000 });
+      const animTitle = await pagePwa.$eval('#title', (el) => el.textContent.trim());
+      check(animTitle.length > 0, '离线状态下规则动画页未能渲染标题');
+    } finally {
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+      await cdp.detach();
+    }
+  } finally {
+    await contextPwa.close();
   }
 
   check(!errors.length, `页面报错：${errors.join('；')}`);

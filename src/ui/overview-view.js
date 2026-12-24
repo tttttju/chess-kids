@@ -34,6 +34,7 @@ export function createOverviewView(ctx) {
   let catalogMode = 'map';
   let tasksAllDoneSeen = null;
   let mapScrolled = false;
+  let offlineInspected = false;
   const expandedCodex = new Set();
 
   function renderDemoBoard() {
@@ -117,6 +118,13 @@ export function createOverviewView(ctx) {
     $('#badges-intro').textContent = text.badges.intro;
     $('#mistakes-title').textContent = text.adaptive.mistakesHeading;
     $('#mistakes-intro').textContent = text.adaptive.mistakesIntro;
+    $('#offline-title').textContent = text.pwa.offlineHeading;
+    $('#offline-intro').textContent = text.pwa.offlineIntro;
+    $('#offline-core-status').textContent = text.pwa.coreReady;
+    $('#offline-essentials-label').textContent = text.pwa.essentialsLabel;
+    $('#offline-lecture-label').textContent = text.pwa.lectureLabel;
+    $('#offline-cancel-btn').textContent = text.pwa.cancelDownload;
+    $('#offline-clear-btn').textContent = text.pwa.clearCache;
     $('#parent-report-summary').textContent = text.report.summary;
     $('#parent-report-intro').textContent = text.report.intro;
     $('#report-days-title').textContent = text.report.daysTitle;
@@ -621,6 +629,54 @@ export function createOverviewView(ctx) {
     );
   }
 
+  function renderOfflineCard() {
+    const pwa = ctx.state.pwa;
+    const card = $('#offline-card');
+    if (!card) return;
+    if (!pwa?.supported) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    const { status, downloading, lastMessage, online } = pwa;
+    $('#offline-essentials-detail').textContent = text.pwa.essentialsDetail(
+      status.essentialsCached,
+      status.essentialsTotal,
+    );
+    $('#offline-lecture-detail').textContent = text.pwa.lectureDetail(status.lectureCached, status.lectureTotal);
+
+    const essentialsDone = status.essentialsTotal > 0 && status.essentialsCached >= status.essentialsTotal;
+    const lectureDone = status.lectureTotal > 0 && status.lectureCached >= status.lectureTotal;
+    const essBtn = $('#offline-essentials-btn');
+    const lecBtn = $('#offline-lecture-btn');
+    essBtn.textContent = essentialsDone ? text.pwa.downloaded : text.pwa.downloadEssentials;
+    essBtn.disabled = essentialsDone || Boolean(downloading);
+    lecBtn.textContent = lectureDone ? text.pwa.downloaded : text.pwa.downloadLecture;
+    lecBtn.disabled = lectureDone || Boolean(downloading);
+
+    $('#offline-cancel-btn').hidden = !downloading;
+    $('#offline-clear-btn').disabled = Boolean(downloading);
+
+    const statusEl = $('#offline-status');
+    if (downloading) {
+      statusEl.textContent = text.pwa.downloading(downloading.done, downloading.total);
+    } else if (lastMessage?.kind === 'done') {
+      statusEl.textContent = text.pwa.downloadDone;
+    } else if (lastMessage?.kind === 'cancelled') {
+      statusEl.textContent = text.pwa.downloadCancelled;
+    } else if (lastMessage?.kind === 'partial') {
+      statusEl.textContent = text.pwa.downloadPartial(lastMessage.failed);
+    } else if (lastMessage?.kind === 'quota') {
+      statusEl.textContent = text.pwa.downloadQuota;
+    } else if (lastMessage?.kind === 'offline' || !online) {
+      statusEl.textContent = text.pwa.offlineCannotDownload;
+    } else if (lastMessage?.kind === 'cleared') {
+      statusEl.textContent = text.pwa.clearDone;
+    } else {
+      statusEl.textContent = '';
+    }
+  }
+
   function renderOverview() {
     const session = ctx.state.session;
     const records = lessons.map((course) => session.read(course));
@@ -764,10 +820,28 @@ export function createOverviewView(ctx) {
     renderMistakesCard(mistakes);
     renderPracticeHistory(history);
     renderParentReport(records, events, history);
+    renderOfflineCard();
+    if (!offlineInspected && !$('#growth-view').hidden && ctx.state.pwa?.supported) {
+      offlineInspected = true;
+      ctx.state.pwa.inspectCache();
+    }
     ctx.applyCorner?.();
   }
 
   function bindEvents() {
+    $('#offline-essentials-btn').addEventListener('click', () => {
+      ctx.state.pwa?.downloadPack('essentials');
+    });
+    $('#offline-lecture-btn').addEventListener('click', () => {
+      ctx.state.pwa?.downloadPack('lecture');
+    });
+    $('#offline-cancel-btn').addEventListener('click', () => {
+      ctx.state.pwa?.cancelDownload();
+    });
+    $('#offline-clear-btn').addEventListener('click', () => {
+      if (!window.confirm(text.pwa.confirmClear)) return;
+      ctx.state.pwa?.clearMediaCache();
+    });
     $('#corner-edit-profile').addEventListener('click', () => {
       ctx.profileView?.openCurrentEditor($('#corner-edit-profile'));
     });
@@ -812,6 +886,7 @@ export function createOverviewView(ctx) {
   return {
     fillText,
     render: renderOverview,
+    renderOfflineCard,
     syncFeedbackControls,
     resetMapScroll: () => {
       mapScrolled = false;

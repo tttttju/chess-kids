@@ -143,6 +143,17 @@
     max-width: 100%;
   }
 
+  .pwa-banner,
+  .offline-pack-row {
+    align-items: flex-start;
+  }
+
+  .offline-pack-row button,
+  .offline-pack-actions button,
+  .pwa-banner-actions button {
+    max-width: 100%;
+  }
+
   .online-join-row {
     flex-wrap: wrap;
   }

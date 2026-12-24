@@ -10,6 +10,7 @@
     "calibrate": "node scripts/calibrate-engine.mjs",
     "voice:manifest": "node scripts/build-voice-manifest.mjs",
     "fonts": "node scripts/build-font-subset.mjs",
+    "pwa:manifest": "node scripts/build-sw-manifest.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",

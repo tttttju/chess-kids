@@ -454,6 +454,7 @@ export const text = {
     invalidServer: '转发服务地址需要以 ws:// 或 wss:// 开头。',
     httpsNeedsWss:
       '当前是在线 HTTPS 页面，双人联机需要填写以 wss:// 开头的转发服务地址（本地默认 ws://localhost:8080 无法在 HTTPS 页面直接连接）。可在下方「转发服务设置」中填入已部署的 wss:// 地址。',
+    offlineNotice: '当前处于离线状态，双人联机需要联网；你可以继续学习关卡或和电脑对手下棋。',
     protocolError: '对方使用的协议版本不一致。',
   },
 
@@ -923,6 +924,35 @@ export const text = {
     copying: 'Stockfish 许可证全文（Copying.txt）',
     projectRepo: '小小棋手开源仓库（GitHub）',
     feedback: '提交使用反馈或建议（GitHub Issues）',
+  },
+
+  pwa: {
+    updateReady: '发现新版本，更新后即可体验最新内容。',
+    updateNow: '立即更新',
+    updateLater: '稍后再说',
+    confirmLeaveOnline: '更新会刷新页面并离开当前联机房间，确定现在更新吗？',
+    switchingWait: '正在切换棋手，请稍后再点更新。',
+    offlineHeading: '离线使用与缓存',
+    offlineIntro:
+      '核心关卡、每日 5 题和基础陪练在首次访问后即可离线使用；如需离线使用进阶对手和语音，可在这里按需下载。',
+    coreReady: '核心学习与基础陪练：已就绪（离线可用）',
+    essentialsLabel: '进阶陪练与基础语音（约 5.4 MB）',
+    essentialsDetail: (cached, total) => (total ? `已缓存 ${cached} / ${total} 项` : '检测中…'),
+    lectureLabel: '全部 66 关讲义语音（约 18.2 MB）',
+    lectureDetail: (cached, total) => (total ? `已缓存 ${cached} / ${total} 段` : '检测中…'),
+    downloadEssentials: '下载进阶与基础语音',
+    downloadLecture: '下载全部讲义语音',
+    downloaded: '已全部缓存',
+    cancelDownload: '取消下载',
+    downloading: (done, total) => `正在下载离线资源（${done} / ${total}）…`,
+    downloadDone: '离线资源已准备好，断网也能使用了。',
+    downloadCancelled: '已取消下载，已下载的部分会保留。',
+    downloadPartial: (failed) => `部分资源未能下载（${failed} 项），联网后可再试。`,
+    downloadQuota: '设备可用存储空间不足，未能完成离线下载。',
+    offlineCannotDownload: '当前处于离线状态，请联网后再下载离线语音包。',
+    clearCache: '清理离线媒体缓存',
+    confirmClear: '这只会清理已下载的离线引擎与语音缓存，不会影响你的学习进度和棋手档案，确定吗？',
+    clearDone: '已清理离线媒体缓存，学习记录不受影响。',
   },
 
   storage: {

@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>小小棋手</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#173b32" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="小小棋手" />
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23173b32' stroke='%23a97e34' stroke-width='6'/%3E%3Ctext x='50' y='73' font-size='62' text-anchor='middle' fill='%23f4de9c'%3E%E2%99%9E%3C/text%3E%3C/svg%3E"
@@ -53,6 +58,13 @@
       <div id="profile-banner" class="profile-banner" role="status" hidden>
         <span id="profile-banner-text"></span>
         <button id="profile-banner-rescue" class="secondary" type="button" hidden></button>
+      </div>
+      <div id="pwa-update-banner" class="pwa-banner" role="status" hidden>
+        <span id="pwa-update-text"></span>
+        <div class="pwa-banner-actions">
+          <button id="pwa-update-apply" class="primary" type="button"></button>
+          <button id="pwa-update-dismiss" class="secondary" type="button"></button>
+        </div>
       </div>
       <section id="profile-gate" class="profile-gate" hidden>
         <div class="view-head">
@@ -268,6 +280,34 @@
           <p id="mistakes-empty" class="storage" hidden></p>
           <ul id="mistakes-list" class="mistakes-list"></ul>
         </section>
+        <section id="offline-card" class="offline-card folio-card" aria-labelledby="offline-title" hidden>
+          <div class="offline-head">
+            <h2 id="offline-title"></h2>
+            <span id="offline-core-status" class="offline-core-badge"></span>
+          </div>
+          <p id="offline-intro" class="storage"></p>
+          <div class="offline-packs">
+            <div id="offline-essentials-row" class="offline-pack-row">
+              <div class="offline-pack-info">
+                <strong id="offline-essentials-label"></strong>
+                <small id="offline-essentials-detail"></small>
+              </div>
+              <button id="offline-essentials-btn" class="secondary" type="button"></button>
+            </div>
+            <div id="offline-lecture-row" class="offline-pack-row">
+              <div class="offline-pack-info">
+                <strong id="offline-lecture-label"></strong>
+                <small id="offline-lecture-detail"></small>
+              </div>
+              <button id="offline-lecture-btn" class="secondary" type="button"></button>
+            </div>
+          </div>
+          <div class="offline-pack-actions">
+            <button id="offline-cancel-btn" class="secondary" type="button" hidden></button>
+            <button id="offline-clear-btn" class="secondary" type="button"></button>
+          </div>
+          <p id="offline-status" class="storage" role="status" aria-live="polite"></p>
+        </section>
         <details class="parent-report folio-card" id="parent-report">
           <summary id="parent-report-summary"></summary>
           <div class="parent-report-body">
@@ -436,6 +476,7 @@
           </div>
           <p id="online-error" class="feedback" role="status" aria-live="polite"></p>
           <p id="online-https-note" class="online-https-note" role="note" hidden></p>
+          <p id="online-offline-note" class="online-https-note" role="status" hidden></p>
           <details class="server-drawer" id="online-server-drawer">
             <summary id="online-server-toggle"></summary>
             <div class="setup-group">

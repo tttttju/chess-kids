@@ -21,6 +21,7 @@ import { CORNER_ACCESSORIES, resolveCornerPrefs } from './rewards.js';
 import { lessonDifficulty } from './progress.js';
 import { recordMistake, recordCleanPass, lessonMistakeId } from './adaptive.js';
 import { DrillSession } from './drill.js';
+import { PwaController } from './pwa.js';
 import { ProfileSession } from './profile-session.js';
 import { CompanionSpeaker } from './companion.js';
 import { Feedback } from './feedback.js';
@@ -56,6 +57,7 @@ const state = {
   practice: null,
   feedback: null,
   voice: null,
+  pwa: null,
   profileSession: null,
   switching: false,
   frozen: false,
@@ -223,6 +225,9 @@ function fillStaticText() {
   $('#about-copying').textContent = text.about.copying;
   $('#about-repo-link').textContent = text.about.projectRepo;
   $('#about-feedback-link').textContent = text.about.feedback;
+  $('#pwa-update-text').textContent = text.pwa.updateReady;
+  $('#pwa-update-apply').textContent = text.pwa.updateNow;
+  $('#pwa-update-dismiss').textContent = text.pwa.updateLater;
   views.overview.fillText();
   views.lesson.fillText();
   views.drill.fillText();
@@ -327,11 +332,39 @@ function initBusiness() {
   views.online.bindDrag();
   views.online.bindEvents();
   $('#promotion-cancel').addEventListener('click', () => promotionDialog.close());
+  $('#pwa-update-apply').addEventListener('click', () => {
+    if (state.switching) {
+      $('#pwa-update-text').textContent = text.pwa.switchingWait;
+      return;
+    }
+    if (views.online?.isBusy() && !window.confirm(text.pwa.confirmLeaveOnline)) return;
+    flushBusiness();
+    state.pwa?.applyUpdate();
+  });
+  $('#pwa-update-dismiss').addEventListener('click', () => state.pwa?.dismissUpdate());
   fillStaticText();
   applyCorner();
+  if (state.pwa) {
+    if (document.readyState === 'complete') state.pwa.start();
+    else window.addEventListener('load', () => state.pwa?.start(), { once: true });
+  }
+}
+
+function syncPwaUi() {
+  const banner = $('#pwa-update-banner');
+  if (banner && state.pwa) {
+    banner.hidden = !(state.pwa.updateReady && !state.pwa.updateDismissed);
+    if (!banner.hidden) $('#pwa-update-text').textContent = text.pwa.updateReady;
+  }
+  if (!$('#growth-view')?.hidden) views.overview?.renderOfflineCard?.();
+  if (!$('#online-view')?.hidden) views.online?.syncOfflineNotice?.();
 }
 
 async function bootApp() {
+  state.pwa = new PwaController({
+    onChange: syncPwaUi,
+    onReload: () => window.location.reload(),
+  });
   profileView.fillProfileText();
   profileView.bindProfileEvents();
   let sessionStore;

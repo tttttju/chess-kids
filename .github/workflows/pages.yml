@@ -27,7 +27,7 @@ jobs:
       - name: Prepare static files
         run: |
           mkdir -p _site/node_modules/chess.js/dist/esm _site/node_modules/stockfish/bin
-          cp -r index.html rules-animation.html src assets _site/
+          cp -r index.html rules-animation.html manifest.webmanifest sw.js sw-manifest.js sw-helpers.js src assets _site/
           cp node_modules/chess.js/dist/esm/chess.js _site/node_modules/chess.js/dist/esm/
           cp node_modules/chess.js/LICENSE _site/node_modules/chess.js/
           cp node_modules/stockfish/bin/stockfish-19-lite-single.js _site/node_modules/stockfish/bin/

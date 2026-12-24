@@ -12,7 +12,7 @@
 
 ## 项目现状
 
-- **已实现**：66 个互动关卡（含记谱课与题库练习）与间隔复测、自适应每日练习「今天练 5 题」与错题本、三档电脑陪练、Stockfish 走子与复盘建议、双人联机、对局历史和本局亮点、陪练角色「小兵豆豆」、闯关地图「微缩王国」、本机学习事件流 / 每日小任务 / 家长周报、12 种事件音效与音量档、豆豆语音（女童声台词配音）、关卡讲义配音与自动朗读（同一女童声、不再用系统朗读）、动效开关、规则动画与配音、古典博物棋书一期 / 二期界面、本机小棋手档案（切换、编辑、删除、自定义头像、单档 JSON 备份与恢复、多标签页占用保护与故障降级）。
+- **已实现**：66 个互动关卡（含记谱课与题库练习）与间隔复测、自适应每日练习「今天练 5 题」与错题本、三档电脑陪练、Stockfish 走子与复盘建议、双人联机、对局历史和本局亮点、陪练角色「小兵豆豆」、闯关地图「微缩王国」、本机学习事件流 / 每日小任务 / 家长周报、12 种事件音效与音量档、豆豆语音（女童声台词配音）、关卡讲义配音与自动朗读（同一女童声、不再用系统朗读）、动效开关、规则动画与配音、古典博物棋书一期 / 二期界面、本机小棋手档案（切换、编辑、删除、自定义头像、单档 JSON 备份与恢复、多标签页占用保护与故障降级）、可安装与分层离线 PWA（首次访问后核心离线可用，成长页可选下载进阶引擎与语音离线包）。
 - **待真实设备 / 参与者验证**：儿童试玩与阅读反馈（含每日小任务与家长周报的儿童试玩基线）、真实平板触屏手感、两台真实设备的联机与 `wss://` 转发服务、规则动画配音儿童试听、家庭多档案试玩与家长独立备份恢复。
 - **仍为设计或提案**：后续课程扩展与自适应练习、账号同步等。详见 [`docs/progress.md`](docs/progress.md)。
 
@@ -33,6 +33,7 @@
 - [`docs/design/2026-12-18-editorial-aesthetic-design.md`](docs/design/2026-12-18-editorial-aesthetic-design.md)：主站美学重塑方案（古典博物棋书一期、昼夜双生系统与共享 SVG 棋子，已实现）。
 - [`docs/design/2026-12-19-ui-craft-refinement-design.md`](docs/design/2026-12-19-ui-craft-refinement-design.md)：主站质感精修方案（古典博物棋书二期：去塑料感、去盒子化、棋盘棋子材质与微排版精修，已实现）。
 - [`docs/design/2026-12-19-maturity-roadmap-design.md`](docs/design/2026-12-19-maturity-roadmap-design.md)：项目阶段评估与演进设计方案（Batch 0 缺陷止血与阶段 1b 界面层拆分已实现；真机试玩校准、留存闭环与首批进阶战术/手感打磨待真机反馈后实施）。
+- [`docs/design/2026-12-24-pwa-offline-design.md`](docs/design/2026-12-24-pwa-offline-design.md)：可安装与分层离线（PWA）实施方案（零打包器经典 Service Worker、清单与图标、Range 206 音频切片、安全更新横幅与可选离线包，已实现）。
 - [`docs/online-match.md`](docs/online-match.md)：联机协议、运行方式和部署约束。
 - [`docs/engine-calibration.md`](docs/engine-calibration.md)：三档难度、Stockfish 走法与复盘分析的固定局面标定结果，由 `npm run calibrate` 生成。
 - [`docs/reference/fide-laws-summary.md`](docs/reference/fide-laws-summary.md)：FIDE 规则要点摘要（含官方原文链接），用于核对规则准确性与覆盖范围。
@@ -75,9 +76,10 @@ npm run sfx:manifest  # 事件音效清单：按事件归组并读取时长，�
 npm run companion:manifest # 豆豆配音清单：从台词原文与 m4a 时长重建 assets/audio/companion/manifest.json（需 macOS afinfo）
 npm run lecture:manifest  # 讲义配音清单：核对 assets/audio/lecture/ 文件并用 afinfo 时长重建 manifest.json（需 macOS afinfo）
 npm run fonts          # 标题字体子集：从 text.js/courses.js 的展示标题字符集重建 assets/fonts/zcool-xiaowei-title.woff2（需 Python fontTools；FONT_SOURCE 指向 ZCOOL XiaoWei 的 OFL 原始字体）
+npm run pwa:manifest   # PWA 预缓存清单：扫描核心外壳与可选媒体包并重建 sw-manifest.js
 ```
 
-`verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；脚本自带进程内静态服务器，只依赖 Node.js 和 Chrome；截图写入 `ui-shots/`（不纳入版本库）。`npm run calibrate` 不是 CI 必跑项；调整难度、Stockfish 参数或复盘分析参数后应重跑并提交更新后的标定报告。改规则动画讲义文字后需重录对应配音并重跑 `npm run voice:manifest`；新增展示标题后需重跑 `npm run fonts`。
+`verify:ui` 默认使用 `/usr/bin/google-chrome`，其他环境可设置 `CHROME_PATH`；脚本自带进程内静态服务器，只依赖 Node.js 和 Chrome；截图写入 `ui-shots/`（不纳入版本库）。`npm run calibrate` 不是 CI 必跑项；调整难度、Stockfish 参数或复盘分析参数后应重跑并提交更新后的标定报告。改规则动画讲义文字后需重录对应配音并重跑 `npm run voice:manifest`；新增展示标题后需重跑 `npm run fonts`；修改核心静态资源（`src/`、`index.html`、`rules-animation.html`、`sw-helpers.js`、`manifest.webmanifest`、`assets/icons/` 等）后需重跑 `npm run pwa:manifest`。
 
 浏览器使用 `node_modules/chess.js/dist/esm/chess.js`，部署静态站点时必须包含该文件，或在后续引入构建工具时将其打包。棋规依赖为 `chess.js` 1.4.0，采用 BSD-2-Clause 许可证；发布时保留其许可证（见 `node_modules/chess.js/LICENSE`）。联机转发服务使用 `ws` 8.23.1（MIT），只在 Node.js 服务端运行，不进入静态页面。
 
@@ -100,7 +102,7 @@ npm run fonts          # 标题字体子集：从 text.js/courses.js 的展示�
 
 ## 发布到 GitHub Pages
 
-在仓库的 Settings → Pages → Build and deployment 中选择 GitHub Actions。推送到默认分支后，发布工作流安装依赖并执行 `npm run lint`、`npm run format:check`、`npm test`，随后发布练习页面、规则动画、`src/`、`assets/` 和所需的 chess.js 文件及许可证，同时复制 Stockfish 轻量单线程版的 `.js`、`.wasm` 与 `Copying.txt`，以及 `assets/fonts/` 下的标题字体子集与 OFL.txt。也可以在 Actions 中选择 Publish chess lessons，从默认分支手动运行。部署成功后的页面地址显示在该次运行的 github-pages 环境中。
+在仓库的 Settings → Pages → Build and deployment 中选择 GitHub Actions。推送到默认分支后，发布工作流安装依赖并执行 `npm run lint`、`npm run format:check`、`npm test`，随后发布练习页面、规则动画、`src/`、`assets/`（含 `assets/icons/`）和所需的 chess.js 文件及许可证，同时复制 `manifest.webmanifest`、`sw.js`、`sw-manifest.js`、`sw-helpers.js`、Stockfish 轻量单线程版的 `.js`、`.wasm` 与 `Copying.txt`，以及 `assets/fonts/` 下的标题字体子集与 OFL.txt。也可以在 Actions 中选择 Publish chess lessons，从默认分支手动运行。部署成功后的页面地址显示在该次运行的 github-pages 环境中。
 
 GitHub Pages 只发布静态页面；本机棋手档案与联机状态都不保存在服务器上，双人联机转发服务需要单独部署到支持 Node.js 长连接的主机，并以 `wss://` 提供给 HTTPS 页面，详见 [`docs/online-match.md`](docs/online-match.md)。
 
@@ -141,7 +143,8 @@ GitHub Pages 只发布静态页面；本机棋手档案与联机状态都不保�
 - `scripts/calibrate-engine.mjs`、`tests/engine-positions.js`：固定局面标定与报告生成。
 - `scripts/build-voice-manifest.mjs`：规则动画配音清单生成（讲义文本哈希 + afinfo 时长）。
 - `scripts/build-font-subset.mjs`：标题字体子集生成（展示标题字符集 + fontTools）。
-- `tests/`：Node 内置测试（`*.test.js`）。`lesson.test.js`、`progress.test.js`、`workflow.test.js` 覆盖关卡、掌握与逐关通关；`storage.test.js`、`practice.test.js` 覆盖存档迁移、陪练流程、撤销、分析与切换挂起 / 保存重试；`rules.test.js`、`engine.test.js`、`stockfish.test.js` 覆盖棋规、自研引擎与 Stockfish 集成；`relay.test.js`、`match.test.js`、`online.test.js` 覆盖联机协议与状态；`profiles.test.js`、`profile-backup.test.js` 覆盖档案目录、昵称与头像规则、键隔离、旧档接管、故障降级、锁与占用、切换 / 编辑 / 删除、导出 / 预检 / 导入副本与逐写入步骤失败注入；`events.test.js`、`report.test.js`、`rewards.test.js` 覆盖事件流校验 / 上限 / 损坏与静默失败、固定事件周报与滚动窗口、每日三任务和全部掌握引导；`companion.test.js`、`map.test.js`、`feedback.test.js`、`highlights.test.js`、`pieces-svg.test.js`、`font-subset.test.js`、`animation-voice.test.js`、`review-analysis.test.js` 覆盖角色、地图、反馈、亮点、SVG 素材、字体子集、规则动画配音与复盘筛选。
+- `manifest.webmanifest`、`sw.js`、`sw-manifest.js`、`sw-helpers.js`、`src/pwa.js`、`scripts/build-sw-manifest.mjs`：零打包器 PWA 清单、经典 Service Worker（核心预缓存、按需/可选媒体包与 Range 206 切片）、生成的版本与资源清单、纯缓存/回退辅助函数、主线程 PWA 控制器（更新横幅、安全刷新护栏、可选包下载/取消/清理）及清单生成脚本。
+- `tests/`：Node 内置测试（`*.test.js`）。`lesson.test.js`、`progress.test.js`、`workflow.test.js` 覆盖关卡、掌握与逐关通关；`storage.test.js`、`practice.test.js` 覆盖存档迁移、陪练流程、撤销、分析与切换挂起 / 保存重试；`rules.test.js`、`engine.test.js`、`stockfish.test.js` 覆盖棋规、自研引擎与 Stockfish 集成；`relay.test.js`、`match.test.js`、`online.test.js` 覆盖联机协议与状态；`profiles.test.js`、`profile-backup.test.js` 覆盖档案目录、昵称与头像规则、键隔离、旧档接管、故障降级、锁与占用、切换 / 编辑 / 删除、导出 / 预检 / 导入副本与逐写入步骤失败注入；`events.test.js`、`report.test.js`、`rewards.test.js` 覆盖事件流校验 / 上限 / 损坏与静默失败、固定事件周报与滚动窗口、每日三任务和全部掌握引导；`companion.test.js`、`map.test.js`、`feedback.test.js`、`highlights.test.js`、`pieces-svg.test.js`、`font-subset.test.js`、`animation-voice.test.js`、`review-analysis.test.js` 覆盖角色、地图、反馈、亮点、SVG 素材、字体子集、规则动画配音与复盘筛选；`pwa-manifest.test.js`、`pwa.test.js` 覆盖 PWA 清单哈希、图标校验、Range 206/416 切片、更新确认与离线包控制。
 
 ## 许可证
 

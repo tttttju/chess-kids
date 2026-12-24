@@ -13,6 +13,15 @@ export default [
     rules: js.configs.recommended.rules,
   },
   {
+    files: ['sw.js', 'sw-manifest.js', 'sw-helpers.js'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'script',
+      globals: globals.serviceworker,
+    },
+    rules: js.configs.recommended.rules,
+  },
+  {
     files: ['tests/**/*.js', 'scripts/**/*.mjs', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2023,

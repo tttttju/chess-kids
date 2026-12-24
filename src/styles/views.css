@@ -1474,6 +1474,119 @@
   padding-inline: 0.95rem;
 }
 
+/* PWA update banner & offline media cache card */
+.pwa-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.95rem;
+  background: #fdf6e4;
+  border: 1px solid rgba(169, 126, 52, 0.5);
+  border-left: 3px solid var(--emerald);
+  border-radius: 5px;
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.pwa-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pwa-banner-actions button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.offline-card {
+  margin-top: 1.5rem;
+  padding: 1.1rem 1.2rem;
+}
+
+.offline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.9rem;
+}
+
+.offline-head h2 {
+  margin: 0;
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 1.16rem;
+  color: var(--emerald);
+}
+
+.offline-core-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 59, 50, 0.3);
+  background: #e6f1eb;
+  color: var(--emerald);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.offline-packs {
+  margin-top: 0.75rem;
+  display: grid;
+}
+
+.offline-pack-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.9rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid rgba(169, 126, 52, 0.16);
+}
+
+.offline-pack-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.offline-pack-info strong {
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
+.offline-pack-info small {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.offline-pack-row button,
+.offline-pack-actions button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.offline-pack-actions {
+  margin-top: 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+#offline-status {
+  margin: 0.55rem 0 0;
+}
+
 /* Parent weekly report on the growth page */
 .parent-report {
   margin-top: 1.5rem;

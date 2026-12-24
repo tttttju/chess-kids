@@ -54,6 +54,7 @@ export function createOnlineView(ctx) {
     $('#online-server-label').textContent = text.online.server;
     $('#online-server-hint').textContent = text.online.serverHint;
     $('#online-https-note').textContent = text.online.httpsNeedsWss;
+    $('#online-offline-note').textContent = text.online.offlineNotice;
     $('#online-create').textContent = text.online.create;
     $('#online-room-label').textContent = text.online.roomCode;
     $('#online-room').placeholder = text.online.roomPlaceholder;
@@ -151,6 +152,13 @@ export function createOnlineView(ctx) {
     note.hidden = !needsSecureRelay(window.location.protocol, onlineServerInput.value);
   }
 
+  function syncOfflineNotice() {
+    const note = $('#online-offline-note');
+    if (!note) return;
+    const isOffline = ctx.state.pwa ? !ctx.state.pwa.online : navigator.onLine === false;
+    note.hidden = !isOffline;
+  }
+
   function applyLobbyCopy() {
     $('#online-setup-tag').textContent = familyMode ? text.online.familyTag : text.online.setupTag;
     $('#online-setup-heading').textContent = familyMode ? text.online.familyHeading : text.online.setupHeading;
@@ -169,6 +177,7 @@ export function createOnlineView(ctx) {
     for (const button of [$('#online-create'), $('#online-join')]) button.disabled = onlineConnecting;
     $('#online-error').textContent = onlineConnecting ? text.online.connecting : onlineError;
     syncHttpsNotice();
+    syncOfflineNotice();
     if (
       onlineError === text.online.invalidServer ||
       onlineError === text.online.httpsNeedsWss ||
@@ -372,6 +381,7 @@ export function createOnlineView(ctx) {
   return {
     fillText,
     render: renderOnline,
+    syncOfflineNotice,
     isBusy: () => Boolean(onlineMatch || onlineConnection || onlineConnecting),
     cancelDrag: () => onlineDrag?.cancel(),
     // Leaving the online view cancels a live room, as the router did before.

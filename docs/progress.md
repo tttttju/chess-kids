@@ -1,7 +1,7 @@
 # 开发计划与进展
 
 更新时间：2026-12-24
-当前阶段：阶段 5（兴趣第二批：棋子图鉴、12 枚成长徽章、我的小天地、有名字的三位电脑对手、「和家长下一盘」首页快捷入口 + 对局复盘三档分级）已实现；此前阶段 4、阶段 3 与声效语音三期均已完成。接下来等待真实设备/网络验证、儿童试玩与阶段 0 基线回填，或进入阶段 6（账号同步、联机重连、合规方案）与 PWA 离线化评估。
+当前阶段：阶段 5（兴趣第二批：棋子图鉴、12 枚成长徽章、我的小天地、有名字的三位电脑对手、「和家长下一盘」首页快捷入口 + 对局复盘三档分级）与路线 A（可安装、可离线 PWA）均已实现；此前阶段 4、阶段 3 与声效语音三期均已完成。接下来等待真实设备/网络验证（含 iPadOS/Android PWA 安装与 Pages 子路径更新）、儿童试玩与阶段 0 基线回填，或进入阶段 6（账号同步、联机重连、合规方案）。
 最近合并：PR #5 引擎评分复盘。此前 PR #4 修正联机和棋与断线同步。
 
 本文件是整个项目的**统一计划与进展入口**：总体开发计划、各阶段状态、功能状态、验证基线都在这里维护，具体实施方案通过链接进入各设计文档。
@@ -22,7 +22,7 @@
 | 5 | 兴趣第二批：图鉴、徽章、小天地、有名字的对手、和家长下一盘；复盘分级 | **已实现**（2026-12-24：6 张棋子图鉴、12 枚成长徽章、我的小天地 3 套棋盘风格与 5 档豆豆徽饰、三位具名对手、亲子入口、复盘三档分级与 Stockfish 标定） | [`2026-12-24-stage5-interest-and-review-design.md`](design/2026-12-24-stage5-interest-and-review-design.md) |
 | 用户管理 1 | 本机小棋手档案、切换、旧存档接管、单档备份与恢复 | **已实现**（2026-12-19）；真实家庭试玩待验证 | [`2026-12-19-local-profiles-design.md`](design/2026-12-19-local-profiles-design.md) |
 | 6 | 账号同步、联机重连、家长报告 | 待设计。需先修订转发服务「不保存状态」边界，并补充未成年人个人信息合规方案 | 总提案 4.6 节 |
-| 后续 | 可安装、可离线（PWA） | 第二批之后单独评估；需引入构建步骤并同步修改约定 | 总提案 4.5 节末段 |
+| 后续 | 可安装、可离线（PWA） | **已实现**（2026-12-24：零打包器经典 SW、`manifest.webmanifest`、4 张应用图标、分层缓存、Range 206 切片、安全更新横幅、成长页离线缓存卡片与联机离线提示；真机 iPadOS/Android 与 Pages 子路径实测待做） | [`2026-12-24-pwa-offline-design.md`](design/2026-12-24-pwa-offline-design.md) |
 | 附加 | 规则动画页配音（独立页面，38 段讲义朗读） | **第一期已实现**（2026-12-18）；儿童试听未做 | [`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md) |
 | 附加 | 主站美学重塑（方向 B：古典博物棋书 / 与规则动画昼夜双生） | **已实现**（2026-12-18）；离线字体回退待断网实测 | [`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md) |
 | 附加 | 主站质感精修（古典博物棋书二期：去塑料感、去盒子化、棋盘材质与排版精修） | **批次 A–E 已实现**（2026-12-19）；真机性能对比与儿童试玩未做 | [`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md) |
@@ -50,6 +50,7 @@
 | 双人联机：房间码、转发服务、双方走子、同步、重开/认输/和棋、断线提示 | 已完成；真实双设备网络待验证 | `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`、`npm run verify:ui` |
 | 引擎评分复盘：规则事实后最多三条（1 条好棋 + 2 条改进项）电脑建议，分为「好棋 / 可以更好 / 明显失误」三档，后台分析、历史更新、旧记录兼容与降级 | 已完成（2026-12-24 三档分级） | `tests/review-analysis.test.js`、`tests/storage.test.js`、`tests/profile-backup.test.js`、`npm run calibrate`、`npm run verify:ui`（`practice-analysis.png`、`practice-analysis-good.png`） |
 | 兴趣第二批：6 张棋子图鉴（解锁/翻面温习/精研金印）、12 枚事实驱动成长徽章、我的小天地（3 套棋盘风格、5 档豆豆徽饰、惯用执棋方，个人键 `chess-kids-corner-v1` 隔离）、三位具名电脑对手、「和家长下一盘」首页快捷入口 | 已完成（2026-12-24）；儿童试玩观察待做 | `tests/rewards.test.js`、`tests/storage.test.js`、`tests/profiles.test.js`、`npm run verify:ui`（`growth-stage5-desktop.png`、`growth-stage5-320.png`、`practice-opponents.png`） |
+| 可安装与分层离线（PWA）：零打包器经典 SW、`manifest.webmanifest`、4 张应用图标、核心外壳预缓存（98 文件 / 1.74 MB）、按需/可选媒体包与 Range 206 切片、安全更新横幅、成长页离线缓存卡片、联机离线提示 | 已完成（2026-12-24）；真机 iPadOS/Android 与 GitHub Pages 子路径实测待做 | `tests/pwa-manifest.test.js`、`tests/pwa.test.js`、`npm run verify:ui`（`growth-offline-desktop.png`、`growth-offline-320.png`、CDP 离线检查） |
 | Stockfish 接入：中等/最高难度走法、对局复盘、失败退回自研引擎/规则事实与关于许可入口 | 已完成 | `tests/stockfish.test.js`、`tests/engine.test.js`、`npm run calibrate`、`npm run verify:ui` |
 | 三档难度、Stockfish 走法与复盘 profile 固定局面标定 | 已完成 | `npm run calibrate`、[`docs/engine-calibration.md`](engine-calibration.md) |
 | 陪练角色「小兵豆豆」：学习页和陪练页按事实显示表情与台词，固定轮换；35 段女童声台词配音（通用播放器、开关与配音音量、播放时音效压低） | 已完成；配音 2026-12-22，儿童试听未做 | `tests/companion.test.js`、`tests/voice-player.test.js`、`tests/companion-voice.test.js`、`npm run verify:ui` |
@@ -80,12 +81,15 @@
 - [ ] 用两台真实设备在不同网络下验证创建、加入、走子、断线和 WSS 部署（联机方案 §9 第 5 步）
 - [ ] 根据试玩反馈调整课程文字、提示和难度
 - [ ] 观察孩子是否喜欢有名字的对手、能否看懂棋子图鉴背面说明、是否觉得「好棋 / 可以更好 / 明显失误」语气友好易懂（阶段 5 方案 §6；依赖实际参与者）
+- [ ] PWA 真机与子路径验收：iPadOS Safari「添加到主屏幕」独立窗口启动、飞行模式完整学习与 `.m4a` Range 播放实测；Android Chrome 安装弹窗与 maskable 图标裁切实测；GitHub Pages `/chess-kids/` 子路径新版本更新横幅与无串档验证（PWA 方案 §7）
 - [ ] 根据儿童反馈调整复盘阈值和文案
 - [ ] 在真实平板上记录 Stockfish 首次加载和每步等待时间，并由儿童试玩确认中等难度棋力档位与复盘参数（标定起点见 [`docs/engine-calibration.md`](engine-calibration.md)）
 - [x] 第二版：间隔复测（1、3、7 天）
 - [x] 十倍升级第一批：角色「小兵豆豆」、地图「微缩王国」、即时反馈、本局亮点（2026-12-17）
 - [ ] 第二版：更多辅助与难度组合
 - [ ] 后续：大语言模型讲解、自由问答和语音教练
+
+2026-12-24 PWA 可安装与分层离线更新：353 项 Node 测试通过（新增 `tests/pwa-manifest.test.js` 3 项与 `tests/pwa.test.js` 5 项，覆盖 Manifest/图标/核心清单哈希、可选媒体包边界、查询串忽略、导航回退、Range 206/416 切片、旧核心缓存清理、SW 更新确认与离线包下载/取消/清理）；`npm run lint`、`npm run format:check`、`npm run verify:ui` 全部通过（`contextPwa` 验证 Manifest/SW 激活、CDP 离线重载、闯关走子、陪练退回自研引擎、联机离线提示、规则动画离线与成长页缓存卡片 1024px/320px 审计；6 个模拟断网的拦截测试页增加 `setBypassServiceWorker(true)` 避免 SW 绕过拦截）。保持零打包器方案，生成 `sw-manifest.js`（核心 `57e6447d53`：98 文件 / 1.74 MB；进阶包 76 文件 / 5.39 MB；全部讲义包 411 段 / 18.20 MB）。真机 iPadOS/Android 与 GitHub Pages 子路径更新横幅待实测。
 
 2026-12-18 主站美学重塑更新：213 项 Node 测试通过（新增 `tests/pieces-svg.test.js` 4 项）；`npm run lint`、`npm run format:check`、`npm run verify:ui` 全部通过（全站棋盘改为定制 SVG 雕塑棋子且无 Unicode 棋符、1024×768 关卡舞台一屏完整且不被顶栏遮挡、320–1280 全视口零溢出）。
 
@@ -107,20 +111,21 @@
 
 ## 当前验证基线
 
-以下结果来自 2026-12-24 阶段 5（兴趣第二批与三档复盘分级）完成后的工作区，修改后应重新运行：
+以下结果来自 2026-12-24 阶段 5 与路线 A（PWA 可安装与分层离线）完成后的工作区，修改后应重新运行：
 
-- `npm test`：345 项全部通过（含阶段 5 新增的图鉴/12 枚徽章/小天地解锁与回退测试、`chess-kids-corner-v1` 隔离与三档历史分析兼容性测试、三档复盘判定及配额排序测试；`tests/font-subset.test.js` 与 `tests/lecture-manifest.test.js` 零回归通过）
+- `npm test`：353 项全部通过（含阶段 5 测试以及新增的 `tests/pwa-manifest.test.js`、`tests/pwa.test.js`；`tests/font-subset.test.js` 与 `tests/lecture-manifest.test.js` 零回归通过）
 - `npm run lint`、`npm run format:check`：通过
 - `npm run calibrate`：55 项，0 项未通过（含 2026-12-24 新增的 Stockfish 三档复盘固定局面标定：`grade-good-scotch` 0 cp、`grade-inaccuracy-b4` 156 cp、`grade-blunder-qf7` 695 cp）
-- `npm run verify:ui`：通过桌面/平板/手机布局、全站 SVG 棋子零 Unicode 棋符检查、1024×768 关卡舞台一屏无顶栏遮挡检查、闯关地图（9 地区 66 站点、列表切换、键盘进入）、记谱选择题（4 选项交互）、关内「看一遍」嵌入规则动画预览弹窗、角色台词、反馈开关与音效音量档落盘恢复、关闭声音后音量禁用、sfx 请求全部拦截时页面零报错且开关正常保存、鼠标与触屏拖拽、键盘、朗读、每日小任务、家长周报、历史回顾、刷新恢复、首页和课程页不加载 Stockfish、中等难度由 Stockfish 走子、Stockfish 复盘建议、引擎文件不可用降级、本局亮点、双浏览器联机对局、三次重复申请和棋、规则动画配音、豆豆语音、讲义配音与自动朗读、阶段 5（首页「和家长下一盘」跳转 `#online?mode=family` 文案与恢复、陪练设置页三位具名对手与对局播报「慢悠悠小驹走了：」、送后 `blunder` 与苏格兰开局 `good` 三档标签、成长页「我的小天地」主题/豆豆徽饰解锁与持久化及档案隔离、6 张棋子图鉴翻面、12 枚成长徽章、320px/1024px 无溢出与 44×44 点击区审计）、44×44 点击区审计、320px 四角走棋、站点末行单字检查与字体加载记录，以及本机棋手档案全部用例；本次首个引擎回合等待约 343 ms
+- `npm run verify:ui`：通过桌面/平板/手机布局、全站 SVG 棋子零 Unicode 棋符检查、1024×768 关卡舞台一屏无顶栏遮挡检查、闯关地图（9 地区 66 站点、列表切换、键盘进入）、记谱选择题（4 选项交互）、关内「看一遍」嵌入规则动画预览弹窗、角色台词、反馈开关与音效音量档落盘恢复、关闭声音后音量禁用、sfx 请求全部拦截时页面零报错且开关正常保存、鼠标与触屏拖拽、键盘、朗读、每日小任务、家长周报、历史回顾、刷新恢复、首页和课程页不加载 Stockfish、中等难度由 Stockfish 走子、Stockfish 复盘建议、引擎文件不可用降级、本局亮点、双浏览器联机对局、三次重复申请和棋、规则动画配音、豆豆语音、讲义配音与自动朗读、阶段 5（首页「和家长下一盘」跳转 `#online?mode=family` 文案与恢复、陪练设置页三位具名对手与对局播报「慢悠悠小驹走了：」、送后 `blunder` 与苏格兰开局 `good` 三档标签、成长页「我的小天地」主题/豆豆徽饰解锁与持久化及档案隔离、6 张棋子图鉴翻面、12 枚成长徽章、320px/1024px 无溢出与 44×44 点击区审计）、PWA 可安装与分层离线（Manifest/SW 激活、核心缓存、`#offline-card` 1024px/320px 与 44×44 点击区审计、CDP 离线重载/闯关/退回自研陪练/`#online` 离线提示/`rules-animation.html` 离线打开）、44×44 点击区审计、320px 四角走棋、站点末行单字检查与字体加载记录，以及本机棋手档案全部用例；本次首个引擎回合等待约 331 ms
 - `ui-shots/`：本地生成的布局截图，不纳入版本库
 
 ## 已知限制
 
-- 规则事实仍是复盘的权威来源；电脑建议最多两条，只报告明显变化，失败时只显示规则事实。
+- 规则事实仍是复盘的权威来源；电脑建议最多三条（最多 1 条好棋 + 2 条改进项），只报告可复现的明显变化，失败时只显示规则事实。
 - 复盘不展示评分、搜索深度或节点数，也不宣称“最佳走法”。
 - 难度以试玩体验为准，不对外承诺等级分；只开放“跟我学 + 最低难度”“自己试 + 中等难度”“小棋手 + 最高难度”三种组合。
-- 静态部署必须包含 `node_modules/chess.js/dist/esm/chess.js` 及其许可证，以及 Stockfish 轻量单线程版的 `.js`、`.wasm` 和 `Copying.txt`。
+- 静态部署必须包含 `node_modules/chess.js/dist/esm/chess.js` 及其许可证，Stockfish 轻量单线程版的 `.js`、`.wasm` 和 `Copying.txt`，以及 PWA 文件（`manifest.webmanifest`、`sw.js`、`sw-manifest.js`、`sw-helpers.js` 和 `assets/icons/`）。
+- PWA 离线能力需在首次联网访问并完成 Service Worker 安装（核心外壳 98 文件 / 1.74 MB）后生效；Stockfish 与配音音频按需缓存或由家长在「我的成长 → 离线使用与缓存」主动下载（进阶包 5.39 MB、全部讲义语音包 18.20 MB）；离线时双人联机不可用，仅提示联网。
 - 中等难度棋力档位（Skill Level 3）和复盘参数（depth 14、单次 1500 ms）仍是标定起点值，需真实平板和儿童试玩后确认；不对外承诺等级分。
 - 双人联机不支持断线重连、刷新恢复、聊天、账号、计时、积分或观战；刷新或断线后需要新建房间。
 - 联机转发服务不在 GitHub Pages 上，需要单独的 Node.js 主机和 HTTPS 下的 `wss://` 地址；房间码即访问凭证。
@@ -149,6 +154,7 @@
 - 阶段 3 进阶课程方案：[`2026-12-22-stage3-advanced-courses-design.md`](design/2026-12-22-stage3-advanced-courses-design.md)
 - 阶段 4 自适应每日练习与错题本方案：[`2026-12-22-stage4-adaptive-practice-design.md`](design/2026-12-22-stage4-adaptive-practice-design.md)
 - 阶段 5 兴趣第二批与复盘三档分级方案：[`2026-12-24-stage5-interest-and-review-design.md`](design/2026-12-24-stage5-interest-and-review-design.md)
+- PWA 可安装与离线化方案：[`2026-12-24-pwa-offline-design.md`](design/2026-12-24-pwa-offline-design.md)
 - 声效与语音升级方案：[`2026-12-22-sound-voice-upgrade-design.md`](design/2026-12-22-sound-voice-upgrade-design.md)
 - 联机协议与部署：[`docs/online-match.md`](online-match.md)
 - 难度标定报告：[`docs/engine-calibration.md`](engine-calibration.md)

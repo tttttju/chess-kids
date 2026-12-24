@@ -3,4 +3,5 @@ ui-shots/
 docs/reference/
 package-lock.json
 rules-animation.html
+sw-manifest.js
 *.md
