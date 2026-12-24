@@ -813,59 +813,148 @@ html[data-appearance='night'] .companion-face {
   font-weight: 600;
 }
 
-.feedback-settings {
+/* Growth bookmark tabs: splits the 9-section scroll into 3 curated folios */
+.growth-tabs {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1.3rem 0 1.05rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.growth-tab {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 0.85rem;
-  margin: 1.25rem 0 0;
-  padding: 0.25rem 0 0;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.45rem 1.15rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--f-serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.growth-tab:hover {
+  color: var(--emerald);
+  background: var(--tool-bg);
+}
+
+.growth-tab[aria-selected='true'] {
+  background: var(--vellum);
+  border-color: var(--brass);
+  color: var(--emerald);
+  font-weight: 700;
+  box-shadow: 0 4px 12px -8px var(--shadow-soft);
+}
+
+.growth-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  background: var(--brass);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.growth-tabpanel > :first-child {
+  margin-top: 0;
+}
+
+.feedback-settings {
+  margin: 0;
+  padding: 1.1rem 1.35rem 1.25rem;
+  background: var(--vellum);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
 }
 
 .feedback-settings legend {
-  padding: 0 0.5rem;
+  padding: 0 0.55rem;
+  font-family: var(--f-serif);
+  font-size: 1.06rem;
   font-weight: 700;
   color: var(--emerald);
 }
 
-.switch-choice {
-  min-height: 44px;
-  padding: 0.4rem 0.6rem 0.4rem 0;
-  gap: 0.65rem;
-  background: transparent;
-  border: 0;
+.feedback-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1.5rem;
+  align-items: center;
 }
 
-/* Paper checkbox: a clean empty frame and a real check mark, never a
-   color-only or diamond-only switch */
+/* Sculpted classical brass toggle switch: hides the native checkbox visually
+   while keeping the full 44px hit box and native screen-reader/keyboard model. */
+.switch-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  gap: 0.72rem;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.switch-choice input[type='checkbox'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .switch-track {
   position: relative;
   flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  border: 1.5px solid rgba(114, 102, 82, 0.5);
-  background: #fffdf8;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(114, 102, 82, 0.52);
+  background: var(--parchment);
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
 .switch-track::after {
   content: '';
   position: absolute;
-  left: 5px;
-  top: 1.5px;
-  width: 6px;
-  height: 11px;
-  border: solid var(--emerald);
-  border-width: 0 2px 2px 0;
-  transform: rotate(40deg) scale(0);
-  transform-origin: center;
-  transition: transform 140ms ease;
+  left: 2px;
+  top: 2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid rgba(114, 102, 82, 0.32);
+  background: var(--surface-card);
+  box-shadow: 0 1px 3px rgba(22, 36, 31, 0.25);
+  transform: translateX(0);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease;
 }
 
-/* Switch rows keep the plain L0 paper look even when checked */
+.switch-choice:has(input:focus-visible) .switch-track {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
 .switch-choice:has(input:checked) {
   border: 0;
   background: transparent;
@@ -874,33 +963,89 @@ html[data-appearance='night'] .companion-face {
 
 .switch-choice:has(input:checked) .switch-track {
   border-color: var(--emerald);
+  background: var(--emerald);
 }
 
 .switch-choice:has(input:checked) .switch-track::after {
-  transform: rotate(40deg) scale(1);
+  transform: translateX(20px);
+  border-color: transparent;
+  background: var(--primary-ink);
 }
 
-/* Sfx volume select: same paper look as the switches, 44px touch target */
+/* 3-step classical brass segmented volume control synced with native <select> */
 .volume-choice {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
   min-height: 44px;
-  padding: 0.4rem 0.6rem 0.4rem 0;
-  gap: 0.65rem;
+  padding: 0.25rem 0;
+  gap: 0.5rem 0.75rem;
   background: transparent;
   border: 0;
 }
 
-.volume-choice select {
-  min-height: 44px;
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
-  border: 1.5px solid rgba(114, 102, 82, 0.5);
-  background: #fffdf8;
-  color: inherit;
-  font: inherit;
+.volume-choice label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
-.volume-choice select:disabled {
-  opacity: 0.5;
+.volume-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.volume-segments {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--parchment);
+}
+
+.volume-seg {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.volume-seg:last-child {
+  border-right: 0;
+}
+
+.volume-seg:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.volume-seg[aria-pressed='true'] {
+  background: var(--emerald);
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+
+.volume-seg:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .practice-history {
@@ -1899,7 +2044,7 @@ html[data-appearance='night'] .companion-face {
 }
 
 /* Night theater overrides for view components, cards, badges, dialogs & forms */
-html[data-appearance='night'] .choice,
+html[data-appearance='night'] .choice:not(.switch-choice):not(.volume-choice),
 html[data-appearance='night'] .corner-btn,
 html[data-appearance='night'] .codex-card,
 html[data-appearance='night'] .badge-card,
@@ -1918,7 +2063,7 @@ html[data-appearance='night'] .corner-profile-row {
   border-color: var(--rule);
 }
 
-html[data-appearance='night'] .choice:has(input:checked),
+html[data-appearance='night'] .choice:not(.switch-choice):not(.volume-choice):has(input:checked),
 html[data-appearance='night'] .corner-btn[aria-pressed='true'],
 html[data-appearance='night'] .corner-btn:hover:not(:disabled),
 html[data-appearance='night'] .badge-card.is-earned,

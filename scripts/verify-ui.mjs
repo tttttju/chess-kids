@@ -242,7 +242,7 @@ try {
 
   // Fresh storage: the parent report shows its honest empty state.
   await page.setViewport({ width: 1024, height: 768 });
-  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   await page.click('#parent-report-summary');
   const emptyReport = await page.evaluate(() => ({
     emptyVisible: !document.querySelector('#parent-report-empty').hidden,
@@ -507,7 +507,7 @@ try {
   check(!homeTasks.celebrate, '只完成一个任务时不应显示全部完成庆祝');
   await page.screenshot({ path: join(shots, 'home-daily-tasks.png'), fullPage: true });
 
-  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   const reportStart = await page.evaluate(() => ({
     open: document.querySelector('#parent-report').open,
     summary: document.querySelector('#parent-report-summary').textContent.trim(),
@@ -603,7 +603,7 @@ try {
       }),
     );
   });
-  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.goto(base + '/#growth?tab=progress', { waitUntil: 'networkidle0' });
   await page.waitForSelector('#mistakes-list .mistake-review-btn', { visible: true });
   await page.click('#mistakes-list .mistake-review-btn');
   await page.waitForSelector('#drill-view:not([hidden]) #drill-board [data-square]', { visible: true });
@@ -704,8 +704,8 @@ try {
     '复测通过后刷新应保留三天间隔',
   );
 
-  // Feedback switches live on the growth page and persist on their own.
-  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  // Feedback switches live on the growth settings tab and persist on their own.
+  await page.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   const feedbackStart = await page.evaluate(() => ({
     title: document.querySelector('#feedback-settings-title').textContent.trim(),
     sound: document.querySelector('#sound-toggle').checked,
@@ -766,7 +766,7 @@ try {
     if (request.url().includes('/assets/audio/sfx/')) request.abort();
     else request.continue();
   });
-  await pageSfx.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageSfx.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   await pageSfx.click('#sound-toggle');
   await pageSfx.click('#sound-toggle');
   const sfxFallback = await pageSfx.evaluate(
@@ -806,7 +806,7 @@ try {
   await pageCV.waitForFunction(() => window.__voicePlays.some((src) => src.includes('assets/audio/companion/')), {
     timeout: 10000,
   });
-  await pageCV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageCV.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   await pageCV.click('#companion-voice-toggle');
   await pageCV.select('#voice-volume', 'low');
   const cvSaved = await pageCV.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null'));
@@ -831,7 +831,7 @@ try {
   await pageCV.click('#board [data-square="a3"]');
   await new Promise((resolve) => setTimeout(resolve, 300));
   check((await pageCV.evaluate(companionPlays)) === playsBefore, '关闭豆豆语音后仍播放豆豆配音');
-  await pageCV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageCV.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   await pageCV.click('#companion-voice-toggle');
   // 配音文件全部不可用：关卡照常可走，页面零报错。
   await pageCV.setBypassServiceWorker(true);
@@ -915,7 +915,7 @@ try {
   );
   await pageLV.click('#speak-button');
   // 成长页关闭自动朗读并验证落盘与刷新恢复
-  await pageLV.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageLV.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   await pageLV.click('#auto-read-toggle');
   const arSaved = await pageLV.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null'));
   check(arSaved?.autoRead === false, `自动朗读开关没有保存：${JSON.stringify(arSaved)}`);
@@ -1075,7 +1075,7 @@ try {
     text: element.textContent.trim(),
   }));
   check(lastReview.visible && lastReview.text.length > 0, '刷新后设置页没有上一局回顾');
-  await page.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await page.goto(base + '/#growth?tab=progress', { waitUntil: 'networkidle0' });
   const practiceEndsAfterReload = await page.evaluate(() => {
     const stored = JSON.parse(localStorage.getItem('chess-kids-events-v1') || 'null');
     return (stored?.events || []).filter((event) => event.kind === 'practice-end').length;
@@ -1742,7 +1742,7 @@ try {
   await pageP.waitForFunction(
     () => JSON.parse(localStorage.getItem('chess-kids-lesson-v1') || 'null')?.moves?.length === 1,
   );
-  await pageP.goto(base + '/#growth', { waitUntil: 'networkidle0' });
+  await pageP.goto(base + '/#growth?tab=settings', { waitUntil: 'networkidle0' });
   await pageP.click('#sound-toggle');
   check(
     await pageP.evaluate(() => JSON.parse(localStorage.getItem('chess-kids-feedback-v1') || 'null')?.sound === false),
@@ -2742,9 +2742,9 @@ try {
     });
     check(swReady.active && swReady.coreKeys.length === 1, `Service Worker 未建立核心缓存：${JSON.stringify(swReady)}`);
 
-    // Check offline card UI on #growth at 1024px and 320px.
-    await pagePwa.goto(base + '/#growth', { waitUntil: 'networkidle0' });
-    await pagePwa.waitForSelector('#offline-card:not([hidden])', { timeout: 5000 });
+    // Check offline card UI on #growth?tab=settings at 1024px and 320px.
+    await pagePwa.goto(base + '/#growth?tab=settings', { waitUntil: 'domcontentloaded' });
+    await pagePwa.waitForSelector('#offline-card:not([hidden])', { timeout: 10000 });
     await pagePwa.waitForFunction(
       () => document.querySelector('#offline-essentials-detail')?.textContent?.includes('已缓存'),
       { timeout: 5000 },
@@ -2949,6 +2949,52 @@ try {
     await pageA.waitForSelector('#practice-setup:not([hidden]) #practice-start', { timeout: 10000 });
     await new Promise((resolve) => setTimeout(resolve, 200));
     await pageA.screenshot({ path: join(shots, 'practice-night-1024.png'), fullPage: true });
+
+    // Batch 2: Growth 3-tab gallery (keyboard navigation + brass segmented volume + 320px audit).
+    await pageA.goto(base + '/#growth', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#growth-tab-gallery', { timeout: 10000 });
+    await pageA.focus('#growth-tab-gallery');
+    await pageA.keyboard.press('ArrowRight');
+    const progressActive = await pageA.evaluate(
+      () =>
+        document.querySelector('#growth-tab-progress')?.getAttribute('aria-selected') === 'true' &&
+        document.querySelector('#growth-panel-gallery')?.hidden === true &&
+        document.querySelector('#growth-panel-progress')?.hidden === false,
+    );
+    check(progressActive, '成长页书签方向键切换至「足迹与错题」失败');
+    await pageA.keyboard.press('ArrowRight');
+    const settingsActive = await pageA.evaluate(
+      () =>
+        document.querySelector('#growth-tab-settings')?.getAttribute('aria-selected') === 'true' &&
+        document.querySelector('#growth-panel-settings')?.hidden === false,
+    );
+    check(settingsActive, '成长页书签方向键切换至「设置与家长」失败');
+    await pageA.click('#sfx-volume-segments [data-tier="high"]');
+    const segSynced = await pageA.evaluate(
+      () =>
+        document.querySelector('#sfx-volume')?.value === 'high' &&
+        document.querySelector('#sfx-volume-segments [data-tier="high"]')?.getAttribute('aria-pressed') === 'true',
+    );
+    check(segSynced, '黄铜三档音量刻度按钮未与音效音量同步');
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageA.screenshot({ path: join(shots, 'growth-settings-night-1024.png'), fullPage: true });
+
+    // Daylight Home Desk + Growth Settings tab at 1024px and 320px.
+    await pageA.click('#theme-toggle');
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageA.screenshot({ path: join(shots, 'growth-settings-day-1024.png'), fullPage: true });
+    await pageA.setViewport({ width: 320, height: 720 });
+    const settingsOverflow320 = await pageA.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    check(!settingsOverflow320, '成长页设置书签在 320px 出现横向溢出');
+    const smallSettings320 = await targetAudit(pageA);
+    check(!smallSettings320.length, `成长页设置书签在 320px 有控件小于 44×44：${JSON.stringify(smallSettings320)}`);
+    await pageA.screenshot({ path: join(shots, 'growth-settings-day-320.png'), fullPage: true });
+    await pageA.setViewport({ width: 1024, height: 768 });
+    await pageA.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#home-view:not([hidden]) .home-desk', { timeout: 10000 });
+    await pageA.screenshot({ path: join(shots, 'home-desk-day-1024.png'), fullPage: true });
   } finally {
     await contextAesthetic1.close();
   }

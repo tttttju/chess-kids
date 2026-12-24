@@ -946,6 +946,13 @@ export const text = {
     stampMastered: '已掌握',
   },
 
+  growthTabs: {
+    label: '成长展馆分类',
+    gallery: '展馆与装扮',
+    progress: '足迹与错题',
+    settings: '设置与家长',
+  },
+
   pwa: {
     updateReady: '发现新版本，更新后即可体验最新内容。',
     updateNow: '立即更新',

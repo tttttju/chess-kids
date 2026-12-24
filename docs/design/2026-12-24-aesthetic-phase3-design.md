@@ -1,7 +1,7 @@
 # 主站美学三期实施方案：典藏博物 × 昼夜剧场 × 微缩王国
 
 日期：2026-12-24  
-状态：批次 1 已实现（2026-12-24：全站昼夜双生令牌与 `#theme-toggle`、夜课肖像圆章融底、5 套棋盘材质与黄铜角件、落子物理微动效/被吃子残影/将军呼吸光晕/通关印章）；批次 2–5 待继续实施。  
+状态：批次 1–2 已实现（2026-12-24：全站昼夜双生底座、5 套棋盘材质与物理落子仪式、首页「今日棋桌」杂志版式、成长页 3 书签展馆与黄铜拨片/三档刻度控件）；批次 3–5 待继续实施。  
 关联文档：[`2026-12-18-editorial-aesthetic-design.md`](2026-12-18-editorial-aesthetic-design.md)（古典博物棋书一期）；[`2026-12-19-ui-craft-refinement-design.md`](2026-12-19-ui-craft-refinement-design.md)（质感精修二期）；[`2026-12-24-stage5-interest-and-review-design.md`](2026-12-24-stage5-interest-and-review-design.md)（我的小天地、棋子图鉴、成长徽章、具名对手）；[`2026-12-24-pwa-offline-design.md`](2026-12-24-pwa-offline-design.md)（PWA 核心体积约束）；总体计划与进展见 [`docs/progress.md`](../progress.md)。模块边界严格遵循 [`AGENTS.md`](../../AGENTS.md)。
 
 ---

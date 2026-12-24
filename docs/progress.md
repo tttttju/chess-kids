@@ -26,7 +26,7 @@
 | 附加 | 规则动画页配音（独立页面，38 段讲义朗读） | **第一期已实现**（2026-12-18）；儿童试听未做 | [`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md) |
 | 附加 | 主站美学重塑（方向 B：古典博物棋书 / 与规则动画昼夜双生） | **已实现**（2026-12-18）；离线字体回退待断网实测 | [`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md) |
 | 附加 | 主站质感精修（古典博物棋书二期：去塑料感、去盒子化、棋盘材质与排版精修） | **批次 A–E 已实现**（2026-12-19）；真机性能对比与儿童试玩未做 | [`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md) |
-| 附加 | 主站美学三期（典藏博物 × 昼夜剧场 × 微缩王国：全站昼夜双生、物理棋盘仪式、首页/成长页展馆重构、微缩角色与藏书卡、真·手绘路径地图） | **批次 1 已实现**（2026-12-24：昼夜双生底座、5 套棋盘材质与黄铜角件、物理落子与通关印章）；批次 2–5 待继续 | [`2026-12-24-aesthetic-phase3-design.md`](design/2026-12-24-aesthetic-phase3-design.md) |
+| 附加 | 主站美学三期（典藏博物 × 昼夜剧场 × 微缩王国：全站昼夜双生、物理棋盘仪式、首页/成长页展馆重构、微缩角色与藏书卡、真·手绘路径地图） | **批次 1–2 已实现**（2026-12-24：昼夜双生底座、5 套棋盘材质与物理落子仪式、首页「今日棋桌」、成长页 3 书签展馆、黄铜拨片开关与三档音量刻度）；批次 3–5 待继续 | [`2026-12-24-aesthetic-phase3-design.md`](design/2026-12-24-aesthetic-phase3-design.md) |
 | 附加 | 阶段评估与演进方案（Batch 0 止血、真机校准、1b 拆分、留存与进阶内容/手感收尾） | **Batch 0 与 Batch 2 已实现**（2026-12-19）；Batch 1 真机校准与 Batch 3 留存/进阶内容待真机反馈后实施 | [`2026-12-19-maturity-roadmap-design.md`](design/2026-12-19-maturity-roadmap-design.md) |
 | 附加 | 声效与语音升级：12 种音频样本音效、豆豆语音、讲义全量配音朗读、音量档与避让 | **第一、二、三期均已实现**（2026-12-22：12 种样本音效、音量档、合成兜底；豆豆 35 段配音；courses.js 全部 308 条文案及共享反馈共 411 段配音、「读给我听」改造与自动朗读说明、主站移除 speechSynthesis）；儿童试听与坐标读音抽查待做 | [`2026-12-22-sound-voice-upgrade-design.md`](design/2026-12-22-sound-voice-upgrade-design.md) |
 

@@ -20,7 +20,8 @@
     margin-inline: auto;
   }
 
-  .tracks {
+  .tracks,
+  .home-desk {
     grid-template-columns: 1fr;
   }
 
@@ -78,8 +79,21 @@
   .online-split,
   .seal-grid,
   .codex-grid,
-  .badges-grid {
+  .badges-grid,
+  .feedback-grid {
     grid-template-columns: 1fr;
+  }
+
+  .growth-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .growth-tab {
+    padding: 0.4rem 0.3rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
   }
 
   .map-stations,

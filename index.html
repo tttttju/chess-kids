@@ -109,34 +109,38 @@
             </div>
           </div>
         </div>
-        <section id="daily-tasks" class="daily-tasks folio-card" aria-labelledby="daily-tasks-title">
-          <div class="daily-tasks-head">
-            <h2 id="daily-tasks-title"></h2>
-            <p id="daily-tasks-intro"></p>
+        <div class="home-desk">
+          <section id="daily-tasks" class="daily-tasks" aria-labelledby="daily-tasks-title">
+            <div class="daily-tasks-head">
+              <h2 id="daily-tasks-title"></h2>
+              <p id="daily-tasks-intro"></p>
+            </div>
+            <ul id="daily-tasks-list" class="daily-task-list"></ul>
+            <p id="daily-tasks-celebrate" class="daily-tasks-celebrate" role="status" hidden></p>
+          </section>
+          <div class="home-desk-side">
+            <section id="daily-drill-card" class="daily-drill folio-card" aria-labelledby="daily-drill-title">
+              <div class="daily-drill-body">
+                <h2 id="daily-drill-title"></h2>
+                <p id="daily-drill-intro"></p>
+                <p id="daily-drill-meta" class="storage" hidden></p>
+              </div>
+              <div class="daily-drill-actions">
+                <a id="daily-drill-start" class="primary" href="./#drill"></a>
+                <a id="daily-drill-mistakes" class="secondary" href="./#growth?tab=progress" hidden></a>
+              </div>
+            </section>
+            <section id="family-match-card" class="family-match folio-card" aria-labelledby="family-match-title">
+              <div class="family-match-body">
+                <h2 id="family-match-title"></h2>
+                <p id="family-match-intro"></p>
+              </div>
+              <div class="family-match-actions">
+                <a id="family-match-start" class="secondary" href="./#online?mode=family"></a>
+              </div>
+            </section>
           </div>
-          <ul id="daily-tasks-list" class="daily-task-list"></ul>
-          <p id="daily-tasks-celebrate" class="daily-tasks-celebrate" role="status" hidden></p>
-        </section>
-        <section id="daily-drill-card" class="daily-drill folio-card" aria-labelledby="daily-drill-title">
-          <div class="daily-drill-body">
-            <h2 id="daily-drill-title"></h2>
-            <p id="daily-drill-intro"></p>
-            <p id="daily-drill-meta" class="storage" hidden></p>
-          </div>
-          <div class="daily-drill-actions">
-            <a id="daily-drill-start" class="primary" href="./#drill"></a>
-            <a id="daily-drill-mistakes" class="secondary" href="./#growth" hidden></a>
-          </div>
-        </section>
-        <section id="family-match-card" class="family-match folio-card" aria-labelledby="family-match-title">
-          <div class="family-match-body">
-            <h2 id="family-match-title"></h2>
-            <p id="family-match-intro"></p>
-          </div>
-          <div class="family-match-actions">
-            <a id="family-match-start" class="secondary" href="./#online?mode=family"></a>
-          </div>
-        </section>
+        </div>
         <h2 class="section-heading editorial-divider">
           <span data-copy="explore"></span>
         </h2>
@@ -179,166 +183,229 @@
             <a id="open-profiles" class="secondary" href="#profiles"></a>
           </div>
         </div>
-        <section id="my-corner" class="my-corner folio-card" aria-labelledby="corner-title">
-          <div class="corner-head">
-            <div>
-              <h2 id="corner-title"></h2>
-              <p id="corner-intro" class="storage"></p>
-            </div>
-            <div class="corner-profile-row">
-              <span id="corner-avatar" class="profile-avatar profile-avatar-lg" aria-hidden="true"></span>
-              <div class="corner-profile-meta">
-                <strong id="corner-name"></strong>
-                <small id="corner-summary"></small>
+        <div class="growth-tabs" role="tablist" id="growth-tabs">
+          <button
+            id="growth-tab-gallery"
+            class="growth-tab"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="growth-panel-gallery"
+            data-growth-tab="gallery"
+          ></button>
+          <button
+            id="growth-tab-progress"
+            class="growth-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="growth-panel-progress"
+            data-growth-tab="progress"
+            tabindex="-1"
+          ></button>
+          <button
+            id="growth-tab-settings"
+            class="growth-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="growth-panel-settings"
+            data-growth-tab="settings"
+            tabindex="-1"
+          ></button>
+        </div>
+        <div id="growth-panel-gallery" class="growth-tabpanel" role="tabpanel" aria-labelledby="growth-tab-gallery">
+          <section id="my-corner" class="my-corner folio-card" aria-labelledby="corner-title">
+            <div class="corner-head">
+              <div>
+                <h2 id="corner-title"></h2>
+                <p id="corner-intro" class="storage"></p>
               </div>
-              <button id="corner-edit-profile" class="secondary" type="button"></button>
-            </div>
-          </div>
-          <div class="corner-groups">
-            <div class="corner-group">
-              <h3 id="corner-appearance-label"></h3>
-              <div
-                id="corner-appearances"
-                class="corner-options"
-                role="group"
-                aria-labelledby="corner-appearance-label"
-              ></div>
-            </div>
-            <div class="corner-group">
-              <h3 id="corner-theme-label"></h3>
-              <div id="corner-themes" class="corner-options" role="group" aria-labelledby="corner-theme-label"></div>
-            </div>
-            <div class="corner-group">
-              <h3 id="corner-accessory-label"></h3>
-              <div
-                id="corner-accessories"
-                class="corner-options"
-                role="group"
-                aria-labelledby="corner-accessory-label"
-              ></div>
-            </div>
-            <div class="corner-group">
-              <h3 id="corner-side-label"></h3>
-              <div id="corner-sides" class="corner-options" role="group" aria-labelledby="corner-side-label"></div>
-            </div>
-          </div>
-        </section>
-        <section id="piece-codex" class="codex-section folio-card" aria-labelledby="codex-title">
-          <div class="codex-head">
-            <h2 id="codex-title"></h2>
-            <small id="codex-count" class="codex-count"></small>
-          </div>
-          <p id="codex-intro" class="storage"></p>
-          <ul id="codex-grid" class="codex-grid"></ul>
-        </section>
-        <section id="badges-card" class="badges-section folio-card" aria-labelledby="badges-title">
-          <div class="badges-head">
-            <h2 id="badges-title"></h2>
-            <small id="badges-count" class="badges-count"></small>
-          </div>
-          <p id="badges-intro" class="storage"></p>
-          <ul id="badges-grid" class="badges-grid"></ul>
-        </section>
-        <fieldset class="feedback-settings" id="feedback-settings">
-          <legend id="feedback-settings-title"></legend>
-          <label class="choice switch-choice">
-            <input type="checkbox" id="sound-toggle" />
-            <span class="switch-track" aria-hidden="true"></span>
-            <span id="sound-label"></span>
-          </label>
-          <label class="choice volume-choice">
-            <span id="sfx-volume-label"></span>
-            <select id="sfx-volume">
-              <option value="low"></option>
-              <option value="mid"></option>
-              <option value="high"></option>
-            </select>
-          </label>
-          <label class="choice switch-choice">
-            <input type="checkbox" id="companion-voice-toggle" />
-            <span class="switch-track" aria-hidden="true"></span>
-            <span id="companion-voice-label"></span>
-          </label>
-          <label class="choice volume-choice">
-            <span id="voice-volume-label"></span>
-            <select id="voice-volume">
-              <option value="low"></option>
-              <option value="mid"></option>
-              <option value="high"></option>
-            </select>
-          </label>
-          <label class="choice switch-choice">
-            <input type="checkbox" id="auto-read-toggle" />
-            <span class="switch-track" aria-hidden="true"></span>
-            <span id="auto-read-label"></span>
-          </label>
-          <label class="choice switch-choice">
-            <input type="checkbox" id="motion-toggle" />
-            <span class="switch-track" aria-hidden="true"></span>
-            <span id="motion-label"></span>
-          </label>
-        </fieldset>
-        <h2 id="practice-history-title" class="section-heading editorial-divider" hidden></h2>
-        <ul id="practice-history" class="practice-history" hidden></ul>
-        <p id="history-notice" class="storage" role="status" hidden></p>
-        <h2 class="section-heading editorial-divider" data-copy="knowledge"></h2>
-        <ul id="knowledge" class="knowledge seal-grid"></ul>
-        <section id="mistakes-card" class="mistakes-card folio-card" aria-labelledby="mistakes-title">
-          <div class="mistakes-head">
-            <h2 id="mistakes-title"></h2>
-            <small id="mistakes-count" class="mistakes-count"></small>
-          </div>
-          <p id="mistakes-intro" class="storage"></p>
-          <p id="mistakes-empty" class="storage" hidden></p>
-          <ul id="mistakes-list" class="mistakes-list"></ul>
-        </section>
-        <section id="offline-card" class="offline-card folio-card" aria-labelledby="offline-title" hidden>
-          <div class="offline-head">
-            <h2 id="offline-title"></h2>
-            <span id="offline-core-status" class="offline-core-badge"></span>
-          </div>
-          <p id="offline-intro" class="storage"></p>
-          <div class="offline-packs">
-            <div id="offline-essentials-row" class="offline-pack-row">
-              <div class="offline-pack-info">
-                <strong id="offline-essentials-label"></strong>
-                <small id="offline-essentials-detail"></small>
-              </div>
-              <button id="offline-essentials-btn" class="secondary" type="button"></button>
-            </div>
-            <div id="offline-lecture-row" class="offline-pack-row">
-              <div class="offline-pack-info">
-                <strong id="offline-lecture-label"></strong>
-                <small id="offline-lecture-detail"></small>
-              </div>
-              <button id="offline-lecture-btn" class="secondary" type="button"></button>
-            </div>
-          </div>
-          <div class="offline-pack-actions">
-            <button id="offline-cancel-btn" class="secondary" type="button" hidden></button>
-            <button id="offline-clear-btn" class="secondary" type="button"></button>
-          </div>
-          <p id="offline-status" class="storage" role="status" aria-live="polite"></p>
-        </section>
-        <details class="parent-report folio-card" id="parent-report">
-          <summary id="parent-report-summary"></summary>
-          <div class="parent-report-body">
-            <p id="parent-report-intro" class="storage"></p>
-            <p id="parent-report-empty" class="storage" hidden></p>
-            <div id="parent-report-content">
-              <div class="report-block">
-                <h3 id="report-days-title"></h3>
-                <ol id="report-days" class="report-days"></ol>
-              </div>
-              <dl id="report-stats" class="report-stats"></dl>
-              <div class="report-block">
-                <h3 id="report-again-title"></h3>
-                <ul id="report-again" class="report-again"></ul>
-                <p id="report-again-empty" class="storage" hidden></p>
+              <div class="corner-profile-row">
+                <span id="corner-avatar" class="profile-avatar profile-avatar-lg" aria-hidden="true"></span>
+                <div class="corner-profile-meta">
+                  <strong id="corner-name"></strong>
+                  <small id="corner-summary"></small>
+                </div>
+                <button id="corner-edit-profile" class="secondary" type="button"></button>
               </div>
             </div>
-          </div>
-        </details>
+            <div class="corner-groups">
+              <div class="corner-group">
+                <h3 id="corner-appearance-label"></h3>
+                <div
+                  id="corner-appearances"
+                  class="corner-options"
+                  role="group"
+                  aria-labelledby="corner-appearance-label"
+                ></div>
+              </div>
+              <div class="corner-group">
+                <h3 id="corner-theme-label"></h3>
+                <div id="corner-themes" class="corner-options" role="group" aria-labelledby="corner-theme-label"></div>
+              </div>
+              <div class="corner-group">
+                <h3 id="corner-accessory-label"></h3>
+                <div
+                  id="corner-accessories"
+                  class="corner-options"
+                  role="group"
+                  aria-labelledby="corner-accessory-label"
+                ></div>
+              </div>
+              <div class="corner-group">
+                <h3 id="corner-side-label"></h3>
+                <div id="corner-sides" class="corner-options" role="group" aria-labelledby="corner-side-label"></div>
+              </div>
+            </div>
+          </section>
+          <section id="piece-codex" class="codex-section folio-card" aria-labelledby="codex-title">
+            <div class="codex-head">
+              <h2 id="codex-title"></h2>
+              <small id="codex-count" class="codex-count"></small>
+            </div>
+            <p id="codex-intro" class="storage"></p>
+            <ul id="codex-grid" class="codex-grid"></ul>
+          </section>
+          <section id="badges-card" class="badges-section folio-card" aria-labelledby="badges-title">
+            <div class="badges-head">
+              <h2 id="badges-title"></h2>
+              <small id="badges-count" class="badges-count"></small>
+            </div>
+            <p id="badges-intro" class="storage"></p>
+            <ul id="badges-grid" class="badges-grid"></ul>
+          </section>
+        </div>
+        <div
+          id="growth-panel-progress"
+          class="growth-tabpanel"
+          role="tabpanel"
+          aria-labelledby="growth-tab-progress"
+          hidden
+        >
+          <section id="mistakes-card" class="mistakes-card folio-card" aria-labelledby="mistakes-title">
+            <div class="mistakes-head">
+              <h2 id="mistakes-title"></h2>
+              <small id="mistakes-count" class="mistakes-count"></small>
+            </div>
+            <p id="mistakes-intro" class="storage"></p>
+            <p id="mistakes-empty" class="storage" hidden></p>
+            <ul id="mistakes-list" class="mistakes-list"></ul>
+          </section>
+          <h2 id="practice-history-title" class="section-heading editorial-divider" hidden></h2>
+          <ul id="practice-history" class="practice-history" hidden></ul>
+          <p id="history-notice" class="storage" role="status" hidden></p>
+          <h2 class="section-heading editorial-divider" data-copy="knowledge"></h2>
+          <ul id="knowledge" class="knowledge seal-grid"></ul>
+        </div>
+        <div
+          id="growth-panel-settings"
+          class="growth-tabpanel"
+          role="tabpanel"
+          aria-labelledby="growth-tab-settings"
+          hidden
+        >
+          <fieldset class="feedback-settings folio-card" id="feedback-settings">
+            <legend id="feedback-settings-title"></legend>
+            <div class="feedback-grid">
+              <label class="choice switch-choice">
+                <input type="checkbox" id="sound-toggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span id="sound-label"></span>
+              </label>
+              <div class="choice volume-choice">
+                <label id="sfx-volume-label" for="sfx-volume"></label>
+                <select id="sfx-volume" class="volume-native">
+                  <option value="low"></option>
+                  <option value="mid"></option>
+                  <option value="high"></option>
+                </select>
+                <div
+                  id="sfx-volume-segments"
+                  class="volume-segments"
+                  role="group"
+                  aria-labelledby="sfx-volume-label"
+                ></div>
+              </div>
+              <label class="choice switch-choice">
+                <input type="checkbox" id="companion-voice-toggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span id="companion-voice-label"></span>
+              </label>
+              <div class="choice volume-choice">
+                <label id="voice-volume-label" for="voice-volume"></label>
+                <select id="voice-volume" class="volume-native">
+                  <option value="low"></option>
+                  <option value="mid"></option>
+                  <option value="high"></option>
+                </select>
+                <div
+                  id="voice-volume-segments"
+                  class="volume-segments"
+                  role="group"
+                  aria-labelledby="voice-volume-label"
+                ></div>
+              </div>
+              <label class="choice switch-choice">
+                <input type="checkbox" id="auto-read-toggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span id="auto-read-label"></span>
+              </label>
+              <label class="choice switch-choice">
+                <input type="checkbox" id="motion-toggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span id="motion-label"></span>
+              </label>
+            </div>
+          </fieldset>
+          <section id="offline-card" class="offline-card folio-card" aria-labelledby="offline-title" hidden>
+            <div class="offline-head">
+              <h2 id="offline-title"></h2>
+              <span id="offline-core-status" class="offline-core-badge"></span>
+            </div>
+            <p id="offline-intro" class="storage"></p>
+            <div class="offline-packs">
+              <div id="offline-essentials-row" class="offline-pack-row">
+                <div class="offline-pack-info">
+                  <strong id="offline-essentials-label"></strong>
+                  <small id="offline-essentials-detail"></small>
+                </div>
+                <button id="offline-essentials-btn" class="secondary" type="button"></button>
+              </div>
+              <div id="offline-lecture-row" class="offline-pack-row">
+                <div class="offline-pack-info">
+                  <strong id="offline-lecture-label"></strong>
+                  <small id="offline-lecture-detail"></small>
+                </div>
+                <button id="offline-lecture-btn" class="secondary" type="button"></button>
+              </div>
+            </div>
+            <div class="offline-pack-actions">
+              <button id="offline-cancel-btn" class="secondary" type="button" hidden></button>
+              <button id="offline-clear-btn" class="secondary" type="button"></button>
+            </div>
+            <p id="offline-status" class="storage" role="status" aria-live="polite"></p>
+          </section>
+          <details class="parent-report folio-card" id="parent-report">
+            <summary id="parent-report-summary"></summary>
+            <div class="parent-report-body">
+              <p id="parent-report-intro" class="storage"></p>
+              <p id="parent-report-empty" class="storage" hidden></p>
+              <div id="parent-report-content">
+                <div class="report-block">
+                  <h3 id="report-days-title"></h3>
+                  <ol id="report-days" class="report-days"></ol>
+                </div>
+                <dl id="report-stats" class="report-stats"></dl>
+                <div class="report-block">
+                  <h3 id="report-again-title"></h3>
+                  <ul id="report-again" class="report-again"></ul>
+                  <p id="report-again-empty" class="storage" hidden></p>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
 
       <section id="profiles-view" hidden>

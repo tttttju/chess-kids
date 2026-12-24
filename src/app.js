@@ -435,8 +435,10 @@ function showPage() {
   const [hash, hashQuery = ''] = window.location.hash.slice(1).split('?');
   const hashParams = new URLSearchParams(hashQuery);
   const familyMode = hash === 'online' && hashParams.get('mode') === 'family';
+  const requestedGrowthTab = hash === 'growth' ? hashParams.get('tab') : null;
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
   if (hash === 'diagram' || hash === 'legal') views.overview.setCatalogMode('list');
+  if (requestedGrowthTab) views.overview.setGrowthTab(requestedGrowthTab);
   const lesson = lessons.some((course) => course.id === linkedLesson) || hash === 'board';
   const view = catalog
     ? 'catalog'

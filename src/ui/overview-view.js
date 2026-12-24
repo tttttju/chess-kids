@@ -36,13 +36,63 @@ import { $, element, historyResult, historyDate, setButtonContent } from './dom.
 import { lessonHref, needsRetest } from './lesson-nav.js';
 
 const ROMAN_VOLUMES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const GROWTH_TABS = ['gallery', 'progress', 'settings'];
+const VOLUME_TIERS = ['low', 'mid', 'high'];
 
 export function createOverviewView(ctx) {
   let catalogMode = 'map';
+  let growthTab = 'gallery';
   let tasksAllDoneSeen = null;
   let mapScrolled = false;
   let offlineInspected = false;
   const expandedCodex = new Set();
+
+  function applyGrowthTab() {
+    for (const id of GROWTH_TABS) {
+      const active = id === growthTab;
+      const tabBtn = $(`#growth-tab-${id}`);
+      const panel = $(`#growth-panel-${id}`);
+      if (tabBtn) {
+        tabBtn.setAttribute('aria-selected', String(active));
+        tabBtn.tabIndex = active ? 0 : -1;
+      }
+      if (panel) panel.hidden = !active;
+    }
+    if (growthTab === 'settings' && !offlineInspected && !$('#growth-view')?.hidden && ctx.state.pwa?.supported) {
+      offlineInspected = true;
+      ctx.state.pwa.inspectCache();
+    }
+  }
+
+  function setGrowthTab(tab, { focus = false } = {}) {
+    if (!GROWTH_TABS.includes(tab)) return;
+    growthTab = tab;
+    applyGrowthTab();
+    if (focus) $(`#growth-tab-${tab}`)?.focus();
+  }
+
+  function renderVolumeSegments(containerId, selectId, activeValue, disabled, onSelect) {
+    const box = $(`#${containerId}`);
+    if (!box) return;
+    box.replaceChildren(
+      ...VOLUME_TIERS.map((tier) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'volume-seg';
+        btn.dataset.tier = tier;
+        btn.disabled = disabled;
+        btn.setAttribute('aria-pressed', String(activeValue === tier));
+        btn.textContent = text.pages.volumeLevels[tier];
+        btn.addEventListener('click', () => {
+          if (disabled) return;
+          const selectEl = $(`#${selectId}`);
+          if (selectEl) selectEl.value = tier;
+          onSelect(tier);
+        });
+        return btn;
+      }),
+    );
+  }
 
   function renderDemoBoard() {
     const demo = $('#home-demo-board');
@@ -89,6 +139,28 @@ export function createOverviewView(ctx) {
     $('#sfx-volume').disabled = !feedback.soundEnabled;
     $('#voice-volume').value = feedback.prefs.voiceVolume;
     $('#voice-volume').disabled = !feedback.prefs.companionVoice && !feedback.prefs.autoRead;
+    renderVolumeSegments(
+      'sfx-volume-segments',
+      'sfx-volume',
+      feedback.prefs.sfxVolume,
+      !feedback.soundEnabled,
+      (tier) => {
+        ctx.state.feedback.setSfxVolume(tier);
+        syncFeedbackControls();
+        ctx.state.feedback.play('move');
+      },
+    );
+    renderVolumeSegments(
+      'voice-volume-segments',
+      'voice-volume',
+      feedback.prefs.voiceVolume,
+      !feedback.prefs.companionVoice && !feedback.prefs.autoRead,
+      (tier) => {
+        ctx.state.feedback.setVoiceVolume(tier);
+        syncFeedbackControls();
+        ctx.state.voice?.say(textHash(text.companion.lessonWelcome[0]));
+      },
+    );
     document.documentElement.classList.toggle('reduce-motion', !feedback.motionEnabled);
   }
 
@@ -113,6 +185,11 @@ export function createOverviewView(ctx) {
     $('#family-match-title').textContent = text.homeFamily.title;
     $('#family-match-intro').textContent = text.homeFamily.intro;
     $('#family-match-start').textContent = text.homeFamily.button;
+    $('#growth-tabs')?.setAttribute('aria-label', text.growthTabs.label);
+    $('#growth-tab-gallery').textContent = text.growthTabs.gallery;
+    $('#growth-tab-progress').textContent = text.growthTabs.progress;
+    $('#growth-tab-settings').textContent = text.growthTabs.settings;
+    applyGrowthTab();
     $('#corner-title').textContent = text.corner.heading;
     $('#corner-intro').textContent = text.corner.intro;
     $('#corner-edit-profile').textContent = text.corner.editProfile;
@@ -860,14 +937,26 @@ export function createOverviewView(ctx) {
     renderPracticeHistory(history);
     renderParentReport(records, events, history);
     renderOfflineCard();
-    if (!offlineInspected && !$('#growth-view').hidden && ctx.state.pwa?.supported) {
-      offlineInspected = true;
-      ctx.state.pwa.inspectCache();
-    }
+    applyGrowthTab();
     ctx.applyCorner?.();
   }
 
   function bindEvents() {
+    for (const id of GROWTH_TABS) {
+      const tabBtn = $(`#growth-tab-${id}`);
+      tabBtn?.addEventListener('click', () => setGrowthTab(id));
+      tabBtn?.addEventListener('keydown', (event) => {
+        const index = GROWTH_TABS.indexOf(id);
+        let next = -1;
+        if (event.key === 'ArrowRight') next = (index + 1) % GROWTH_TABS.length;
+        else if (event.key === 'ArrowLeft') next = (index - 1 + GROWTH_TABS.length) % GROWTH_TABS.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = GROWTH_TABS.length - 1;
+        if (next < 0) return;
+        event.preventDefault();
+        setGrowthTab(GROWTH_TABS[next], { focus: true });
+      });
+    }
     $('#offline-essentials-btn').addEventListener('click', () => {
       ctx.state.pwa?.downloadPack('essentials');
     });
@@ -933,6 +1022,7 @@ export function createOverviewView(ctx) {
     setCatalogMode: (mode) => {
       catalogMode = mode;
     },
+    setGrowthTab,
     bindEvents,
   };
 }
