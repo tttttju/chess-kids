@@ -97,6 +97,8 @@ test('createPieceSvg renders valid SVG <use> elements for all types and tones, a
 
 test('createIconSvg builds every declared icon and returns null for unknown names', () => {
   const doc = createFakeDocument();
+  assert.ok(ICON_NAMES.includes('sun'), 'missing sun icon');
+  assert.ok(ICON_NAMES.includes('moon'), 'missing moon icon');
   for (const name of ICON_NAMES) {
     const icon = createIconSvg(name, { className: 'btn-ico', doc });
     assert.ok(icon, `expected icon for ${name}`);

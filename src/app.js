@@ -14,6 +14,7 @@ import {
   loadCornerPreferences,
   loadFeedbackPreferences,
   loadMistakes,
+  saveCornerPreferences,
   saveFeedbackPreferences,
   saveMistakes,
 } from './storage.js';
@@ -161,11 +162,27 @@ function startMistakeReview(entry) {
   else window.location.hash = '#drill';
 }
 
+function syncThemeToggle(appearance) {
+  const btn = $('#theme-toggle');
+  if (!btn) return;
+  const isNight = appearance === 'night';
+  btn.setAttribute('aria-pressed', String(isNight));
+  const label = isNight ? text.appearance.toDay : text.appearance.toNight;
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  const icon = createIconSvg(isNight ? 'sun' : 'moon');
+  btn.replaceChildren(...(icon ? [icon] : []));
+}
+
 function applyCorner() {
   if (!state.session || !state.storage) return;
   const records = lessons.map((course) => state.session.read(course));
   const resolved = resolveCornerPrefs(loadCornerPreferences(state.storage), records);
+  document.documentElement.dataset.appearance = resolved.appearance;
   document.documentElement.dataset.boardTheme = resolved.boardTheme;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', resolved.appearance === 'night' ? '#0b1512' : '#173b32');
+  syncThemeToggle(resolved.appearance);
   const accessoryDef = CORNER_ACCESSORIES.find((item) => item.id === resolved.companionAccessory);
   for (const badge of document.querySelectorAll('.companion-accessory')) {
     if (!accessoryDef?.icon) {
@@ -342,6 +359,15 @@ function initBusiness() {
     state.pwa?.applyUpdate();
   });
   $('#pwa-update-dismiss').addEventListener('click', () => state.pwa?.dismissUpdate());
+  $('#theme-toggle')?.addEventListener('click', () => {
+    if (!state.storage || !state.session || state.switching || state.frozen) return;
+    const records = lessons.map((course) => state.session.read(course));
+    const current = resolveCornerPrefs(loadCornerPreferences(state.storage), records);
+    const nextAppearance = current.appearance === 'night' ? 'day' : 'night';
+    saveCornerPreferences(state.storage, { ...current, appearance: nextAppearance });
+    applyCorner();
+    if (!$('#growth-view')?.hidden) views.overview?.render();
+  });
   fillStaticText();
   applyCorner();
   if (state.pwa) {
@@ -494,5 +520,24 @@ function showPage() {
   if (hash === 'diagram' || hash === 'legal') document.getElementById(hash).scrollIntoView();
   else window.scrollTo({ top: 0 });
 }
+
+// Read-only pre-paint hint so reloading in night mode never flashes a white
+// masthead while Web Locks resolves; applyCorner() re-syncs authoritatively.
+(function preloadAppearance() {
+  if (!rawStorage) return;
+  try {
+    const cat = JSON.parse(rawStorage.getItem('chess-kids-profiles-v1') || 'null');
+    const activeId = typeof cat?.activeId === 'string' ? cat.activeId : 'legacy';
+    const key =
+      activeId === 'legacy' ? 'chess-kids-corner-v1' : `chess-kids-profile-v1:${activeId}:chess-kids-corner-v1`;
+    const corner = JSON.parse(rawStorage.getItem(key) || 'null');
+    if (corner?.appearance === 'night') {
+      document.documentElement.dataset.appearance = 'night';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0b1512');
+    }
+  } catch {
+    /* ignore pre-paint hint errors */
+  }
+})();
 
 bootApp();

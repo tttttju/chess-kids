@@ -862,6 +862,15 @@ export const text = {
     intro: '用真实学到的进步解锁棋盘风格和豆豆徽饰，装扮只保存在本机当前档案里。',
     editProfile: '修改昵称与头像',
     summary: (mastered, earned, total) => `已掌握 ${mastered} 关 · 已点亮 ${earned} / ${total} 枚徽章`,
+    appearanceLabel: '阅读氛围',
+    appearances: {
+      day: '白昼博物书',
+      night: '夜课剧场',
+    },
+    appearanceHints: {
+      day: '温润羊皮纸，适合白天阅读',
+      night: '深林暖烛光，护眼沉浸',
+    },
     themeLabel: '棋盘风格',
     accessoryLabel: '小兵豆豆徽饰',
     sideLabel: '惯用执棋颜色',
@@ -870,7 +879,9 @@ export const text = {
     unlockMastered: (n) => `掌握 ${n} 关解锁`,
     themes: {
       classic: '绿松羊皮纸',
+      meadow: '阳光木作',
       walnut: '胡桃木棋匣',
+      theater: '夜课剧场',
       slate: '青石博物盘',
     },
     accessories: {
@@ -924,6 +935,15 @@ export const text = {
     copying: 'Stockfish 许可证全文（Copying.txt）',
     projectRepo: '小小棋手开源仓库（GitHub）',
     feedback: '提交使用反馈或建议（GitHub Issues）',
+  },
+
+  appearance: {
+    toNight: '切换到夜课剧场（深色护眼）',
+    toDay: '切换到白昼博物书（浅色纸面）',
+    shortDay: '白昼',
+    shortNight: '夜课',
+    stampPassed: '过关',
+    stampMastered: '已掌握',
   },
 
   pwa: {

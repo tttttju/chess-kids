@@ -277,7 +277,9 @@ test('小天地主题与豆豆徽饰按完成/掌握门槛解锁，未解锁或�
     locked.themes.map((t) => [t.id, t.unlocked]),
     [
       ['classic', true],
+      ['meadow', false],
       ['walnut', false],
+      ['theater', false],
       ['slate', false],
     ],
   );
@@ -292,24 +294,56 @@ test('小天地主题与豆豆徽饰按完成/掌握门槛解锁，未解锁或�
     ],
   );
   assert.deepEqual(resolveCornerPrefs({ boardTheme: 'walnut', companionAccessory: 'crown' }, emptyRecords()), {
+    appearance: 'day',
     boardTheme: 'classic',
     companionAccessory: 'none',
   });
-  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'hacked', companionAccessory: 'evil' }, masteredRecords()), {
+  assert.deepEqual(
+    resolveCornerPrefs({ appearance: 'night', boardTheme: 'hacked', companionAccessory: 'evil' }, masteredRecords()),
+    {
+      appearance: 'night',
+      boardTheme: 'classic',
+      companionAccessory: 'none',
+    },
+  );
+  assert.deepEqual(resolveCornerPrefs({ appearance: 'neon' }, emptyRecords()), {
+    appearance: 'day',
     boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
+
+  const oneDone = withStatuses((_, index) => index < 1, 'completed');
+  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'meadow', companionAccessory: 'none' }, oneDone), {
+    appearance: 'day',
+    boardTheme: 'meadow',
     companionAccessory: 'none',
   });
 
   const fiveMastered = withStatuses((_, index) => index < 5, 'mastered');
   assert.deepEqual(resolveCornerPrefs({ boardTheme: 'walnut', companionAccessory: 'scarf' }, fiveMastered), {
+    appearance: 'day',
     boardTheme: 'walnut',
     companionAccessory: 'scarf',
   });
-  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'slate', companionAccessory: 'loupe' }, fiveMastered), {
+  assert.deepEqual(resolveCornerPrefs({ boardTheme: 'theater', companionAccessory: 'loupe' }, fiveMastered), {
+    appearance: 'day',
     boardTheme: 'classic',
     companionAccessory: 'none',
   });
 
-  const allMastered = resolveCornerPrefs({ boardTheme: 'slate', companionAccessory: 'compass' }, masteredRecords());
-  assert.deepEqual(allMastered, { boardTheme: 'slate', companionAccessory: 'compass' });
+  const tenMastered = withStatuses((_, index) => index < 10, 'mastered');
+  assert.deepEqual(
+    resolveCornerPrefs({ appearance: 'night', boardTheme: 'theater', companionAccessory: 'loupe' }, tenMastered),
+    {
+      appearance: 'night',
+      boardTheme: 'theater',
+      companionAccessory: 'loupe',
+    },
+  );
+
+  const allMastered = resolveCornerPrefs(
+    { appearance: 'night', boardTheme: 'slate', companionAccessory: 'compass' },
+    masteredRecords(),
+  );
+  assert.deepEqual(allMastered, { appearance: 'night', boardTheme: 'slate', companionAccessory: 'compass' });
 });

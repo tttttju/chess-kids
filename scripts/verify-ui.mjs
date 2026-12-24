@@ -2718,7 +2718,8 @@ try {
       errors.push(`PWA console: ${msg}`);
     });
     await pagePwa.setViewport({ width: 1024, height: 768 });
-    await pagePwa.goto(base + '/', { waitUntil: 'networkidle0' });
+    await pagePwa.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    await pagePwa.waitForSelector('#home-view:not([hidden]) #resume', { timeout: 10000 });
     const manifestInfo = await pagePwa.evaluate(async () => {
       const link = document.querySelector('link[rel="manifest"]');
       const href = link?.getAttribute('href') || '';
@@ -2815,6 +2816,141 @@ try {
     }
   } finally {
     await contextPwa.close();
+  }
+
+  // Aesthetic Phase 3 Batch 1: Day/Night dual atmosphere, companion portrait
+  // medallion in night mode, 5 board themes (meadow/theater), ceremony stamp.
+  const contextAesthetic1 = await browser.createBrowserContext();
+  try {
+    const pageA = await contextAesthetic1.newPage();
+    pageA.on('pageerror', (error) => errors.push(`Aesthetic1 pageerror: ${error.message}`));
+    await pageA.setViewport({ width: 1024, height: 768 });
+    await pageA.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#theme-toggle svg', { timeout: 10000 });
+    check(
+      (await pageA.evaluate(() => document.documentElement.dataset.appearance)) === 'day',
+      '默认阅读氛围应为白昼博物书（day）',
+    );
+    const toggleBox = await pageA.$eval('#theme-toggle', (el) => {
+      const r = el.getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    });
+    check(toggleBox.w >= 44 && toggleBox.h >= 44, `昼夜切换按钮点击区不足 44×44：${toggleBox.w}×${toggleBox.h}`);
+
+    // Toggle to night mode via masthead button and verify persistence across reload.
+    await pageA.click('#theme-toggle');
+    check(
+      (await pageA.evaluate(() => document.documentElement.dataset.appearance)) === 'night',
+      '点击顶栏按钮后未切换到夜课剧场（night）',
+    );
+    check(
+      (await pageA.$eval('meta[name="theme-color"]', (el) => el.getAttribute('content'))) === '#0b1512',
+      '夜课模式下 theme-color 未切换为 #0b1512',
+    );
+    await pageA.reload({ waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#home-view:not([hidden]) #resume', { timeout: 10000 });
+    await pageA.waitForSelector('#theme-toggle svg', { timeout: 10000 });
+    check(
+      (await pageA.evaluate(() => document.documentElement.dataset.appearance)) === 'night',
+      '刷新后夜课模式未保持',
+    );
+    await pageA.screenshot({ path: join(shots, 'home-night-1024.png'), fullPage: true });
+
+    // 320px narrow phone in night mode: zero horizontal overflow and masthead stays tidy.
+    await pageA.setViewport({ width: 320, height: 640 });
+    const nightOverflow320 = await pageA.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    check(!nightOverflow320, '夜课模式 320px 首页出现横向溢出');
+    await pageA.screenshot({ path: join(shots, 'home-night-320.png'), fullPage: true });
+
+    // Unlock 10 lessons to verify meadow (1) & theater (10) board themes and ceremony stamp.
+    await pageA.setViewport({ width: 1024, height: 768 });
+    await pageA.evaluate(() => {
+      const ids = [
+        'board-basics',
+        'take-turns',
+        'rook-vertical',
+        'rook-horizontal',
+        'rook-capture',
+        'bishop-diagonal',
+        'bishop-capture',
+        'knight-jump',
+        'knight-capture',
+        'queen-movement',
+      ];
+      for (const id of ids) {
+        const key = id === 'rook-vertical' ? 'chess-kids-lesson-v1' : `chess-kids-lesson-v1:${id}`;
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            version: 3,
+            phase: 'check',
+            started: true,
+            moves: [],
+            errors: 0,
+            progress: { hintLevel: 0, practiceDone: true, checks: [true], interval: 1, dueDay: 99999 },
+          }),
+        );
+      }
+    });
+
+    // Growth view in night mode: reload so session reads seeded records; check 5 themes + synced appearance.
+    await pageA.goto(base + '/#growth', { waitUntil: 'domcontentloaded' });
+    await pageA.reload({ waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#corner-themes .corner-btn', { timeout: 10000 });
+    const themeIds = await pageA.$$eval('#corner-themes .corner-btn', (nodes) => nodes.map((n) => n.dataset.theme));
+    check(
+      JSON.stringify(themeIds) === JSON.stringify(['classic', 'meadow', 'walnut', 'theater', 'slate']),
+      `棋盘风格列表不符预期：${JSON.stringify(themeIds)}`,
+    );
+    check(
+      (await pageA.$eval('#corner-appearances [data-appearance="night"]', (el) => el.getAttribute('aria-pressed'))) ===
+        'true',
+      '小天地中的夜课选项未与顶栏状态同步',
+    );
+    await pageA.screenshot({ path: join(shots, 'growth-night-1024.png'), fullPage: true });
+
+    // Select theater board theme and inspect lesson in night mode (medallion + ceremony stamp).
+    await pageA.click('#corner-themes [data-theme="theater"]');
+    await pageA.goto(base + '/?lesson=rook-vertical', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#lesson-view:not([hidden]) #board [data-square="a1"]', { timeout: 10000 });
+    check(
+      (await pageA.evaluate(() => document.documentElement.dataset.boardTheme)) === 'theater',
+      '未能切换到夜课剧场（theater）棋盘主题',
+    );
+    const nightCompanionBlend = await pageA.$eval('#lesson-companion-face', (el) => getComputedStyle(el).mixBlendMode);
+    check(
+      nightCompanionBlend === 'normal',
+      `夜课模式下豆豆头像未切换肖像圆章（mix-blend-mode=${nightCompanionBlend}）`,
+    );
+    const stampVisible = await pageA.$eval('#lesson-stamp', (el) => !el.hidden && el.textContent.trim().length > 0);
+    check(stampVisible, '已掌握关卡未显示通关印章 #lesson-stamp');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await pageA.screenshot({ path: join(shots, 'lesson-night-theater.png'), fullPage: true });
+
+    // Switch back to daylight + meadow sunny wood board theme for comparison shot.
+    await pageA.click('#theme-toggle');
+    await pageA.goto(base + '/#growth', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#corner-themes [data-theme="meadow"]', { timeout: 10000 });
+    await pageA.click('#corner-themes [data-theme="meadow"]');
+    await pageA.goto(base + '/?lesson=rook-vertical', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#lesson-view:not([hidden]) #board [data-square="a1"]', { timeout: 10000 });
+    check(
+      (await pageA.evaluate(() => document.documentElement.dataset.boardTheme)) === 'meadow',
+      '未能切换到阳光木作（meadow）棋盘主题',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await pageA.screenshot({ path: join(shots, 'lesson-day-meadow.png'), fullPage: true });
+
+    // Night mode practice setup + board preview.
+    await pageA.click('#theme-toggle');
+    await pageA.goto(base + '/#practice', { waitUntil: 'domcontentloaded' });
+    await pageA.waitForSelector('#practice-setup:not([hidden]) #practice-start', { timeout: 10000 });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await pageA.screenshot({ path: join(shots, 'practice-night-1024.png'), fullPage: true });
+  } finally {
+    await contextAesthetic1.close();
   }
 
   check(!errors.length, `页面报错：${errors.join('；')}`);

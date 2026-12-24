@@ -42,16 +42,19 @@
           <a href="./#growth" data-nav="growth" data-copy="growth"></a>
           <a href="rules-animation.html" data-copy="animation"></a>
         </nav>
-        <button
-          id="profile-chip"
-          class="profile-chip"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="profile-dialog"
-        >
-          <span class="profile-avatar" id="profile-chip-avatar" aria-hidden="true"></span>
-          <span class="profile-chip-name" id="profile-chip-name"></span>
-        </button>
+        <div class="mast-actions">
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false"></button>
+          <button
+            id="profile-chip"
+            class="profile-chip"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="profile-dialog"
+          >
+            <span class="profile-avatar" id="profile-chip-avatar" aria-hidden="true"></span>
+            <span class="profile-chip-name" id="profile-chip-name"></span>
+          </button>
+        </div>
       </div>
     </header>
     <main>
@@ -192,6 +195,15 @@
             </div>
           </div>
           <div class="corner-groups">
+            <div class="corner-group">
+              <h3 id="corner-appearance-label"></h3>
+              <div
+                id="corner-appearances"
+                class="corner-options"
+                role="group"
+                aria-labelledby="corner-appearance-label"
+              ></div>
+            </div>
             <div class="corner-group">
               <h3 id="corner-theme-label"></h3>
               <div id="corner-themes" class="corner-options" role="group" aria-labelledby="corner-theme-label"></div>
@@ -557,6 +569,7 @@
             <p class="caption" id="caption"></p>
           </section>
           <section class="panel folio-panel">
+            <span id="lesson-stamp" class="ceremony-stamp" aria-hidden="true" hidden></span>
             <div class="companion companion-compact" id="lesson-companion" data-mood="greet">
               <span class="companion-avatar">
                 <img

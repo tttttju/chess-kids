@@ -30,7 +30,7 @@ function samePiece(a, b) {
 // motion (normal move, capture, promotion, en passant, castling, or a scripted
 // two-ply reply pair) without embedding chess rules.
 export function diffBoardMotion(prev, next) {
-  if (!prev || !next) return { slides: [], capture: null };
+  if (!prev || !next) return { slides: [], capture: null, capturedPiece: null };
   const vacated = [];
   const landed = [];
   for (const square of boardSquares) {
@@ -44,8 +44,12 @@ export function diffBoardMotion(prev, next) {
     const from = vacated[0];
     const to = landed[0];
     if (from.piece.color === to.piece.color) {
-      const capture = to.replaced && to.replaced.color !== to.piece.color ? to.square : null;
-      return { slides: [{ from: from.square, to: to.square, delay: 0 }], capture };
+      const isCapture = Boolean(to.replaced && to.replaced.color !== to.piece.color);
+      return {
+        slides: [{ from: from.square, to: to.square, delay: 0 }],
+        capture: isCapture ? to.square : null,
+        capturedPiece: isCapture ? to.replaced : null,
+      };
     }
   }
   // En passant: moving pawn vacates origin and opposing pawn disappears from adjacent file.
@@ -54,7 +58,11 @@ export function diffBoardMotion(prev, next) {
     const mover = vacated.find((entry) => samePiece(entry.piece, to.piece));
     const victim = vacated.find((entry) => entry !== mover && entry.piece.color !== to.piece.color);
     if (mover && victim && to.piece.type === 'p' && victim.piece.type === 'p') {
-      return { slides: [{ from: mover.square, to: to.square, delay: 0 }], capture: to.square };
+      return {
+        slides: [{ from: mover.square, to: to.square, delay: 0 }],
+        capture: to.square,
+        capturedPiece: victim.piece,
+      };
     }
   }
   // Castling (same-color king + rook) or scripted two-ply reply (one white + one black).
@@ -70,26 +78,30 @@ export function diffBoardMotion(prev, next) {
       const slides = [];
       for (const from of vacated) {
         const match = landed.find((to, index) => !used.has(index) && samePiece(from.piece, to.piece));
-        if (!match) return { slides: [], capture: null };
+        if (!match) return { slides: [], capture: null, capturedPiece: null };
         used.add(landed.indexOf(match));
         slides.push({ from: from.square, to: match.square, delay: 0 });
       }
-      return { slides, capture: null };
+      return { slides, capture: null, capturedPiece: null };
     }
     if (vacated[0].piece.color !== vacated[1].piece.color && landed[0].piece.color !== landed[1].piece.color) {
       const slides = [];
       let capture = null;
+      let capturedPiece = null;
       for (const color of ['w', 'b']) {
         const from = vacated.find((entry) => entry.piece.color === color);
         const to = landed.find((entry) => entry.piece.color === color);
-        if (!from || !to) return { slides: [], capture: null };
+        if (!from || !to) return { slides: [], capture: null, capturedPiece: null };
         slides.push({ from: from.square, to: to.square, delay: color === 'b' ? 70 : 0 });
-        if (to.replaced && to.replaced.color !== color) capture = to.square;
+        if (to.replaced && to.replaced.color !== color) {
+          capture = to.square;
+          capturedPiece = to.replaced;
+        }
       }
-      return { slides, capture };
+      return { slides, capture, capturedPiece };
     }
   }
-  return { slides: [], capture: null };
+  return { slides: [], capture: null, capturedPiece: null };
 }
 
 function prefersReducedMotion() {
@@ -117,7 +129,7 @@ export function createBoardAnimator() {
       const nextSnapshot = snapshotBoard(boardState);
       const shouldAnimate = Boolean(prevSnapshot) && prevContext === context && !prefersReducedMotion();
       if (shouldAnimate && container) {
-        const { slides, capture } = diffBoardMotion(prevSnapshot, nextSnapshot);
+        const { slides, capture, capturedPiece } = diffBoardMotion(prevSnapshot, nextSnapshot);
         if (!skipNextSlide) {
           for (const slide of slides) {
             const fromEl = container.querySelector(`[data-square="${slide.from}"]`);
@@ -129,9 +141,17 @@ export function createBoardAnimator() {
             if (!dx && !dy) continue;
             toEl.classList.add('is-landing');
             const anim = pieceEl.animate(
-              [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+              [
+                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1)` },
+                {
+                  transform: `translate3d(${Math.round(dx * 0.46)}px, ${Math.round(dy * 0.46 - 6)}px, 0) scale(1.08)`,
+                  offset: 0.46,
+                },
+                { transform: 'translate3d(0, 0, 0) scale(0.97)', offset: 0.86 },
+                { transform: 'translate3d(0, 0, 0) scale(1)' },
+              ],
               {
-                duration: 165,
+                duration: 190,
                 delay: slide.delay || 0,
                 easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 fill: slide.delay ? 'backwards' : 'none',
@@ -142,7 +162,36 @@ export function createBoardAnimator() {
             anim.oncancel = clear;
           }
         }
-        if (capture) container.querySelector(`[data-square="${capture}"]`)?.classList.add('is-capture');
+        if (capture) {
+          const capEl = container.querySelector(`[data-square="${capture}"]`);
+          if (capEl) {
+            capEl.classList.add('is-capture');
+            if (capturedPiece) {
+              const ghost = document.createElement('span');
+              ghost.className = 'captured-ghost';
+              ghost.setAttribute('aria-hidden', 'true');
+              const ghostSvg = createPieceSvg(capturedPiece.type, capturedPiece.color);
+              if (ghostSvg) {
+                ghost.append(ghostSvg);
+                capEl.append(ghost);
+                if (typeof ghost.animate === 'function') {
+                  const exitAnim = ghost.animate(
+                    [
+                      { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 0.88 },
+                      { transform: 'translate3d(6px, -14px, 0) rotate(12deg) scale(0.72)', opacity: 0 },
+                    ],
+                    { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+                  );
+                  const drop = () => ghost.remove();
+                  exitAnim.onfinish = drop;
+                  exitAnim.oncancel = drop;
+                } else {
+                  ghost.remove();
+                }
+              }
+            }
+          }
+        }
         for (const sq of celebrateSquares) {
           container.querySelector(`[data-square="${sq}"]`)?.classList.add('is-celebrate');
         }
@@ -185,10 +234,11 @@ export function gridButtons(
     const file = square.charCodeAt(0) - 97;
     const rank = Number(square[1]);
     const isLastMove = Boolean(lastMove) && (square === lastMove.from || square === lastMove.to);
+    const inCheck = Boolean(boardState.inCheck) && occupant?.type === 'k' && occupant?.color === boardState.turn;
     const button = document.createElement('button');
     button.dataset.square = square;
     button.tabIndex = square === focus ? 0 : -1;
-    button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === selected ? ' selected' : ''}${isLastMove ? ' last-move' : ''}`;
+    button.className = `square ${(file + rank) % 2 ? 'dark' : 'light'}${square === selected ? ' selected' : ''}${isLastMove ? ' last-move' : ''}${inCheck ? ' in-check' : ''}`;
     button.setAttribute('aria-label', label(square, occupant, targets.has(square), clues.has(square), isLastMove));
     const showFile = flipped ? rank === 8 : rank === 1;
     const showRank = flipped ? square[0] === 'h' : square[0] === 'a';

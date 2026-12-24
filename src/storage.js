@@ -18,9 +18,14 @@ const MISTAKES_LIMIT = 100;
 const CORNER_KEY = 'chess-kids-corner-v1';
 const CORNER_VERSION = 1;
 const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
-export const BOARD_THEMES = Object.freeze(['classic', 'walnut', 'slate']);
+export const APPEARANCES = Object.freeze(['day', 'night']);
+export const BOARD_THEMES = Object.freeze(['classic', 'meadow', 'walnut', 'theater', 'slate']);
 export const COMPANION_ACCESSORIES = Object.freeze(['none', 'scarf', 'loupe', 'crown', 'compass']);
-export const DEFAULT_CORNER = Object.freeze({ boardTheme: 'classic', companionAccessory: 'none' });
+export const DEFAULT_CORNER = Object.freeze({
+  appearance: 'day',
+  boardTheme: 'classic',
+  companionAccessory: 'none',
+});
 const VERSION = 3;
 const GAME_VERSION = 1;
 const HISTORY_VERSION = 1;
@@ -706,6 +711,7 @@ export function loadCornerPreferences(storage) {
       typeof data !== 'object' ||
       Array.isArray(data) ||
       data.version !== CORNER_VERSION ||
+      (data.appearance !== undefined && !APPEARANCES.includes(data.appearance)) ||
       !BOARD_THEMES.includes(data.boardTheme) ||
       !COMPANION_ACCESSORIES.includes(data.companionAccessory)
     ) {
@@ -713,6 +719,7 @@ export function loadCornerPreferences(storage) {
       return { ...DEFAULT_CORNER };
     }
     return {
+      appearance: data.appearance ?? DEFAULT_CORNER.appearance,
       boardTheme: data.boardTheme,
       companionAccessory: data.companionAccessory,
     };
@@ -724,11 +731,12 @@ export function loadCornerPreferences(storage) {
 
 export function saveCornerPreferences(storage, prefs) {
   if (!storage || !prefs || typeof prefs !== 'object') return false;
+  const appearance = APPEARANCES.includes(prefs.appearance) ? prefs.appearance : DEFAULT_CORNER.appearance;
   const boardTheme = BOARD_THEMES.includes(prefs.boardTheme) ? prefs.boardTheme : DEFAULT_CORNER.boardTheme;
   const companionAccessory = COMPANION_ACCESSORIES.includes(prefs.companionAccessory)
     ? prefs.companionAccessory
     : DEFAULT_CORNER.companionAccessory;
-  return writeCorner(storage, { boardTheme, companionAccessory });
+  return writeCorner(storage, { appearance, boardTheme, companionAccessory });
 }
 
 const FACT_KINDS = ['missed-mate', 'lost-piece', 'won-piece', 'responded-check'];

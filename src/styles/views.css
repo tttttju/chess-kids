@@ -1,7 +1,57 @@
 /* Lesson/practice panels, online lobby, growth stamps, promotion and footer. */
-/* Task / game folio panel */
+/* Task / game folio panel — desk notebook feel */
 .folio-panel {
+  position: relative;
   padding: 1.35rem 1.45rem;
+  border-top: 2px solid rgba(169, 126, 52, 0.48);
+  box-shadow: 0 10px 24px -18px var(--shadow-soft);
+}
+
+.ceremony-stamp {
+  position: absolute;
+  top: 0.9rem;
+  right: 1rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18rem 0.52rem;
+  border: 1.5px solid var(--cinnabar);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(159, 53, 58, 0.28);
+  color: var(--cinnabar);
+  font-family: var(--f-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  transform: rotate(-6deg);
+  pointer-events: none;
+  opacity: 0.88;
+}
+
+.ceremony-stamp[data-tone='passed'] {
+  border-color: var(--brass);
+  box-shadow: inset 0 0 0 1px rgba(169, 126, 52, 0.3);
+  color: var(--brass);
+}
+
+.ceremony-stamp.is-fresh {
+  animation: stamp-drop 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stamp-drop {
+  0% {
+    transform: scale(1.65) rotate(-14deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.94) rotate(-5deg);
+    opacity: 0.96;
+  }
+  100% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 0.88;
+  }
 }
 
 .folio-panel p {
@@ -80,6 +130,20 @@
   -webkit-mask-image: radial-gradient(circle, #000 62%, transparent 98%);
   mask-image: radial-gradient(circle, #000 62%, transparent 98%);
   box-shadow: none;
+}
+
+/* Night theater portrait medallion: prevents white-background companion art
+   from disappearing via multiply on dark forest green surfaces. */
+html[data-appearance='night'] .companion-face {
+  mix-blend-mode: normal;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: radial-gradient(circle at 38% 30%, #fbf6e8 0%, #eadec2 100%);
+  border: 2px solid rgba(223, 184, 110, 0.72);
+  box-shadow:
+    0 0 0 3px rgba(15, 29, 24, 0.92),
+    0 0 0 4px rgba(223, 184, 110, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 .companion-line {
@@ -1153,6 +1217,15 @@
   background: #6c8b74;
 }
 
+.theme-swatch-meadow span:nth-child(1),
+.theme-swatch-meadow span:nth-child(4) {
+  background: #f6ebd4;
+}
+.theme-swatch-meadow span:nth-child(2),
+.theme-swatch-meadow span:nth-child(3) {
+  background: #7ca068;
+}
+
 .theme-swatch-walnut span:nth-child(1),
 .theme-swatch-walnut span:nth-child(4) {
   background: #f2e4cc;
@@ -1160,6 +1233,15 @@
 .theme-swatch-walnut span:nth-child(2),
 .theme-swatch-walnut span:nth-child(3) {
   background: #9c724c;
+}
+
+.theme-swatch-theater span:nth-child(1),
+.theme-swatch-theater span:nth-child(4) {
+  background: #dfd4bc;
+}
+.theme-swatch-theater span:nth-child(2),
+.theme-swatch-theater span:nth-child(3) {
+  background: #295346;
 }
 
 .theme-swatch-slate span:nth-child(1),
@@ -1814,4 +1896,132 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* Night theater overrides for view components, cards, badges, dialogs & forms */
+html[data-appearance='night'] .choice,
+html[data-appearance='night'] .corner-btn,
+html[data-appearance='night'] .codex-card,
+html[data-appearance='night'] .badge-card,
+html[data-appearance='night'] .offline-pack-row,
+html[data-appearance='night'] .report-stat,
+html[data-appearance='night'] .report-day,
+html[data-appearance='night'] .practice-history li,
+html[data-appearance='night'] .practice-review li,
+html[data-appearance='night'] .mistakes-item,
+html[data-appearance='night'] .online-input,
+html[data-appearance='night'] .volume-choice select,
+html[data-appearance='night'] .promotion-option,
+html[data-appearance='night'] .corner-profile-row {
+  background: var(--surface-card);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .choice:has(input:checked),
+html[data-appearance='night'] .corner-btn[aria-pressed='true'],
+html[data-appearance='night'] .corner-btn:hover:not(:disabled),
+html[data-appearance='night'] .badge-card.is-earned,
+html[data-appearance='night'] .codex-card[data-status='mastered'],
+html[data-appearance='night'] .promotion-option:hover {
+  background: var(--surface-active);
+  border-color: var(--brass);
+}
+
+html[data-appearance='night'] .corner-btn:disabled,
+html[data-appearance='night'] .codex-card[data-status='locked'],
+html[data-appearance='night'] .badge-card:not(.is-earned) {
+  background: rgba(18, 34, 29, 0.55);
+}
+
+html[data-appearance='night'] .companion-accessory[data-accessory='scarf'] {
+  background: #3a1d1f;
+}
+
+html[data-appearance='night'] .companion-accessory[data-accessory='crown'] {
+  background: #332914;
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .companion-accessory[data-accessory='loupe'],
+html[data-appearance='night'] .companion-accessory[data-accessory='compass'] {
+  background: #17332a;
+}
+
+html[data-appearance='night'] .review-grade-good,
+html[data-appearance='night'] .offline-core-badge,
+html[data-appearance='night'] .seal-mastered {
+  background: rgba(56, 130, 96, 0.24);
+  color: #a9e0c1;
+  border-color: rgba(122, 200, 158, 0.42);
+}
+
+html[data-appearance='night'] .review-grade-inaccuracy,
+html[data-appearance='night'] .pwa-banner,
+html[data-appearance='night'] .online-https-note,
+html[data-appearance='night'] .seal-progress {
+  background: rgba(215, 178, 103, 0.16);
+  color: var(--ink);
+  border-color: rgba(223, 184, 110, 0.42);
+}
+
+html[data-appearance='night'] .hint-text {
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .review-grade-blunder {
+  background: rgba(223, 105, 98, 0.2);
+  color: #f3b5b0;
+  border-color: rgba(223, 105, 98, 0.45);
+}
+
+html[data-appearance='night'] .codex-back,
+html[data-appearance='night'] .highlights li,
+html[data-appearance='night'] .how-to-drawer,
+html[data-appearance='night'] .server-drawer {
+  background: rgba(25, 45, 39, 0.65);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .seal-grid li,
+html[data-appearance='night'] .seal-unstarted {
+  background: var(--surface-card);
+  color: var(--ink-muted);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .badge-medallion,
+html[data-appearance='night'] .codex-piece {
+  background: var(--parchment);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .choice-badge {
+  background: rgba(244, 222, 156, 0.16);
+  border-color: rgba(223, 184, 110, 0.34);
+}
+
+html[data-appearance='night'] .badge-card.is-earned .badge-medallion {
+  background: #2d2615;
+  border-color: var(--brass);
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] #promotion-dialog,
+html[data-appearance='night'] .lesson-preview-dialog {
+  background: var(--vellum);
+  color: var(--ink);
+  border-color: var(--brass);
+}
+
+html[data-appearance='night'] .report-day.is-active {
+  background: rgba(215, 178, 103, 0.22);
+  border-color: var(--brass);
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .online-code {
+  background: var(--parchment);
+  color: var(--brass-hi);
+  border-color: var(--brass);
 }

@@ -78,9 +78,24 @@ export function createLessonView(ctx) {
     );
   }
 
-  function renderPanel() {
+  function renderPanel({ newlySolved = false } = {}) {
     const session = ctx.state.session;
     const { progress, course, status } = session;
+    const stampEl = $('#lesson-stamp');
+    if (stampEl) {
+      const showStamp = status === 'mastered' || session.solved;
+      stampEl.hidden = !showStamp;
+      if (showStamp) {
+        const mastered = status === 'mastered';
+        stampEl.textContent = mastered ? text.appearance.stampMastered : text.appearance.stampPassed;
+        stampEl.dataset.tone = mastered ? 'mastered' : 'passed';
+        stampEl.classList.remove('is-fresh');
+        if (newlySolved) {
+          void stampEl.offsetWidth;
+          stampEl.classList.add('is-fresh');
+        }
+      }
+    }
     $('#lesson-title').textContent = course.title;
     $('#instruction').textContent = session.instruction;
     syncSpeakButton();
@@ -148,7 +163,7 @@ export function createLessonView(ctx) {
   }
 
   function render(options) {
-    renderPanel();
+    renderPanel(options);
     renderBoard(options);
   }
 
@@ -174,7 +189,7 @@ export function createLessonView(ctx) {
     }
     const newlySolved = session.solved && !before.solved;
     const celebrateSquares = newlySolved ? [session.lastMove?.to || square].filter(Boolean) : [];
-    render({ celebrateSquares });
+    render({ celebrateSquares, newlySolved });
     focusSquare(square);
     announceLessonTap(before);
   }
@@ -191,7 +206,7 @@ export function createLessonView(ctx) {
     session.chooseNotation(choice);
     const newlySolved = session.solved && !before.solved;
     const celebrateSquares = newlySolved ? [session.lastMove?.to].filter(Boolean) : [];
-    render({ celebrateSquares });
+    render({ celebrateSquares, newlySolved });
     announceLessonTap(before);
   }
 

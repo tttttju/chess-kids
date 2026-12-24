@@ -991,3 +991,67 @@
   width: 24px;
   height: 24px;
 }
+
+/* Night theater overrides for home folio, daily cards & catalog map/list */
+html[data-appearance='night'] .track:not(.track-night),
+html[data-appearance='night'] .map-station,
+html[data-appearance='night'] .lesson-link,
+html[data-appearance='night'] .daily-task-mark {
+  background: var(--surface-card);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+html[data-appearance='night'] .track:not(.track-night):hover,
+html[data-appearance='night'] .map-station:hover,
+html[data-appearance='night'] .lesson-link:hover {
+  background: var(--surface-hover);
+  border-color: var(--brass);
+}
+
+html[data-appearance='night'] .map-region-body {
+  background: linear-gradient(180deg, #162923 0%, var(--vellum) 100%);
+}
+
+html[data-appearance='night'] .map-station.is-next,
+html[data-appearance='night'] .map-station.is-mastered {
+  background: var(--surface-active);
+  border-color: var(--brass);
+}
+
+html[data-appearance='night'] .map-station-badge {
+  background: var(--parchment);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .map-station.is-mastered .map-station-badge {
+  background: #2f2816;
+  border-color: var(--brass);
+}
+
+html[data-appearance='night'] .map-station.is-next .map-station-badge,
+html[data-appearance='night'] .daily-task[data-done='true'] .daily-task-mark {
+  background: var(--brass);
+  color: var(--primary-ink);
+  border-color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .hero-cameo {
+  background: radial-gradient(circle at 38% 30%, #fbf6e8 0%, #eadec2 100%);
+  border-color: var(--brass);
+  box-shadow:
+    0 0 0 3px rgba(15, 29, 24, 0.9),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+html[data-appearance='night'] .daily-tasks-celebrate {
+  background: rgba(215, 178, 103, 0.16);
+  border-color: rgba(223, 184, 110, 0.45);
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .view-toggle button[aria-pressed='true'] {
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+  border-color: var(--primary-border);
+}

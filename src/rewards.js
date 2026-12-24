@@ -63,9 +63,13 @@ export const BADGE_DEFS = Object.freeze([
   Object.freeze({ id: 'calm-defender', icon: 'piece:k' }),
 ]);
 
+export const CORNER_APPEARANCES = Object.freeze(['day', 'night']);
+
 export const CORNER_THEMES = Object.freeze([
   Object.freeze({ id: 'classic', needCompleted: 0 }),
+  Object.freeze({ id: 'meadow', needCompleted: 1 }),
   Object.freeze({ id: 'walnut', needCompleted: 5 }),
+  Object.freeze({ id: 'theater', needCompleted: 10 }),
   Object.freeze({ id: 'slate', needCompleted: 15 }),
 ]);
 
@@ -232,9 +236,11 @@ export function cornerCatalog(records) {
 
 export function resolveCornerPrefs(prefs, records) {
   const catalog = cornerCatalog(records);
+  const appearance = CORNER_APPEARANCES.includes(prefs?.appearance) ? prefs.appearance : 'day';
   const theme = catalog.themes.find((item) => item.id === prefs?.boardTheme && item.unlocked);
   const accessory = catalog.accessories.find((item) => item.id === prefs?.companionAccessory && item.unlocked);
   return {
+    appearance,
     boardTheme: theme ? theme.id : 'classic',
     companionAccessory: accessory ? accessory.id : 'none',
   };

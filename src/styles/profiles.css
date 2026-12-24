@@ -465,7 +465,7 @@
     justify-self: center;
   }
 
-  .profile-chip {
+  .mast-actions {
     grid-area: chip;
     justify-self: end;
   }
@@ -505,6 +505,20 @@
 }
 
 @media (max-width: 480px) {
+  .brand-title {
+    font-size: 1.18rem;
+    letter-spacing: 0.03em;
+  }
+
+  .brand {
+    justify-self: start;
+    gap: 0.45rem;
+  }
+
+  .mast-actions {
+    gap: 0.3rem;
+  }
+
   .dialog-actions > * {
     flex: 1 1 auto;
   }
@@ -545,4 +559,42 @@ body.profile-switching .main-nav {
 
 #profile-avatar-hint {
   margin-top: 0.35rem;
+}
+
+/* Night theater overrides for profile chip, banners, cards & dialogs */
+html[data-appearance='night'] .profile-chip {
+  background: var(--secondary-bg);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .profile-chip:hover {
+  background: var(--secondary-hover);
+  border-color: var(--brass);
+}
+
+html[data-appearance='night'] .profile-banner,
+html[data-appearance='night'] .profile-notice,
+html[data-appearance='night'] .profile-warning,
+html[data-appearance='night'] .import-preview-card {
+  background: rgba(215, 178, 103, 0.14);
+  border-color: rgba(223, 184, 110, 0.42);
+  color: var(--ink);
+}
+
+html[data-appearance='night'] .profile-dialog,
+html[data-appearance='night'] .profile-manage-item,
+html[data-appearance='night'] .profile-option,
+html[data-appearance='night'] .avatar-choice,
+html[data-appearance='night'] .profile-dialog input[type='text'] {
+  background: var(--surface-card);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-appearance='night'] .profile-option:hover,
+html[data-appearance='night'] .profile-option[aria-checked='true'],
+html[data-appearance='night'] .avatar-choice:has(input:checked) {
+  background: var(--surface-active);
+  border-color: var(--brass);
 }

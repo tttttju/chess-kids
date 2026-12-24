@@ -301,19 +301,53 @@ test('小天地装扮键纳入个人键隔离，读写、损坏修复与不可�
   assert.equal(isPersonalKey(STORAGE_KEYS.corner), true);
 
   const storage = memory();
-  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'classic', companionAccessory: 'none' });
-  assert.equal(saveCornerPreferences(storage, { boardTheme: 'walnut', companionAccessory: 'scarf' }), true);
-  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'walnut', companionAccessory: 'scarf' });
+  assert.deepEqual(loadCornerPreferences(storage), {
+    appearance: 'day',
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
+  assert.equal(
+    saveCornerPreferences(storage, { appearance: 'night', boardTheme: 'theater', companionAccessory: 'scarf' }),
+    true,
+  );
+  assert.deepEqual(loadCornerPreferences(storage), {
+    appearance: 'night',
+    boardTheme: 'theater',
+    companionAccessory: 'scarf',
+  });
+
+  // Older v1 corner records without `appearance` keep their theme/accessory and default to daylight.
+  storage.setItem(
+    STORAGE_KEYS.corner,
+    JSON.stringify({ version: 1, boardTheme: 'meadow', companionAccessory: 'loupe' }),
+  );
+  assert.deepEqual(loadCornerPreferences(storage), {
+    appearance: 'day',
+    boardTheme: 'meadow',
+    companionAccessory: 'loupe',
+  });
 
   // Invalid fields fall back safely when saving.
-  assert.equal(saveCornerPreferences(storage, { boardTheme: 'unknown', companionAccessory: 'bad' }), true);
-  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'classic', companionAccessory: 'none' });
+  assert.equal(
+    saveCornerPreferences(storage, { appearance: 'neon', boardTheme: 'unknown', companionAccessory: 'bad' }),
+    true,
+  );
+  assert.deepEqual(loadCornerPreferences(storage), {
+    appearance: 'day',
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
 
   // Corrupt JSON repairs silently to defaults.
   storage.setItem(STORAGE_KEYS.corner, '{broken');
-  assert.deepEqual(loadCornerPreferences(storage), { boardTheme: 'classic', companionAccessory: 'none' });
+  assert.deepEqual(loadCornerPreferences(storage), {
+    appearance: 'day',
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
   assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEYS.corner)), {
     version: 1,
+    appearance: 'day',
     boardTheme: 'classic',
     companionAccessory: 'none',
   });
@@ -327,6 +361,10 @@ test('小天地装扮键纳入个人键隔离，读写、损坏修复与不可�
       throw new Error('denied');
     },
   };
-  assert.deepEqual(loadCornerPreferences(denied), { boardTheme: 'classic', companionAccessory: 'none' });
+  assert.deepEqual(loadCornerPreferences(denied), {
+    appearance: 'day',
+    boardTheme: 'classic',
+    companionAccessory: 'none',
+  });
   assert.equal(saveCornerPreferences(denied, { boardTheme: 'walnut', companionAccessory: 'scarf' }), false);
 });

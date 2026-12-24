@@ -22,6 +22,8 @@ export const ICON_NAMES = [
   'ribbon',
   'loupe',
   'compass',
+  'sun',
+  'moon',
 ];
 
 const PIECE_GRADIENTS = [
@@ -30,21 +32,21 @@ const PIECE_GRADIENTS = [
     // reads as turned bone/porcelain instead of a flat sticker.
     id: 'g-day-ivory',
     stops: [
-      ['0', '#fffdf9'],
-      ['.42', '#f6edd6'],
-      ['.74', '#e3d2ac'],
-      ['1', '#bda370'],
+      ['0', '#ffffff'],
+      ['.38', '#f8efd9'],
+      ['.72', '#e4d2aa'],
+      ['1', '#b99d68'],
     ],
   },
   {
-    // Four-stop ebony with a top-left sky reflection so dark pieces keep their
-    // sculpted edges even on the deep green squares.
+    // Four-stop ebony with a crisp top-left reflection so dark pieces keep their
+    // sculpted edges on both daylight and evening theater squares.
     id: 'g-day-onyx',
     stops: [
-      ['0', '#526a61'],
-      ['.5', '#24342f'],
-      ['.82', '#111b18'],
-      ['1', '#0a110f'],
+      ['0', '#5e786e'],
+      ['.46', '#283b35'],
+      ['.8', '#121d1a'],
+      ['1', '#09100e'],
     ],
   },
   {
@@ -240,6 +242,23 @@ const ICON_SHAPES = {
     ['circle', { cx: '10', cy: '10', r: '7' }],
     ['path', { d: 'M13.2 6.8l-1.9 4.5-4.5 1.9 1.9-4.5z' }],
     ['circle', { cx: '10', cy: '10', r: '.9', fill: 'currentColor', stroke: 'none' }],
+  ],
+  sun: [
+    ['circle', { cx: '10', cy: '10', r: '3.6' }],
+    [
+      'path',
+      {
+        d: 'M10 2.6v1.9M10 15.5v1.9M2.6 10h1.9M15.5 10h1.9M4.8 4.8l1.35 1.35M13.85 13.85l1.35 1.35M15.2 4.8l-1.35 1.35M6.15 13.85l-1.35 1.35',
+      },
+    ],
+  ],
+  moon: [
+    [
+      'path',
+      {
+        d: 'M14.8 12.6A5.9 5.9 0 0 1 7.4 5.2a6.2 6.2 0 1 0 7.4 7.4z',
+      },
+    ],
   ],
 };
 

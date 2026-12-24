@@ -1,13 +1,45 @@
 /* Single-screen stage and the walnut-framed chess board. */
-/* Board style themes unlocked from My Corner (Stage 5). */
+/* Board style themes unlocked from My Corner (Stage 5 + Aesthetic Phase 3). */
+:root {
+  --frame-bg: #342216;
+  --frame-edge: #2a1c12;
+  --frame-grad: linear-gradient(145deg, #4b3423 0%, #342216 58%, #271910 100%);
+  --frame-coord: rgba(239, 227, 200, 0.84);
+}
+
+html[data-board-theme='meadow'] {
+  --sq-light: #f6ebd4;
+  --sq-dark: #7ca068;
+  --frame-bg: #5d4024;
+  --frame-edge: #462f1a;
+  --frame-grad: linear-gradient(145deg, #745230 0%, #5c3f23 58%, #472f19 100%);
+  --frame-coord: rgba(252, 241, 214, 0.9);
+}
+
 html[data-board-theme='walnut'] {
   --sq-light: #f2e4cc;
   --sq-dark: #9c724c;
+  --frame-bg: #3b2314;
+  --frame-edge: #28170c;
+  --frame-grad: linear-gradient(145deg, #543520 0%, #3b2314 58%, #29170c 100%);
+}
+
+html[data-board-theme='theater'] {
+  --sq-light: #dfd4bc;
+  --sq-dark: #295346;
+  --frame-bg: #151e1b;
+  --frame-edge: #0c1210;
+  --frame-grad: linear-gradient(145deg, #24332d 0%, #151e1b 58%, #0d1411 100%);
+  --frame-coord: rgba(232, 205, 146, 0.84);
 }
 
 html[data-board-theme='slate'] {
   --sq-light: #eae6dc;
   --sq-dark: #60727a;
+  --frame-bg: #242a2e;
+  --frame-edge: #171b1e;
+  --frame-grad: linear-gradient(145deg, #353e44 0%, #242a2e 58%, #181c1f 100%);
+  --frame-coord: rgba(235, 232, 224, 0.84);
 }
 
 /* Single-screen stage layout */
@@ -86,21 +118,62 @@ html[data-board-theme='slate'] {
   justify-self: center;
 }
 
-/* Walnut-framed chess board */
+/* Walnut / maple / ebony framed chess board with brass corner inlays */
 .board-frame {
   position: relative;
   padding: 18px 18px 24px 24px;
   border-radius: 5px;
-  background-color: #342216;
-  background-image: var(--grain-soft), linear-gradient(145deg, #4b3423 0%, #342216 58%, #271910 100%);
-  background-blend-mode: overlay, normal;
+  background-color: var(--frame-bg);
+  background-image:
+    repeating-linear-gradient(12deg, rgba(255, 240, 210, 0.025) 0 2px, rgba(0, 0, 0, 0.03) 2px 5px), var(--grain-soft),
+    var(--frame-grad);
+  background-blend-mode: normal, overlay, normal;
   box-shadow:
-    inset 1px 1px 0 rgba(232, 200, 146, 0.28),
+    inset 1px 1px 0 rgba(232, 200, 146, 0.3),
     inset -1px -1px 0 rgba(8, 5, 2, 0.55),
     0 0 0 1px rgba(169, 126, 52, 0.65),
-    0 0 0 4px #2a1c12,
-    0 0 0 5px rgba(169, 126, 52, 0.25),
-    0 18px 36px -12px rgba(22, 36, 31, 0.36);
+    0 0 0 4px var(--frame-edge),
+    0 0 0 5px rgba(169, 126, 52, 0.28),
+    0 18px 36px -12px rgba(22, 36, 31, 0.38);
+}
+
+html[data-appearance='night'] .board-frame {
+  box-shadow:
+    inset 1px 1px 0 rgba(244, 222, 156, 0.3),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(223, 184, 110, 0.58),
+    0 0 0 4px var(--frame-edge),
+    0 0 0 5px rgba(223, 184, 110, 0.24),
+    0 0 48px -12px rgba(215, 178, 103, 0.16),
+    0 22px 42px -12px rgba(0, 0, 0, 0.68);
+}
+
+/* Antique brass corner brackets on all four corners of the wooden bezel */
+.board-frame::before,
+.board-frame::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.board-frame::before {
+  background:
+    linear-gradient(var(--brass-hi), var(--brass-hi)) top left / 11px 1.5px no-repeat,
+    linear-gradient(var(--brass-hi), var(--brass-hi)) top left / 1.5px 11px no-repeat,
+    linear-gradient(var(--brass-hi), var(--brass-hi)) top right / 11px 1.5px no-repeat,
+    linear-gradient(var(--brass-hi), var(--brass-hi)) top right / 1.5px 11px no-repeat;
+  opacity: 0.65;
+}
+
+.board-frame::after {
+  background:
+    linear-gradient(var(--brass-hi), var(--brass-hi)) bottom left / 11px 1.5px no-repeat,
+    linear-gradient(var(--brass-hi), var(--brass-hi)) bottom left / 1.5px 11px no-repeat,
+    linear-gradient(var(--brass-hi), var(--brass-hi)) bottom right / 11px 1.5px no-repeat,
+    linear-gradient(var(--brass-hi), var(--brass-hi)) bottom right / 1.5px 11px no-repeat;
+  opacity: 0.65;
 }
 
 .board-coords {
@@ -111,7 +184,7 @@ html[data-board-theme='slate'] {
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: rgba(239, 227, 200, 0.82);
+  color: var(--frame-coord);
   pointer-events: none;
   user-select: none;
 }
@@ -225,6 +298,28 @@ html[data-board-theme='slate'] {
     inset 0 0 14px rgba(215, 178, 103, 0.45);
 }
 
+.square.selected .piece {
+  transform: translateY(-4px) scale(1.06);
+  filter: drop-shadow(0 6px 6px rgba(15, 24, 20, 0.28));
+}
+
+.square.in-check {
+  background-image: radial-gradient(circle at center, rgba(212, 68, 62, 0.48) 0%, rgba(159, 53, 58, 0.12) 72%);
+  animation: check-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes check-breathe {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 2px rgba(212, 68, 62, 0.78);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 3px rgba(223, 105, 98, 0.96),
+      inset 0 0 16px rgba(223, 105, 98, 0.48);
+  }
+}
+
 .square.drag-over {
   box-shadow:
     inset 0 0 0 3.5px var(--emerald),
@@ -240,10 +335,43 @@ html[data-board-theme='slate'] {
   place-items: center;
   pointer-events: none;
   will-change: transform;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.captured-ghost {
+  position: absolute;
+  inset: 7%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .square.is-landing {
   z-index: 5;
+}
+
+.square.is-landing::after {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  z-index: 1;
+  border-radius: 50%;
+  border: 1.5px solid rgba(215, 178, 103, 0.65);
+  pointer-events: none;
+  animation: piece-settle-ripple 280ms ease-out forwards;
+}
+
+@keyframes piece-settle-ripple {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
 }
 
 .square.is-capture .piece {

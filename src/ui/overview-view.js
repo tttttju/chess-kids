@@ -22,7 +22,14 @@ import {
 } from '../storage.js';
 import { buildMap } from '../map.js';
 import { weeklyReport } from '../report.js';
-import { dailyTasks, pieceGuideStatus, evaluateBadges, cornerCatalog, resolveCornerPrefs } from '../rewards.js';
+import {
+  CORNER_APPEARANCES,
+  dailyTasks,
+  pieceGuideStatus,
+  evaluateBadges,
+  cornerCatalog,
+  resolveCornerPrefs,
+} from '../rewards.js';
 import { activeMistakes, materializeMistake } from '../adaptive.js';
 import { textHash } from '../voice-player.js';
 import { $, element, historyResult, historyDate, setButtonContent } from './dom.js';
@@ -109,6 +116,7 @@ export function createOverviewView(ctx) {
     $('#corner-title').textContent = text.corner.heading;
     $('#corner-intro').textContent = text.corner.intro;
     $('#corner-edit-profile').textContent = text.corner.editProfile;
+    $('#corner-appearance-label').textContent = text.corner.appearanceLabel;
     $('#corner-theme-label').textContent = text.corner.themeLabel;
     $('#corner-accessory-label').textContent = text.corner.accessoryLabel;
     $('#corner-side-label').textContent = text.corner.sideLabel;
@@ -438,6 +446,37 @@ export function createOverviewView(ctx) {
 
     const saved = loadCornerPreferences(ctx.state.storage);
     const resolved = resolveCornerPrefs(saved, records);
+
+    const appearancesEl = $('#corner-appearances');
+    if (appearancesEl) {
+      appearancesEl.replaceChildren(
+        ...CORNER_APPEARANCES.map((mode) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'corner-btn';
+          btn.dataset.appearance = mode;
+          btn.setAttribute('aria-pressed', String(resolved.appearance === mode));
+          const ico = createIconSvg(mode === 'night' ? 'moon' : 'sun');
+          if (ico) btn.append(ico);
+          const body = element('span', 'corner-btn-text', '');
+          body.append(
+            element('span', '', text.corner.appearances[mode]),
+            element(
+              'small',
+              '',
+              resolved.appearance === mode ? text.corner.activeTag : text.corner.appearanceHints[mode],
+            ),
+          );
+          btn.append(body);
+          btn.addEventListener('click', () => {
+            saveCornerPreferences(ctx.state.storage, { ...resolved, appearance: mode });
+            ctx.applyCorner?.();
+            renderOverview();
+          });
+          return btn;
+        }),
+      );
+    }
 
     const themesEl = $('#corner-themes');
     themesEl.replaceChildren(
