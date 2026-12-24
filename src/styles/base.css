@@ -362,7 +362,6 @@ h2 {
    .online-waiting-folio, #promotion-dialog) is the only double-ruled surface
    allowed per page; the growth preference strip stays L0 plain paper. */
 .folio-card,
-.folio-panel,
 .hero,
 .growth-panel,
 .feedback-settings,
@@ -370,6 +369,12 @@ h2 {
   background: var(--vellum);
   border: 1px solid var(--rule);
   border-radius: 5px;
+}
+
+.folio-panel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 
 .feedback-settings {

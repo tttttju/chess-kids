@@ -944,6 +944,8 @@ export const text = {
     shortNight: '夜课',
     stampPassed: '过关',
     stampMastered: '已掌握',
+    stampVictory: '妙胜',
+    stampSweep: '全对',
   },
 
   growthTabs: {
@@ -951,6 +953,11 @@ export const text = {
     gallery: '展馆与装扮',
     progress: '足迹与错题',
     settings: '设置与家长',
+    metrics: {
+      mastered: '已掌握关卡',
+      codex: '棋子图鉴',
+      badges: '成长徽章',
+    },
   },
 
   pwa: {

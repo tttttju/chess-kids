@@ -186,11 +186,40 @@ export function createOverviewView(ctx) {
   }
 
   function renderMap(model) {
+    const regionNav = $('#map-region-nav');
+    if (regionNav) {
+      const nextRegionId = model.next ? model.regions.find((r) => r.items.some((item) => item.isNext))?.id : null;
+      regionNav.replaceChildren(
+        ...model.regions.map((region, index) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'map-jump-chip';
+          if (region.id === nextRegionId) btn.classList.add('is-current');
+          if (region.done >= region.total) btn.classList.add('is-done');
+          btn.dataset.region = region.id;
+          btn.append(
+            element('span', 'map-jump-num', ROMAN_VOLUMES[index] || String(index + 1)),
+            element('span', 'map-jump-name', region.title),
+            element('span', 'map-jump-count', text.map.regionProgress(region.done, region.total)),
+          );
+          btn.addEventListener('click', () => {
+            const target = document.getElementById(`map-region-${region.id}`);
+            target?.scrollIntoView({
+              block: 'start',
+              behavior: ctx.state.feedback.motionEnabled ? 'smooth' : 'auto',
+            });
+          });
+          return btn;
+        }),
+      );
+    }
+
     const container = $('#map');
     container.replaceChildren(
       ...model.regions.map((region, regionIndex) => {
         const section = document.createElement('section');
         section.className = 'map-region';
+        section.id = `map-region-${region.id}`;
         section.dataset.region = region.id;
         const regionImage = new URL(`assets/map/region-${regionIndex + 1}.webp`, document.baseURI).href;
         section.style.setProperty('--region-image', `url("${regionImage}")`);
@@ -212,9 +241,34 @@ export function createOverviewView(ctx) {
         trail.className = 'map-trail';
         const list = document.createElement('ol');
         list.className = 'map-stations';
-        list.dataset.count = String(region.items.length);
-        for (const station of region.items) {
+        const countItems = region.items.length;
+        const cols = countItems === 2 ? 2 : 3;
+        list.dataset.count = String(countItems);
+        region.items.forEach((station, stationIndex) => {
+          const row = Math.floor(stationIndex / cols);
+          const posInRow = stationIndex % cols;
+          const isRtlRow = row % 2 === 1;
+          const col = isRtlRow ? cols - 1 - posInRow : posInRow;
+          const isLast = stationIndex === countItems - 1;
+          const isEndOfRow = posInRow === cols - 1;
+          const linkDir = isLast
+            ? 'none'
+            : isEndOfRow
+              ? isRtlRow
+                ? 'down-left'
+                : 'down-right'
+              : isRtlRow
+                ? 'left'
+                : 'right';
+
           const item = document.createElement('li');
+          item.style.setProperty('--trail-row', String(row + 1));
+          item.style.setProperty('--trail-col', String(col + 1));
+          item.dataset.link = linkDir;
+          if (station.status === 'completed' || station.status === 'mastered') {
+            item.dataset.passed = 'true';
+          }
+
           const link = document.createElement('a');
           link.className = `map-station station-${station.isNext ? 'next' : station.status}`;
           link.href = station.href;
@@ -248,7 +302,7 @@ export function createOverviewView(ctx) {
           link.append(mark, body);
           item.append(link);
           list.append(item);
-        }
+        });
         trail.append(list);
         section.append(plate, trail);
         return section;
@@ -830,6 +884,8 @@ export function createOverviewView(ctx) {
     $('#catalog-map-btn').setAttribute('aria-pressed', String(catalogMode === 'map'));
     $('#catalog-list-btn').setAttribute('aria-pressed', String(catalogMode === 'list'));
     $('#map-next-note').textContent = map.next ? text.map.nextNote(map.next.title) : text.map.allDone;
+    const regionNav = $('#map-region-nav');
+    if (regionNav) regionNav.hidden = catalogMode !== 'map';
     $('#map').hidden = catalogMode !== 'map';
     catalog.hidden = catalogMode !== 'list';
     if (catalogMode === 'map') renderMap(map);
@@ -915,6 +971,25 @@ export function createOverviewView(ctx) {
       }),
     );
     const badgeModel = evaluateBadges({ records, history, mistakes, events });
+    const codexEntries = pieceGuideStatus(records);
+    const codexCollected = codexEntries.filter((entry) => entry.status !== 'locked').length;
+    const metricsEl = $('#growth-metrics');
+    if (metricsEl) {
+      const pillars = [
+        [text.growthTabs.metrics.mastered, counts.mastered, lessons.length],
+        [text.growthTabs.metrics.codex, codexCollected, codexEntries.length],
+        [text.growthTabs.metrics.badges, badgeModel.earnedCount, badgeModel.total],
+      ];
+      metricsEl.replaceChildren(
+        ...pillars.map(([label, value, total]) => {
+          const item = element('li', 'growth-metric', '');
+          const num = element('span', 'growth-metric-num', '');
+          num.append(element('b', '', String(value)), element('small', '', `/ ${total}`));
+          item.append(num, element('span', 'growth-metric-label', label));
+          return item;
+        }),
+      );
+    }
     renderMyCorner(records, badgeModel);
     renderCodex(records);
     renderBadges(badgeModel);

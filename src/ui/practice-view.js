@@ -66,6 +66,7 @@ export function createPracticeView(ctx) {
   let practiceIdleTimer = null;
   let practiceCompanionState = 'setup';
   let practiceDrag = null;
+  let lastStampedGameId = null;
   const boardAnimator = createBoardAnimator();
 
   function fillText() {
@@ -253,17 +254,24 @@ export function createPracticeView(ctx) {
         img.className = 'opponent-portrait';
         img.src = `assets/opponents/${portraitKey}.webp`;
         img.alt = '';
-        img.width = 88;
-        img.height = 88;
+        img.width = 200;
+        img.height = 200;
         img.decoding = 'async';
         portraitWrap.append(img);
         label.querySelector('input').after(portraitWrap);
+        const pips = element('span', 'opponent-pips', '');
+        pips.setAttribute('aria-hidden', 'true');
+        for (let i = 1; i <= 3; i++) {
+          pips.append(element('span', `opponent-pip${i <= combo.level ? ' is-lit' : ''}`, ''));
+        }
+        const headRow = element('span', 'opponent-head-row', '');
+        headRow.append(element('strong', '', opponent.name), pips);
         label
           .querySelector('span:last-child')
           .replaceChildren(
-            element('strong', '', opponent.name),
+            headRow,
             element('span', 'opponent-bio', opponent.bio),
-            element('small', '', `${combo.name} · ${text.practice.levels[combo.level]}`),
+            element('small', 'opponent-tier', `${combo.name} · ${text.practice.levels[combo.level]}`),
           );
         return label;
       }),
@@ -392,6 +400,22 @@ export function createPracticeView(ctx) {
     $('#practice-restart').hidden = practice.ended;
     $('#practice-again').hidden = !practice.ended;
     renderPracticeReview();
+    const stampEl = $('#practice-stamp');
+    if (stampEl) {
+      const won = practice.ended && practice.result?.winner === practice.settings.side;
+      stampEl.hidden = !won;
+      if (won) {
+        const fresh = lastStampedGameId !== practice.gameId;
+        lastStampedGameId = practice.gameId;
+        stampEl.textContent = text.appearance.stampVictory;
+        stampEl.dataset.tone = 'mastered';
+        stampEl.classList.remove('is-fresh');
+        if (fresh) {
+          void stampEl.offsetWidth;
+          stampEl.classList.add('is-fresh');
+        }
+      }
+    }
     schedulePracticeHint();
     syncPracticeCompanion();
   }

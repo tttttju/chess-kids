@@ -1,56 +1,85 @@
 /* Lesson/practice panels, online lobby, growth stamps, promotion and footer. */
-/* Task / game folio panel — desk notebook feel */
+/* Task / game folio panel — open editorial margin notes beside the wooden board */
 .folio-panel {
   position: relative;
-  padding: 1.35rem 1.45rem;
-  border-top: 2px solid rgba(169, 126, 52, 0.48);
-  box-shadow: 0 10px 24px -18px var(--shadow-soft);
+  padding: 1.15rem 1.25rem 1.3rem 1.45rem;
+  border-top: 2px solid rgba(169, 126, 52, 0.56);
+  border-left: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(251, 248, 240, 0.72) 0%, rgba(251, 248, 240, 0.16) 100%);
+  box-shadow: none;
+}
+
+html[data-appearance='night'] .folio-panel {
+  background: linear-gradient(180deg, rgba(18, 34, 29, 0.72) 0%, rgba(18, 34, 29, 0.2) 100%);
+  border-top-color: rgba(223, 184, 110, 0.58);
 }
 
 .ceremony-stamp {
   position: absolute;
-  top: 0.9rem;
-  right: 1rem;
+  top: 0.85rem;
+  right: 0.95rem;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.18rem 0.52rem;
-  border: 1.5px solid var(--cinnabar);
+  padding: 0.22rem 0.62rem;
+  border: 2px solid var(--cinnabar);
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(159, 53, 58, 0.28);
+  background: rgba(251, 248, 240, 0.72);
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 248, 240, 0.65),
+    inset 0 0 0 3px rgba(159, 53, 58, 0.34),
+    0 3px 10px -4px rgba(159, 53, 58, 0.32);
   color: var(--cinnabar);
   font-family: var(--f-serif);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  transform: rotate(-6deg);
+  letter-spacing: 0.14em;
+  transform: rotate(-7deg);
   pointer-events: none;
-  opacity: 0.88;
+  opacity: 0.92;
+}
+
+html[data-appearance='night'] .ceremony-stamp {
+  background: rgba(18, 34, 29, 0.84);
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 34, 29, 0.7),
+    inset 0 0 0 3px rgba(223, 105, 98, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
 .ceremony-stamp[data-tone='passed'] {
   border-color: var(--brass);
-  box-shadow: inset 0 0 0 1px rgba(169, 126, 52, 0.3);
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 248, 240, 0.65),
+    inset 0 0 0 3px rgba(169, 126, 52, 0.34),
+    0 3px 10px -4px rgba(169, 126, 52, 0.32);
   color: var(--brass);
 }
 
+html[data-appearance='night'] .ceremony-stamp[data-tone='passed'] {
+  box-shadow:
+    inset 0 0 0 2px rgba(18, 34, 29, 0.7),
+    inset 0 0 0 3px rgba(223, 184, 110, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
 .ceremony-stamp.is-fresh {
-  animation: stamp-drop 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: stamp-drop 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes stamp-drop {
   0% {
-    transform: scale(1.65) rotate(-14deg);
+    transform: scale(1.75) rotate(-15deg);
     opacity: 0;
   }
-  70% {
-    transform: scale(0.94) rotate(-5deg);
-    opacity: 0.96;
+  68% {
+    transform: scale(0.92) rotate(-5deg);
+    opacity: 0.98;
   }
   100% {
-    transform: scale(1) rotate(-6deg);
-    opacity: 0.88;
+    transform: scale(1) rotate(-7deg);
+    opacity: 0.92;
   }
 }
 
@@ -132,15 +161,17 @@
   box-shadow: none;
 }
 
-/* Night theater portrait medallion: prevents white-background companion art
-   from disappearing via multiply on dark forest green surfaces. */
+/* Night theater portrait medallion: warm antique parchment glow instead of
+   a glaring white circle, harmonizing Doudou with the candlelit dark study. */
 html[data-appearance='night'] .companion-face {
   mix-blend-mode: normal;
   -webkit-mask-image: none;
   mask-image: none;
-  background: radial-gradient(circle at 38% 30%, #fbf6e8 0%, #eadec2 100%);
+  background: radial-gradient(circle at 38% 30%, #e4d7b7 0%, #c6b287 100%);
   border: 2px solid rgba(223, 184, 110, 0.72);
+  filter: brightness(0.92) contrast(1.03) sepia(0.08);
   box-shadow:
+    inset 0 0 12px rgba(24, 18, 10, 0.24),
     0 0 0 3px rgba(15, 29, 24, 0.92),
     0 0 0 4px rgba(223, 184, 110, 0.28),
     0 6px 16px rgba(0, 0, 0, 0.45);
@@ -345,40 +376,43 @@ html[data-appearance='night'] .companion-face {
 
 /* Practice setup & boardgame selectors */
 .practice-setup {
-  max-width: 780px;
-  padding: 1.75rem 1.9rem;
+  position: relative;
+  max-width: 920px;
+  padding: 1.75rem 1.95rem;
 }
 
 .practice-setup h2 {
   margin: 0.65rem 0 0.45rem;
   font-family: var(--f-serif);
   font-weight: 700;
-  font-size: 1.45rem;
+  font-size: 1.48rem;
   letter-spacing: 0.02em;
 }
 
 .setup-group {
-  margin: 1.3rem 0 0;
+  margin: 1.35rem 0 0;
   padding: 0;
   border: 0;
 }
 
 .setup-group legend {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.65rem;
+  font-family: var(--f-serif);
   font-weight: 700;
+  font-size: 1.02rem;
   color: var(--emerald);
 }
 
 .choice-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .choice-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .choice {
@@ -389,41 +423,94 @@ html[data-appearance='night'] .companion-face {
   min-height: 44px;
   padding: 0.8rem 0.95rem;
   border: 1px solid var(--rule);
-  border-radius: 5px;
-  background: transparent;
+  border-radius: 7px;
+  background: var(--surface-card);
   cursor: pointer;
   line-height: 1.5;
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease,
-    box-shadow 140ms ease;
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 
-/* Selected = a spine accent + warm parchment leaf + small brass imprint,
-   like a bookmark index — not a white form card with a thick brass inset */
+.choice:hover {
+  border-color: var(--brass);
+}
+
+/* Selected = a spine accent + warm parchment leaf + small brass imprint */
 .choice::after {
   content: '';
   position: absolute;
-  right: 10px;
-  top: 10px;
-  width: 6px;
-  height: 6px;
+  right: 11px;
+  top: 11px;
+  width: 7px;
+  height: 7px;
   border: 1px solid var(--brass);
   background: var(--brass-hi);
   transform: rotate(45deg) scale(0);
   transition: transform 140ms ease;
+  z-index: 3;
 }
 
+/* Miniature theater showcase stands for the three named opponents */
 .choice-combo {
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.5rem;
-  padding: 1.05rem 0.95rem;
+  align-items: stretch;
+  text-align: left;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--surface-card);
+  box-shadow: 0 8px 20px -16px rgba(22, 36, 31, 0.34);
 }
 
-.choice-combo span:last-child {
+.choice-combo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 26px -16px rgba(22, 36, 31, 0.42);
+}
+
+.choice-combo > span:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.4rem;
+  padding: 0.9rem 1.05rem 1.05rem;
+}
+
+.opponent-head-row {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.opponent-head-row strong {
+  font-family: var(--f-serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.opponent-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex: none;
+}
+
+.opponent-pip {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(169, 126, 52, 0.52);
+  background: transparent;
+}
+
+.opponent-pip.is-lit {
+  background: var(--brass);
+  border-color: var(--brass);
 }
 
 .choice input {
@@ -443,8 +530,14 @@ html[data-appearance='night'] .companion-face {
 }
 
 .choice:has(input:checked) {
-  border-color: rgba(169, 126, 52, 0.45);
-  background: #f6edd8;
+  border-color: var(--brass);
+  background: #f9f2e1;
+  box-shadow:
+    inset 0 0 0 1px rgba(169, 126, 52, 0.35),
+    0 10px 22px -14px rgba(169, 126, 52, 0.55);
+}
+
+.choice-side:has(input:checked) {
   box-shadow: inset 3px 0 0 0 var(--emerald);
 }
 
@@ -459,9 +552,9 @@ html[data-appearance='night'] .companion-face {
 
 .choice-emblem {
   flex: none;
-  width: 38px;
-  height: 38px;
-  padding: 4px;
+  width: 42px;
+  height: 42px;
+  padding: 5px;
   border-radius: 50%;
   background: var(--parchment);
   border: 1px solid rgba(169, 126, 52, 0.35);
@@ -488,10 +581,20 @@ html[data-appearance='night'] .companion-face {
 
 .choice .opponent-bio {
   display: block;
-  margin-top: 0.25rem;
+  margin: 0;
   font-size: 0.88rem;
-  line-height: 1.55;
-  color: var(--ink);
+  line-height: 1.6;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.choice .opponent-tier {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px dashed rgba(169, 126, 52, 0.28);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--emerald);
 }
 
 .analysis-copy {
@@ -803,20 +906,82 @@ html[data-appearance='night'] .companion-face {
   background: #fdf6e4;
 }
 
-/* Growth view & collectible ex-libris stamps */
+/* Growth view & sculpted museum foyer metrics */
 .growth-panel {
-  padding: 1.35rem 1.5rem;
+  padding: 1.15rem 0 1.25rem;
+  border: 0;
+  border-top: 2px solid rgba(169, 126, 52, 0.45);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1rem 1.5rem;
+}
+
+.growth-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.growth-metrics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.1rem;
+}
+
+.growth-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  position: relative;
+}
+
+.growth-metric-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-family: var(--f-latin);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.growth-metric-num b {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--emerald);
+}
+
+.growth-metric-num small {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+.growth-metric-label {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-weight: 600;
 }
 
 .growth-panel p {
   margin: 0;
-  font-family: var(--f-serif);
-  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.growth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
 }
 
 /* Growth bookmark tabs: splits the 9-section scroll into 3 curated folios */
@@ -824,7 +989,7 @@ html[data-appearance='night'] .companion-face {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  margin: 1.3rem 0 1.05rem;
+  margin: 1.15rem 0 1.35rem;
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--rule);
 }
@@ -879,27 +1044,57 @@ html[data-appearance='night'] .companion-face {
   margin-top: 0;
 }
 
+/* Balanced two-column editorial spread for Settings & Parent tab */
+.settings-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+
+.settings-spread-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.settings-spread-side .offline-card,
+.settings-spread-side .parent-report {
+  margin-top: 0;
+}
+
 .feedback-settings {
   margin: 0;
-  padding: 1.1rem 1.35rem 1.25rem;
+  padding: 1.2rem 1.45rem 1.35rem;
   background: var(--vellum);
   border: 1px solid var(--rule);
-  border-radius: 5px;
+  border-top: 2px solid rgba(169, 126, 52, 0.5);
+  border-radius: 7px;
 }
 
 .feedback-settings legend {
-  padding: 0 0.55rem;
+  float: left;
+  width: 100%;
+  margin: 0 0 0.85rem;
+  padding: 0 0 0.55rem;
+  border-bottom: 1px solid var(--rule);
   font-family: var(--f-serif);
-  font-size: 1.06rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: var(--emerald);
 }
 
 .feedback-grid {
+  clear: both;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem 1.5rem;
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
   align-items: center;
+}
+
+.feedback-grid > * + * {
+  border-top: 1px solid rgba(169, 126, 52, 0.14);
+  padding-top: 0.45rem;
 }
 
 /* Sculpted classical brass toggle switch: hides the native checkbox visually
@@ -1206,12 +1401,21 @@ html[data-appearance='night'] .companion-face {
   backdrop-filter: blur(2px);
 }
 
-/* Stage 5: My Corner, Piece Codex & Growth Badges */
-.my-corner,
+/* Stage 5: My Corner, Piece Codex & Growth Badges — open museum gallery halls
+   (no triple-nested boxes) */
+.my-corner {
+  margin-top: 0;
+  padding: 1.25rem 1.45rem;
+}
+
 .codex-section,
 .badges-section {
-  margin-top: 1.35rem;
-  padding: 1.15rem 1.25rem;
+  margin-top: 2rem;
+  padding: 1.35rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
 }
 
 .corner-head {
@@ -1404,40 +1608,46 @@ html[data-appearance='night'] .companion-face {
   background: #60727a;
 }
 
-/* Handcrafted miniature opponent portraits on practice setup cards */
+/* Handcrafted miniature opponent showcase stage on practice setup cards */
 .opponent-portrait-wrap {
   display: grid;
   place-items: center;
-  width: 92px;
-  height: 92px;
-  margin: 0 auto 0.25rem;
-  border-radius: 50%;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 196px;
+  margin: 0;
+  padding: 0.55rem 0.55rem 0.2rem;
+  border-radius: 0;
   overflow: hidden;
-  background: radial-gradient(circle at 42% 34%, #fdf9ef 0%, #f1e6cf 100%);
-  border: 1.5px solid rgba(169, 126, 52, 0.35);
-  box-shadow: 0 6px 14px -8px rgba(22, 36, 31, 0.35);
+  background: radial-gradient(75% 70% at 50% 42%, #fffcf5 0%, #f0e5ce 76%, #e7d9bc 100%);
+  border-bottom: 1px solid rgba(169, 126, 52, 0.24);
+  box-shadow: none;
 }
 
 .opponent-portrait {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 45%;
+  object-fit: contain;
+  object-position: center bottom;
   mix-blend-mode: multiply;
-  transform: scale(1.04);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.choice-combo:hover .opponent-portrait,
+.choice-combo:has(input:checked) .opponent-portrait {
+  transform: scale(1.04) translateY(-2px);
 }
 
 html[data-appearance='night'] .opponent-portrait-wrap {
-  background: radial-gradient(circle at 38% 30%, #fbf6e8 0%, #e8dbc0 100%);
-  border: 2px solid rgba(223, 184, 110, 0.72);
-  box-shadow:
-    0 0 0 3px rgba(15, 29, 24, 0.9),
-    0 6px 16px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(70% 72% at 50% 48%, #dfd1b0 0%, #bfa97c 68%, #21372f 100%);
+  border-bottom: 1px solid rgba(223, 184, 110, 0.34);
+  box-shadow: inset 0 -16px 26px rgba(15, 29, 24, 0.45);
 }
 
 html[data-appearance='night'] .opponent-portrait {
-  mix-blend-mode: normal;
+  mix-blend-mode: multiply;
+  filter: contrast(1.03);
 }
 
 .codex-head,
@@ -1451,46 +1661,59 @@ html[data-appearance='night'] .opponent-portrait {
 
 .codex-count,
 .badges-count {
-  color: var(--ink-muted);
-  font-size: 0.86rem;
+  font-family: var(--f-latin);
+  color: var(--brass);
+  font-size: 0.88rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.codex-grid,
-.badges-grid {
+.codex-grid {
   list-style: none;
-  margin: 0.85rem 0 0;
+  margin: 1rem 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: 1.15rem;
 }
 
-/* Collectible museum ex-libris Piece Codex cards with smooth 3D flip reveal */
+/* Collectible museum ex-libris Piece Codex plates — exact 4:5 portrait framing
+   so King/Queen/Bishop crowns are 100% uncropped, single crisp frame */
 .codex-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.85rem;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: 7px;
+  border-radius: 9px;
   background: var(--surface-card);
+  box-shadow: 0 10px 24px -18px rgba(22, 36, 31, 0.35);
   min-width: 0;
   perspective: 960px;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.codex-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(169, 126, 52, 0.6);
 }
 
 .codex-card[data-status='locked'] {
-  background: rgba(236, 227, 208, 0.38);
-  border-style: dashed;
+  background: var(--vellum);
+  border-color: rgba(169, 126, 52, 0.25);
 }
 
 .codex-card[data-status='mastered'] {
   border-color: var(--brass);
   background: #fdf9ec;
   box-shadow:
-    inset 0 0 0 1px rgba(215, 178, 103, 0.25),
-    0 6px 16px -10px rgba(169, 126, 52, 0.52);
+    inset 0 0 0 1px rgba(215, 178, 103, 0.3),
+    0 12px 24px -14px rgba(169, 126, 52, 0.56);
 }
 
 .codex-stage {
@@ -1503,7 +1726,7 @@ html[data-appearance='night'] .opponent-portrait {
 .codex-face {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0;
 }
 
 .codex-card.is-flipped .codex-face-front {
@@ -1528,11 +1751,12 @@ html[data-appearance='night'] .opponent-portrait {
 .codex-plate {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 5px;
+  aspect-ratio: 4 / 5;
+  border-radius: 0;
   overflow: hidden;
-  border: 1px solid rgba(169, 126, 52, 0.3);
-  background: #f6efe0;
+  border: 0;
+  border-bottom: 1px solid rgba(169, 126, 52, 0.24);
+  background: #f4ece0;
 }
 
 .codex-art {
@@ -1540,8 +1764,8 @@ html[data-appearance='night'] .opponent-portrait {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 54%;
-  transition: transform 240ms ease;
+  object-position: center center;
+  transition: transform 260ms ease;
 }
 
 .codex-card:hover .codex-art {
@@ -1549,22 +1773,21 @@ html[data-appearance='night'] .opponent-portrait {
 }
 
 .codex-card[data-status='locked'] .codex-art {
-  opacity: 0.42;
-  filter: grayscale(0.85) sepia(0.25) contrast(0.9);
+  opacity: 0.48;
+  filter: grayscale(0.75) sepia(0.22) contrast(0.92);
 }
 
 .codex-card[data-status='mastered'] .codex-plate {
-  border-color: var(--brass);
-  box-shadow: inset 0 0 0 2px rgba(244, 222, 156, 0.4);
+  border-bottom-color: var(--brass);
 }
 
 .codex-seal {
   position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 26px;
-  height: 26px;
-  padding: 4px;
+  right: 10px;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
   border-radius: 50%;
   background: linear-gradient(145deg, #f8e6ae, #b68a3c);
   border: 1.5px solid var(--vellum);
@@ -1575,15 +1798,16 @@ html[data-appearance='night'] .opponent-portrait {
 }
 
 .codex-seal .ui-icon {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
 .codex-meta {
   min-width: 0;
+  padding: 0.8rem 0.95rem 0.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.16rem;
 }
 
 .codex-code-row {
@@ -1615,14 +1839,16 @@ html[data-appearance='night'] .opponent-portrait {
 
 .codex-motto {
   margin: 0;
-  font-size: 0.86rem;
+  padding: 0 0.95rem 0.7rem;
+  font-size: 0.85rem;
   color: var(--ink-muted);
   line-height: 1.55;
 }
 
 .codex-back {
-  padding: 0.65rem 0.7rem;
-  border-radius: 5px;
+  margin: 0.85rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 6px;
   border: 1px solid rgba(169, 126, 52, 0.34);
   background: var(--parchment);
   display: grid;
@@ -1692,6 +1918,7 @@ html[data-appearance='night'] .opponent-portrait {
 
 .codex-actions {
   margin-top: auto;
+  padding: 0 0.95rem 0.9rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
@@ -1708,29 +1935,56 @@ html[data-appearance='night'] .opponent-portrait {
   font-size: 0.86rem;
 }
 
-/* Sculpted brass / enamel / wax-seal Growth Badge Cabinet */
+/* Recessed collector's display tray for the 12 Growth Badges (no dashed grid cells) */
+.badges-grid {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 1.3rem 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(169, 126, 52, 0.3);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 253, 245, 0.55), transparent 70%),
+    linear-gradient(180deg, #efe6d4 0%, #e7dcc6 100%);
+  box-shadow:
+    inset 0 2px 10px rgba(59, 40, 27, 0.1),
+    inset 0 0 0 4px rgba(251, 248, 240, 0.42);
+}
+
+html[data-appearance='night'] .badges-grid {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(215, 178, 103, 0.08), transparent 70%),
+    linear-gradient(180deg, #101f1a 0%, #0c1814 100%);
+  border-color: rgba(215, 178, 103, 0.3);
+  box-shadow:
+    inset 0 3px 16px rgba(0, 0, 0, 0.52),
+    inset 0 0 0 4px rgba(215, 178, 103, 0.06);
+}
+
 .badge-card {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 0.55rem;
-  padding: 0.95rem 0.85rem;
-  border: 1px dashed var(--rule);
-  border-radius: 7px;
-  background: rgba(236, 227, 208, 0.25);
+  gap: 0.5rem;
+  padding: 0.75rem 0.55rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   min-width: 0;
   transition:
-    transform 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .badge-card.is-earned {
-  border-style: solid;
-  border-color: var(--brass);
-  background: #fdf9ec;
-  box-shadow: 0 5px 14px -8px rgba(169, 126, 52, 0.52);
+  background: rgba(255, 252, 242, 0.72);
+  box-shadow:
+    inset 0 0 0 1px rgba(169, 126, 52, 0.42),
+    0 8px 18px -12px rgba(169, 126, 52, 0.55);
 }
 
 .badge-card.is-earned:hover {
@@ -1739,14 +1993,33 @@ html[data-appearance='night'] .opponent-portrait {
 
 .badge-medallion {
   flex: none;
-  width: 64px;
-  height: 64px;
-  padding: 0;
-  border: 0;
+  width: 72px;
+  height: 72px;
+  padding: 4px;
   border-radius: 50%;
-  background: transparent;
+  background: radial-gradient(circle at 50% 60%, rgba(59, 40, 27, 0.08), rgba(59, 40, 27, 0.02));
+  box-shadow: inset 0 2px 5px rgba(59, 40, 27, 0.14);
   display: grid;
   place-items: center;
+}
+
+.badge-card.is-earned .badge-medallion {
+  background: radial-gradient(circle at 38% 30%, #fffaf0 0%, #f1e3c4 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(169, 126, 52, 0.52),
+    0 6px 14px -6px rgba(169, 126, 52, 0.55);
+}
+
+html[data-appearance='night'] .badge-medallion {
+  background: radial-gradient(circle at 50% 60%, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0.12));
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.52);
+}
+
+html[data-appearance='night'] .badge-card.is-earned .badge-medallion {
+  background: radial-gradient(circle at 38% 30%, #2a463b 0%, #172b24 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(223, 184, 110, 0.6),
+    0 6px 16px -4px rgba(215, 178, 103, 0.34);
 }
 
 .badge-medal-svg {
@@ -2211,7 +2484,6 @@ html[data-appearance='night'] .opponent-portrait {
 html[data-appearance='night'] .choice:not(.switch-choice):not(.volume-choice),
 html[data-appearance='night'] .corner-btn,
 html[data-appearance='night'] .codex-card,
-html[data-appearance='night'] .badge-card,
 html[data-appearance='night'] .offline-pack-row,
 html[data-appearance='night'] .report-stat,
 html[data-appearance='night'] .report-day,
@@ -2230,16 +2502,19 @@ html[data-appearance='night'] .corner-profile-row {
 html[data-appearance='night'] .choice:not(.switch-choice):not(.volume-choice):has(input:checked),
 html[data-appearance='night'] .corner-btn[aria-pressed='true'],
 html[data-appearance='night'] .corner-btn:hover:not(:disabled),
-html[data-appearance='night'] .badge-card.is-earned,
 html[data-appearance='night'] .codex-card[data-status='mastered'],
 html[data-appearance='night'] .promotion-option:hover {
   background: var(--surface-active);
   border-color: var(--brass);
 }
 
+html[data-appearance='night'] .badge-card.is-earned {
+  background: rgba(31, 58, 49, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(223, 184, 110, 0.45);
+}
+
 html[data-appearance='night'] .corner-btn:disabled,
-html[data-appearance='night'] .codex-card[data-status='locked'],
-html[data-appearance='night'] .badge-card:not(.is-earned) {
+html[data-appearance='night'] .codex-card[data-status='locked'] {
   background: rgba(18, 34, 29, 0.55);
 }
 
@@ -2286,7 +2561,7 @@ html[data-appearance='night'] .review-grade-blunder {
 
 html[data-appearance='night'] .codex-back,
 html[data-appearance='night'] .highlights li,
-html[data-appearance='night'] .how-to-drawer,
+html[data-appearance='night'] .how-to-drawer p,
 html[data-appearance='night'] .server-drawer {
   background: rgba(25, 45, 39, 0.65);
   border-color: var(--rule);

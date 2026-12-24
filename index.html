@@ -168,6 +168,7 @@
           </div>
           <p id="map-next-note" class="map-next-note"></p>
         </div>
+        <nav id="map-region-nav" class="map-region-nav" aria-label="地图区域快速跳转"></nav>
         <div id="map" class="map" aria-live="off"></div>
         <div id="courses"></div>
       </section>
@@ -178,7 +179,10 @@
           <p class="lead" data-copy="localProgress"></p>
         </div>
         <div class="growth-panel">
-          <p id="course-summary"></p>
+          <div class="growth-hero-main">
+            <ul id="growth-metrics" class="growth-metrics" aria-hidden="true"></ul>
+            <p id="course-summary"></p>
+          </div>
           <div class="growth-actions">
             <button id="recommended" class="primary" hidden></button>
             <a id="open-profiles" class="secondary" href="#profiles"></a>
@@ -306,106 +310,110 @@
           aria-labelledby="growth-tab-settings"
           hidden
         >
-          <fieldset class="feedback-settings folio-card" id="feedback-settings">
-            <legend id="feedback-settings-title"></legend>
-            <div class="feedback-grid">
-              <label class="choice switch-choice">
-                <input type="checkbox" id="sound-toggle" />
-                <span class="switch-track" aria-hidden="true"></span>
-                <span id="sound-label"></span>
-              </label>
-              <div class="choice volume-choice">
-                <label id="sfx-volume-label" for="sfx-volume"></label>
-                <select id="sfx-volume" class="volume-native">
-                  <option value="low"></option>
-                  <option value="mid"></option>
-                  <option value="high"></option>
-                </select>
-                <div
-                  id="sfx-volume-segments"
-                  class="volume-segments"
-                  role="group"
-                  aria-labelledby="sfx-volume-label"
-                ></div>
-              </div>
-              <label class="choice switch-choice">
-                <input type="checkbox" id="companion-voice-toggle" />
-                <span class="switch-track" aria-hidden="true"></span>
-                <span id="companion-voice-label"></span>
-              </label>
-              <div class="choice volume-choice">
-                <label id="voice-volume-label" for="voice-volume"></label>
-                <select id="voice-volume" class="volume-native">
-                  <option value="low"></option>
-                  <option value="mid"></option>
-                  <option value="high"></option>
-                </select>
-                <div
-                  id="voice-volume-segments"
-                  class="volume-segments"
-                  role="group"
-                  aria-labelledby="voice-volume-label"
-                ></div>
-              </div>
-              <label class="choice switch-choice">
-                <input type="checkbox" id="auto-read-toggle" />
-                <span class="switch-track" aria-hidden="true"></span>
-                <span id="auto-read-label"></span>
-              </label>
-              <label class="choice switch-choice">
-                <input type="checkbox" id="motion-toggle" />
-                <span class="switch-track" aria-hidden="true"></span>
-                <span id="motion-label"></span>
-              </label>
-            </div>
-          </fieldset>
-          <section id="offline-card" class="offline-card folio-card" aria-labelledby="offline-title" hidden>
-            <div class="offline-head">
-              <h2 id="offline-title"></h2>
-              <span id="offline-core-status" class="offline-core-badge"></span>
-            </div>
-            <p id="offline-intro" class="storage"></p>
-            <div class="offline-packs">
-              <div id="offline-essentials-row" class="offline-pack-row">
-                <div class="offline-pack-info">
-                  <strong id="offline-essentials-label"></strong>
-                  <small id="offline-essentials-detail"></small>
+          <div class="settings-spread">
+            <fieldset class="feedback-settings" id="feedback-settings">
+              <legend id="feedback-settings-title"></legend>
+              <div class="feedback-grid">
+                <label class="choice switch-choice">
+                  <input type="checkbox" id="sound-toggle" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span id="sound-label"></span>
+                </label>
+                <div class="choice volume-choice">
+                  <label id="sfx-volume-label" for="sfx-volume"></label>
+                  <select id="sfx-volume" class="volume-native">
+                    <option value="low"></option>
+                    <option value="mid"></option>
+                    <option value="high"></option>
+                  </select>
+                  <div
+                    id="sfx-volume-segments"
+                    class="volume-segments"
+                    role="group"
+                    aria-labelledby="sfx-volume-label"
+                  ></div>
                 </div>
-                <button id="offline-essentials-btn" class="secondary" type="button"></button>
-              </div>
-              <div id="offline-lecture-row" class="offline-pack-row">
-                <div class="offline-pack-info">
-                  <strong id="offline-lecture-label"></strong>
-                  <small id="offline-lecture-detail"></small>
+                <label class="choice switch-choice">
+                  <input type="checkbox" id="companion-voice-toggle" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span id="companion-voice-label"></span>
+                </label>
+                <div class="choice volume-choice">
+                  <label id="voice-volume-label" for="voice-volume"></label>
+                  <select id="voice-volume" class="volume-native">
+                    <option value="low"></option>
+                    <option value="mid"></option>
+                    <option value="high"></option>
+                  </select>
+                  <div
+                    id="voice-volume-segments"
+                    class="volume-segments"
+                    role="group"
+                    aria-labelledby="voice-volume-label"
+                  ></div>
                 </div>
-                <button id="offline-lecture-btn" class="secondary" type="button"></button>
+                <label class="choice switch-choice">
+                  <input type="checkbox" id="auto-read-toggle" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span id="auto-read-label"></span>
+                </label>
+                <label class="choice switch-choice">
+                  <input type="checkbox" id="motion-toggle" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span id="motion-label"></span>
+                </label>
               </div>
-            </div>
-            <div class="offline-pack-actions">
-              <button id="offline-cancel-btn" class="secondary" type="button" hidden></button>
-              <button id="offline-clear-btn" class="secondary" type="button"></button>
-            </div>
-            <p id="offline-status" class="storage" role="status" aria-live="polite"></p>
-          </section>
-          <details class="parent-report folio-card" id="parent-report">
-            <summary id="parent-report-summary"></summary>
-            <div class="parent-report-body">
-              <p id="parent-report-intro" class="storage"></p>
-              <p id="parent-report-empty" class="storage" hidden></p>
-              <div id="parent-report-content">
-                <div class="report-block">
-                  <h3 id="report-days-title"></h3>
-                  <ol id="report-days" class="report-days"></ol>
+            </fieldset>
+            <div class="settings-spread-side">
+              <section id="offline-card" class="offline-card folio-card" aria-labelledby="offline-title" hidden>
+                <div class="offline-head">
+                  <h2 id="offline-title"></h2>
+                  <span id="offline-core-status" class="offline-core-badge"></span>
                 </div>
-                <dl id="report-stats" class="report-stats"></dl>
-                <div class="report-block">
-                  <h3 id="report-again-title"></h3>
-                  <ul id="report-again" class="report-again"></ul>
-                  <p id="report-again-empty" class="storage" hidden></p>
+                <p id="offline-intro" class="storage"></p>
+                <div class="offline-packs">
+                  <div id="offline-essentials-row" class="offline-pack-row">
+                    <div class="offline-pack-info">
+                      <strong id="offline-essentials-label"></strong>
+                      <small id="offline-essentials-detail"></small>
+                    </div>
+                    <button id="offline-essentials-btn" class="secondary" type="button"></button>
+                  </div>
+                  <div id="offline-lecture-row" class="offline-pack-row">
+                    <div class="offline-pack-info">
+                      <strong id="offline-lecture-label"></strong>
+                      <small id="offline-lecture-detail"></small>
+                    </div>
+                    <button id="offline-lecture-btn" class="secondary" type="button"></button>
+                  </div>
                 </div>
-              </div>
+                <div class="offline-pack-actions">
+                  <button id="offline-cancel-btn" class="secondary" type="button" hidden></button>
+                  <button id="offline-clear-btn" class="secondary" type="button"></button>
+                </div>
+                <p id="offline-status" class="storage" role="status" aria-live="polite"></p>
+              </section>
+              <details class="parent-report folio-card" id="parent-report">
+                <summary id="parent-report-summary"></summary>
+                <div class="parent-report-body">
+                  <p id="parent-report-intro" class="storage"></p>
+                  <p id="parent-report-empty" class="storage" hidden></p>
+                  <div id="parent-report-content">
+                    <div class="report-block">
+                      <h3 id="report-days-title"></h3>
+                      <ol id="report-days" class="report-days"></ol>
+                    </div>
+                    <dl id="report-stats" class="report-stats"></dl>
+                    <div class="report-block">
+                      <h3 id="report-again-title"></h3>
+                      <ul id="report-again" class="report-again"></ul>
+                      <p id="report-again-empty" class="storage" hidden></p>
+                    </div>
+                  </div>
+                </div>
+              </details>
             </div>
-          </details>
+          </div>
         </div>
       </section>
 
@@ -470,6 +478,7 @@
             <p class="caption" id="practice-caption"></p>
           </section>
           <section class="panel folio-panel">
+            <span id="practice-stamp" class="ceremony-stamp" aria-hidden="true" hidden></span>
             <div class="companion" id="practice-companion" data-mood="greet">
               <span class="companion-avatar">
                 <img
@@ -731,7 +740,8 @@
             </div>
           </section>
         </div>
-        <div id="drill-summary" class="practice-setup folio-card" hidden>
+        <div id="drill-summary" class="practice-setup folio-card drill-summary-card" hidden>
+          <span id="drill-stamp" class="ceremony-stamp" aria-hidden="true" hidden></span>
           <h2 id="drill-done-title"></h2>
           <p id="drill-done-summary"></p>
           <p id="drill-done-note" class="storage"></p>

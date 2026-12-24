@@ -89,6 +89,19 @@ export function createDrillView(ctx) {
       $('#drill-done-summary').textContent = prog.total
         ? text.adaptive.doneSummary(prog.solvedCount, prog.total, prog.cleanCount)
         : '';
+      const drillStamp = $('#drill-stamp');
+      if (drillStamp) {
+        const showStamp = prog.total > 0 && prog.solvedCount > 0;
+        drillStamp.hidden = !showStamp;
+        if (showStamp) {
+          const sweep = prog.cleanCount === prog.total;
+          drillStamp.textContent = sweep ? text.appearance.stampSweep : text.appearance.stampPassed;
+          drillStamp.dataset.tone = sweep ? 'mastered' : 'passed';
+          drillStamp.classList.remove('is-fresh');
+          void drillStamp.offsetWidth;
+          drillStamp.classList.add('is-fresh');
+        }
+      }
       recordCompletionIfDone();
       return;
     }

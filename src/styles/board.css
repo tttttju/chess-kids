@@ -7,6 +7,19 @@
   --frame-coord: rgba(239, 227, 200, 0.84);
 }
 
+/* Night theater adaptive board: default classic palette shifts to low-glare
+   candlelit parchment & deep moss so the board belongs inside the night study
+   rather than glaring like a daylight lightbox. Explicit themes still win. */
+html[data-appearance='night'][data-board-theme='classic'],
+html[data-appearance='night']:not([data-board-theme]) {
+  --sq-light: #cfc2a3;
+  --sq-dark: #2c5246;
+  --frame-bg: #201711;
+  --frame-edge: #110d0a;
+  --frame-grad: linear-gradient(145deg, #34251a 0%, #201711 58%, #130e0a 100%);
+  --frame-coord: rgba(235, 210, 152, 0.86);
+}
+
 html[data-board-theme='meadow'] {
   --sq-light: #f6ebd4;
   --sq-dark: #7ca068;
@@ -234,6 +247,36 @@ html[data-appearance='night'] .board-frame {
   background: radial-gradient(120% 100% at 26% 12%, rgba(255, 249, 226, 0.2), rgba(255, 249, 226, 0) 56%);
 }
 
+html[data-appearance='night'] .board::before {
+  background: radial-gradient(105% 95% at 32% 16%, rgba(244, 218, 154, 0.14), rgba(6, 12, 10, 0.2) 86%);
+}
+
+/* Fleeting brass move trajectory arc drawn over the board during piece slides */
+.board-trail-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.board-trail-path {
+  fill: none;
+  stroke: rgba(215, 178, 103, 0.9);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2.8 2.2;
+  filter: drop-shadow(0 0 2px rgba(244, 222, 156, 0.65));
+}
+
+.board-trail-dot {
+  fill: rgba(244, 222, 156, 0.92);
+  stroke: rgba(169, 126, 52, 0.9);
+  stroke-width: 0.65;
+}
+
 /* Optional fine grain enhancement; set --board-grain-opacity: 0 to compare
    the plain version (design §3.1). Static, never rebuilt per pointer move. */
 .board::after {
@@ -411,7 +454,7 @@ html[data-appearance='night'] .board-frame {
 .star {
   position: absolute;
   z-index: 2;
-  right: 6%;
+  right: 5%;
   top: 5%;
   width: 28%;
   height: 28%;
@@ -419,6 +462,76 @@ html[data-appearance='night'] .board-frame {
   display: grid;
   place-items: center;
   pointer-events: none;
+}
+
+/* Unoccupied target square: centered brass beacon with gentle reticle halo */
+.star.star-empty {
+  inset: 0;
+  margin: auto;
+  width: 48%;
+  height: 48%;
+  color: #b4791d;
+}
+
+.star.star-empty::before {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(180, 121, 29, 0.48);
+  background: radial-gradient(circle, rgba(244, 222, 156, 0.34) 0%, rgba(244, 222, 156, 0) 70%);
+  animation: target-beacon 2.4s ease-in-out infinite;
+}
+
+.star.star-empty .star-svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 1px 2px rgba(255, 248, 228, 0.9)) drop-shadow(0 2px 4px rgba(59, 40, 27, 0.25));
+}
+
+/* Occupied target square (capture goal): crisp badge corner + soft target rim */
+.star.star-occupied {
+  right: 4%;
+  top: 4%;
+  width: 31%;
+  height: 31%;
+  padding: 2px;
+  border-radius: 50%;
+  background: rgba(251, 248, 240, 0.9);
+  border: 1px solid rgba(169, 126, 52, 0.65);
+  box-shadow: 0 1px 4px rgba(22, 36, 31, 0.26);
+  color: #a96d1e;
+}
+
+.square:has(.star-occupied) {
+  box-shadow: inset 0 0 0 2px rgba(180, 121, 29, 0.6);
+}
+
+html[data-appearance='night'] .star.star-empty {
+  color: #f2ca70;
+}
+
+html[data-appearance='night'] .star.star-empty::before {
+  border-color: rgba(242, 202, 112, 0.56);
+  background: radial-gradient(circle, rgba(242, 202, 112, 0.22) 0%, rgba(242, 202, 112, 0) 72%);
+}
+
+html[data-appearance='night'] .star.star-occupied {
+  background: rgba(18, 34, 29, 0.9);
+  border-color: rgba(242, 202, 112, 0.72);
+  color: #f2ca70;
+}
+
+@keyframes target-beacon {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
 }
 
 .star-svg {

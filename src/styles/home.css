@@ -2,13 +2,16 @@
 /* Home folio */
 .hero {
   display: grid;
-  grid-template-columns: 1.15fr 0.95fr;
+  grid-template-columns: 1.12fr 0.98fr;
   overflow: hidden;
+  border-radius: 10px;
 }
 
 .hero-copy {
+  position: relative;
+  z-index: 2;
   align-self: center;
-  padding: clamp(1.75rem, 3.8vw, 3.25rem);
+  padding: clamp(1.75rem, 3.6vw, 3.1rem);
 }
 
 .hero h1 {
@@ -19,8 +22,8 @@
 
 .hero-copy p {
   max-width: 30em;
-  margin-bottom: 1.6rem;
-  line-height: 1.85;
+  margin-bottom: 1.55rem;
+  line-height: 1.82;
   color: var(--ink-muted);
 }
 
@@ -35,7 +38,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.15rem 0.65rem;
-  margin-top: 1rem;
+  margin-top: 0.95rem;
   font-size: 0.9rem;
   color: var(--ink-muted);
 }
@@ -64,13 +67,32 @@
 
 .hero-stage {
   position: relative;
-  min-height: 330px;
+  min-height: 340px;
   display: grid;
   place-items: center;
   overflow: hidden;
   padding: 0;
-  background: #0e221c;
-  border-left: 1px solid rgba(169, 126, 52, 0.38);
+  background: #142b24;
+  border-left: 0;
+}
+
+/* Luminous editorial feathering so the diorama dissolves organically into the
+   parchment copy column instead of cutting off like a pasted black box. */
+.hero-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--vellum) 0%, rgba(251, 248, 240, 0.42) 10%, rgba(251, 248, 240, 0) 26%),
+    radial-gradient(85% 75% at 62% 36%, rgba(255, 244, 214, 0.12), transparent 68%);
+}
+
+html[data-appearance='night'] .hero-stage::before {
+  background:
+    linear-gradient(90deg, var(--vellum) 0%, rgba(18, 34, 29, 0.52) 10%, rgba(18, 34, 29, 0) 26%),
+    radial-gradient(85% 75% at 62% 36%, rgba(244, 218, 154, 0.08), transparent 72%);
 }
 
 .hero-tabletop {
@@ -79,16 +101,21 @@
   height: 100%;
   object-fit: cover;
   object-position: center 54%;
-  filter: contrast(1.03) saturate(1.02);
+  filter: brightness(1.08) contrast(1.02) saturate(1.05);
+}
+
+html[data-appearance='night'] .hero-tabletop {
+  filter: brightness(0.96) contrast(1.04) saturate(1.02);
 }
 
 .hero-stage-frame {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   box-shadow:
-    inset 0 0 0 1px rgba(215, 178, 103, 0.28),
-    inset 0 0 42px rgba(8, 18, 14, 0.45);
+    inset -1px 0 0 rgba(215, 178, 103, 0.24),
+    inset 0 0 36px rgba(10, 22, 18, 0.26);
 }
 
 .hero-accessory-pin {
@@ -118,20 +145,24 @@
 .tracks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.05rem;
 }
 
 .track {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 1.3rem 1.35rem;
+  padding: 1.35rem 1.4rem;
   border: 1px solid var(--rule);
-  border-radius: 5px;
+  border-top: 2px solid rgba(169, 126, 52, 0.38);
+  border-radius: 7px;
   background: var(--vellum);
+  box-shadow: 0 8px 20px -18px var(--shadow-soft);
   transition:
+    transform 150ms ease,
     border-color 150ms ease,
-    background-color 150ms ease;
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 /* Tiny brass printer's ornament, not another frame */
@@ -147,8 +178,10 @@
 }
 
 .track:hover {
+  transform: translateY(-2px);
   border-color: var(--brass);
   background: #fffdf8;
+  box-shadow: 0 12px 24px -16px var(--shadow-soft);
 }
 
 .track-head {
@@ -201,27 +234,30 @@
   color: var(--ink-muted);
 }
 
-/* Evening theater bridge card: deep pine bookcloth, same value band as the
-   hero stage and primary buttons — no more black hole on the paper page */
+/* Evening theater bridge card: luminous botanical pine bookcloth echoing the
+   brand seal and primary CTA without pulling visual weight down into a black hole */
 .track-animation {
   background:
-    radial-gradient(90% 80% at 80% 10%, rgba(200, 165, 95, 0.14), transparent 65%),
-    linear-gradient(155deg, #1a3a31 0%, #122923 100%);
-  border-color: rgba(200, 165, 95, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(200, 165, 95, 0.16);
-  color: #ece3cc;
+    radial-gradient(95% 85% at 82% 8%, rgba(215, 178, 103, 0.18), transparent 65%),
+    linear-gradient(155deg, #214c40 0%, #17372e 100%);
+  border-color: rgba(200, 165, 95, 0.58);
+  border-top-color: var(--brass-hi);
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 165, 95, 0.16),
+    0 10px 22px -16px rgba(15, 36, 30, 0.45);
+  color: #f3ead5;
 }
 
 .track-animation:hover {
   background:
-    radial-gradient(90% 80% at 80% 10%, rgba(200, 165, 95, 0.22), transparent 65%),
-    linear-gradient(155deg, #215044 0%, #16332b 100%);
+    radial-gradient(95% 85% at 82% 8%, rgba(215, 178, 103, 0.24), transparent 65%),
+    linear-gradient(155deg, #27584a 0%, #1b4036 100%);
   border-color: var(--brass-hi);
 }
 
 .track-animation .track-mark {
-  background: rgba(200, 165, 95, 0.14);
-  border-color: rgba(215, 178, 103, 0.55);
+  background: rgba(215, 178, 103, 0.16);
+  border-color: rgba(215, 178, 103, 0.58);
   color: var(--brass-hi);
 }
 
@@ -232,16 +268,20 @@
 
 .track-animation .track-count,
 .track-animation p {
-  color: #b8b39e;
+  color: #d1ccb8;
 }
 
-/* Six-kingdom milestone rail */
+/* Nine-kingdom milestone rail — open editorial atlas bar (no extra box border) */
 .journey-strip {
-  margin-top: 1.4rem;
-  padding: 1.25rem 1.4rem;
+  margin-top: 1.75rem;
+  padding: 1.35rem 0 0.25rem;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.1rem;
 }
 
 .journey-head {
@@ -258,7 +298,7 @@
   min-height: 44px;
   font-family: var(--f-serif);
   font-weight: 700;
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   letter-spacing: 0.02em;
   color: var(--emerald);
   text-decoration: underline;
@@ -289,9 +329,9 @@
   position: absolute;
   left: 5%;
   right: 5%;
-  top: 25px;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(169, 126, 52, 0.3), var(--brass), rgba(169, 126, 52, 0.3));
+  top: 26px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(169, 126, 52, 0.28), var(--brass), rgba(169, 126, 52, 0.28));
 }
 
 .journey-node {
@@ -300,27 +340,28 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .journey-numeral {
   font-family: var(--f-latin);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
+  font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--ink-faint);
 }
 
 .journey-dot {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   transform: rotate(45deg);
   border: 1.5px solid var(--brass);
-  background: var(--vellum);
+  background: var(--paper);
 }
 
 .journey-active .journey-dot {
   background: var(--brass-hi);
-  box-shadow: 0 0 0 3px rgba(169, 126, 52, 0.2);
+  box-shadow: 0 0 0 4px rgba(169, 126, 52, 0.2);
 }
 
 .journey-mastered .journey-dot {
@@ -329,24 +370,24 @@
 }
 
 .journey-name {
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   line-height: 1.25;
   color: var(--ink-muted);
 }
 
 .journey-active .journey-name {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Catalog toolbar, folio map & editorial list */
+/* Catalog toolbar, 9-volume quick-jump ribbon, folio map & editorial list */
 .catalog-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin: 0.5rem 0 1.25rem;
+  margin: 0.5rem 0 0.85rem;
 }
 
 .view-toggle {
@@ -367,30 +408,114 @@
   color: var(--emerald);
 }
 
+.map-region-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 1.25rem;
+  padding: 0.25rem 0.1rem 0.55rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.map-jump-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-height: 44px;
+  padding: 0.35rem 0.78rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--vellum);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease;
+}
+
+.map-jump-chip:hover {
+  border-color: var(--brass);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.map-jump-chip.is-current {
+  border-color: var(--brass);
+  background: #fdf5df;
+  color: var(--emerald);
+  box-shadow: 0 2px 8px -4px rgba(169, 126, 52, 0.45);
+}
+
+.map-jump-chip.is-done {
+  border-color: rgba(23, 59, 50, 0.4);
+  background: #eaf2ec;
+  color: var(--emerald);
+}
+
+.map-jump-num {
+  font-family: var(--f-latin);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brass);
+}
+
+.map-jump-count {
+  font-family: var(--f-latin);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+
 .map {
   display: flex;
   flex-direction: column-reverse;
-  gap: 1.35rem;
+  gap: 1.7rem;
 }
 
 .map-region {
   overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--vellum);
-  box-shadow: 0 10px 24px -16px rgba(22, 36, 31, 0.3);
+  box-shadow: 0 12px 28px -18px rgba(22, 36, 31, 0.32);
+  scroll-margin-top: 1rem;
 }
 
 .map-plate {
   position: relative;
-  height: clamp(140px, 21vw, 230px);
+  height: clamp(150px, 22vw, 240px);
   display: flex;
   align-items: flex-end;
   background-color: #dde3cf;
   background-image: var(--region-image);
   background-size: cover;
   background-position: 50% var(--region-focus-y, 50%);
-  border-bottom: 2px solid rgba(169, 126, 52, 0.45);
+}
+
+/* Soft parchment vignette dissolve along the bottom of the miniature plate */
+.map-plate::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(247, 241, 227, 0) 0%, rgba(247, 241, 227, 0.72) 66%, #f7f1e3 100%);
+  pointer-events: none;
+}
+
+html[data-appearance='night'] .map-plate::after {
+  background: linear-gradient(180deg, rgba(18, 34, 29, 0) 0%, rgba(18, 34, 29, 0.76) 66%, #12221d 100%);
 }
 
 /* Per-region framing: keep each miniature's landmark inside the crop
@@ -433,12 +558,13 @@
 
 .map-region-head {
   position: relative;
+  z-index: 3;
   width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 2.4rem 1.25rem 0.9rem;
+  padding: 2.2rem 1.35rem 1.65rem;
   color: #fdf8eb;
 }
 
@@ -449,9 +575,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 18px;
   top: -1.6rem;
-  background: linear-gradient(180deg, rgba(16, 28, 24, 0) 0%, rgba(16, 28, 24, 0.66) 72%);
+  background: linear-gradient(180deg, rgba(16, 28, 24, 0) 0%, rgba(16, 28, 24, 0.62) 78%, rgba(16, 28, 24, 0) 100%);
   pointer-events: none;
 }
 
@@ -494,60 +620,127 @@
   background: rgba(16, 28, 24, 0.55);
 }
 
+/* Winding serpentine treasure-trail medallion path */
 .map-trail {
-  padding: 1.05rem 1.2rem 1.15rem;
-  background: linear-gradient(180deg, #f7f1e3 0%, var(--vellum) 100%);
+  padding: 1.15rem 1.35rem 1.45rem;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(215, 178, 103, 0.08), transparent 65%),
+    linear-gradient(180deg, #f7f1e3 0%, var(--vellum) 100%);
+}
+
+html[data-appearance='night'] .map-trail {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(215, 178, 103, 0.07), transparent 65%),
+    linear-gradient(180deg, #12221d 0%, #0f1d18 100%);
 }
 
 .map-stations {
+  --trail-line: rgba(169, 126, 52, 0.46);
+  --trail-gold: var(--brass);
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem 1.05rem;
+  gap: 1.35rem 1.5rem;
   margin: 0;
-  padding: 0;
+  padding: 0.35rem 1.6rem 0.2rem;
 }
 
 .map-stations[data-count='2'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 680px;
+  margin-inline: auto;
 }
 
 .map-stations li {
   position: relative;
   min-width: 0;
+  grid-row: var(--trail-row);
+  grid-column: var(--trail-col);
 }
 
-/* Delicate route connector between adjacent stations on the same row */
-.map-stations li:not(:last-child):not(:nth-child(3n))::after,
-.map-stations[data-count='2'] li:not(:last-child):not(:nth-child(2n))::after {
+/* Serpentine S-curve connectors anchored at exact medallion center (top: 32px) */
+.map-stations li[data-link='right']::after {
   content: '';
   position: absolute;
-  left: 100%;
-  top: 50%;
-  width: 1.05rem;
-  border-top: 1.5px dashed rgba(169, 126, 52, 0.55);
+  top: 32px;
+  left: calc(50% + 36px);
+  width: calc(100% + 1.5rem - 72px);
+  border-top: 2px dashed var(--trail-line);
   pointer-events: none;
 }
 
+.map-stations li[data-link='left']::after {
+  content: '';
+  position: absolute;
+  top: 32px;
+  right: calc(50% + 36px);
+  width: calc(100% + 1.5rem - 72px);
+  border-top: 2px dashed var(--trail-line);
+  pointer-events: none;
+}
+
+/* Outer curved C-bend at row turns so paths sweep cleanly without touching text */
+.map-stations li[data-link='down-right']::after {
+  content: '';
+  position: absolute;
+  top: 32px;
+  left: calc(50% + 36px);
+  width: calc(50% - 16px);
+  height: calc(100% + 1.35rem);
+  border-top: 2px dashed var(--trail-line);
+  border-right: 2px dashed var(--trail-line);
+  border-bottom: 2px dashed var(--trail-line);
+  border-radius: 0 30px 30px 0;
+  pointer-events: none;
+}
+
+.map-stations li[data-link='down-left']::after {
+  content: '';
+  position: absolute;
+  top: 32px;
+  right: calc(50% + 36px);
+  width: calc(50% - 16px);
+  height: calc(100% + 1.35rem);
+  border-top: 2px dashed var(--trail-line);
+  border-left: 2px dashed var(--trail-line);
+  border-bottom: 2px dashed var(--trail-line);
+  border-radius: 30px 0 0 30px;
+  pointer-events: none;
+}
+
+/* Completed/mastered stretches glow as solid antique gold trail lines */
+.map-stations li[data-passed='true']::after {
+  border-style: solid;
+  border-color: var(--trail-gold);
+}
+
 .map-station {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.65rem;
-  min-height: 54px;
-  padding: 0.42rem 0.75rem 0.42rem 0.48rem;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: #fffdf7;
+  text-align: center;
+  gap: 0.45rem;
+  min-height: 92px;
+  padding: 0 0.35rem 0.25rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   text-decoration: none;
   color: inherit;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .map-station:hover {
+  transform: translateY(-3px);
+}
+
+.map-station:hover .station-mark {
   border-color: var(--brass);
-  background: #fffaf0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 245, 0.8),
+    0 8px 18px -8px rgba(169, 126, 52, 0.52);
 }
 
 .station-mark {
@@ -555,82 +748,96 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 5px;
+  width: 64px;
+  height: 64px;
+  padding: 11px;
   border-radius: 50%;
-  background: var(--parchment);
-  border: 1.5px solid #cbbfa7;
+  background: radial-gradient(circle at 35% 30%, #fffdf6 0%, #ede3ce 100%);
+  border: 2px solid #c9ba9d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -3px 6px rgba(59, 40, 27, 0.1),
+    0 6px 14px -8px rgba(22, 36, 31, 0.36);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease;
 }
 
 .station-badge {
   position: absolute;
-  right: -4px;
-  top: -4px;
-  width: 18px;
-  height: 18px;
+  right: -3px;
+  top: -3px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--vellum);
-  border: 1px solid var(--brass);
+  border: 1.5px solid var(--brass);
   color: var(--emerald);
-  padding: 2px;
+  padding: 3px;
+  box-shadow: 0 2px 6px rgba(22, 36, 31, 0.26);
 }
 
 .station-badge .ui-icon {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
 }
 
 .station-text {
   display: flex;
   flex-direction: column;
+  align-items: center;
   min-width: 0;
+  gap: 0.12rem;
 }
 
 .station-name {
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--f-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
   text-wrap: balance;
 }
 
 .station-state {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--ink-muted);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .station-practicing .station-mark {
   border-color: var(--brass);
-  background: #f5ebd4;
+  background: radial-gradient(circle at 35% 30%, #fffbf0 0%, #f3e4bf 100%);
 }
 
 .station-completed .station-mark {
-  background: #dde8da;
+  background: radial-gradient(circle at 35% 30%, #edf6ef 0%, #d4e6d8 100%);
   border-color: var(--emerald);
 }
 
 .station-mastered .station-mark {
-  background: var(--emerald);
-  border-color: var(--brass);
+  background: radial-gradient(circle at 35% 28%, #215145 0%, #122d26 100%);
+  border-color: var(--brass-hi);
+  box-shadow:
+    inset 0 0 0 2px rgba(244, 222, 156, 0.26),
+    0 8px 18px -8px rgba(22, 36, 31, 0.48);
 }
 
 .station-mastered .station-badge {
-  background: var(--brass-hi);
-  color: var(--emerald-deep);
-}
-
-.station-next {
-  border-color: var(--brass);
-  background: #fdf6e4;
-  box-shadow: 0 0 0 2px rgba(169, 126, 52, 0.22);
+  background: linear-gradient(145deg, #f8e6ae, #c2933f);
+  border-color: var(--vellum);
+  color: #3a2408;
 }
 
 .station-next .station-mark {
-  background: var(--emerald);
-  border-color: var(--brass-hi);
+  background: radial-gradient(circle at 35% 28%, #235548 0%, #133129 100%);
+  border: 2.5px solid var(--brass-hi);
+  box-shadow:
+    0 0 0 4px rgba(169, 126, 52, 0.22),
+    0 10px 20px -8px rgba(22, 36, 31, 0.45);
   animation: station-pulse 2.2s ease-in-out infinite;
 }
 
@@ -640,14 +847,23 @@
   color: #fdf8eb;
 }
 
+.station-next .station-name {
+  color: var(--emerald);
+}
+
 .station-next .station-state {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(169, 126, 52, 0.16);
   color: #8f5616;
   font-weight: 700;
 }
 
 @keyframes station-pulse {
   50% {
-    box-shadow: 0 0 0 5px rgba(169, 126, 52, 0.26);
+    box-shadow:
+      0 0 0 8px rgba(169, 126, 52, 0.24),
+      0 10px 20px -8px rgba(22, 36, 31, 0.45);
   }
 }
 
@@ -705,35 +921,36 @@
   scroll-margin-top: 1rem;
 }
 
-/* Home Desk: asymmetric picture-book spread (daily tasks ledger + drill & family column) */
+/* Home Desk: asymmetric picture-book spread (open daily tasks ledger +
+   focal daily drill quest + unboxed family match invitation) */
 .home-desk {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
-  gap: 1.15rem;
-  margin-top: 1.45rem;
+  gap: 1.4rem;
+  margin-top: 1.6rem;
   align-items: stretch;
 }
 
 .home-desk-side {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.95rem;
 }
 
-/* Daily tasks ledger on the home page — unboxed open-paper feel */
+/* Daily tasks ledger on the home page — open journal sheet with brass spine */
 .daily-tasks {
   margin: 0;
-  padding: 1.15rem 1.35rem 1.05rem;
-  border-radius: 4px;
-  border-left: 2.5px solid var(--brass);
-  background: linear-gradient(95deg, var(--vellum) 0%, rgba(251, 248, 240, 0.45) 100%);
+  padding: 1.2rem 1.4rem 1.1rem;
+  border-radius: 6px;
+  border-left: 3px solid var(--brass);
+  background: linear-gradient(100deg, rgba(251, 248, 240, 0.88) 0%, rgba(251, 248, 240, 0.25) 100%);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
 html[data-appearance='night'] .daily-tasks {
-  background: linear-gradient(95deg, var(--vellum) 0%, rgba(18, 34, 29, 0.45) 100%);
+  background: linear-gradient(100deg, rgba(18, 34, 29, 0.86) 0%, rgba(18, 34, 29, 0.28) 100%);
 }
 
 .daily-tasks.is-complete {
@@ -847,8 +1064,11 @@ html[data-appearance='night'] .daily-tasks {
 
 .daily-drill {
   margin: 0;
-  padding: 1.05rem 1.3rem;
-  border-top: 2px solid rgba(169, 126, 52, 0.55);
+  padding: 1.15rem 1.35rem;
+  border-radius: 7px;
+  border-top: 2.5px solid var(--brass);
+  background: radial-gradient(85% 90% at 100% 0%, rgba(215, 178, 103, 0.12), transparent 65%), var(--vellum);
+  box-shadow: 0 10px 24px -18px var(--shadow-soft);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -866,7 +1086,7 @@ html[data-appearance='night'] .daily-tasks {
   margin: 0 0 0.25rem;
   font-family: var(--f-serif);
   font-weight: 700;
-  font-size: 1.22rem;
+  font-size: 1.24rem;
   letter-spacing: 0.03em;
   color: var(--ink);
 }
@@ -891,9 +1111,13 @@ html[data-appearance='night'] .daily-tasks {
   align-items: center;
 }
 
+/* Lightweight unboxed editorial invitation below daily drill (breaks card-wall) */
 .family-match {
   margin: 0;
-  padding: 0.95rem 1.3rem;
+  padding: 0.9rem 0.25rem 0.15rem;
+  border: 0;
+  border-top: 1px dashed var(--rule);
+  border-radius: 0;
   background: transparent;
   display: flex;
   flex-wrap: wrap;
@@ -937,43 +1161,66 @@ html[data-appearance='night'] .daily-tasks {
 }
 
 /* Night theater overrides for home folio, daily cards & catalog map/list */
-html[data-appearance='night'] .track:not(.track-night),
-html[data-appearance='night'] .map-station,
+html[data-appearance='night'] .track:not(.track-animation),
 html[data-appearance='night'] .lesson-link,
-html[data-appearance='night'] .daily-task-mark {
+html[data-appearance='night'] .daily-task-mark,
+html[data-appearance='night'] .map-jump-chip {
   background: var(--surface-card);
   border-color: var(--rule);
   color: var(--ink);
 }
 
-html[data-appearance='night'] .track:not(.track-night):hover,
-html[data-appearance='night'] .map-station:hover,
-html[data-appearance='night'] .lesson-link:hover {
+html[data-appearance='night'] .track:not(.track-animation):hover,
+html[data-appearance='night'] .lesson-link:hover,
+html[data-appearance='night'] .map-jump-chip:hover {
   background: var(--surface-hover);
   border-color: var(--brass);
 }
 
-html[data-appearance='night'] .map-region-body {
-  background: linear-gradient(180deg, #162923 0%, var(--vellum) 100%);
-}
-
-html[data-appearance='night'] .map-station.is-next,
-html[data-appearance='night'] .map-station.is-mastered {
+html[data-appearance='night'] .map-jump-chip.is-current,
+html[data-appearance='night'] .map-jump-chip.is-done {
   background: var(--surface-active);
   border-color: var(--brass);
+  color: var(--brass-hi);
 }
 
-html[data-appearance='night'] .map-station-badge {
-  background: var(--parchment);
-  border-color: var(--rule);
+html[data-appearance='night'] .map-station {
+  background: transparent;
+  color: var(--ink);
 }
 
-html[data-appearance='night'] .map-station.is-mastered .map-station-badge {
-  background: #2f2816;
+html[data-appearance='night'] .station-mark {
+  background: radial-gradient(circle at 35% 30%, #243e36 0%, #152721 100%);
+  border-color: rgba(215, 178, 103, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 222, 156, 0.14),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+html[data-appearance='night'] .station-practicing .station-mark {
   border-color: var(--brass);
+  background: radial-gradient(circle at 35% 30%, #342f1e 0%, #1f1c13 100%);
 }
 
-html[data-appearance='night'] .map-station.is-next .map-station-badge,
+html[data-appearance='night'] .station-completed .station-mark {
+  border-color: #6ab58d;
+  background: radial-gradient(circle at 35% 30%, #214536 0%, #142c23 100%);
+}
+
+html[data-appearance='night'] .station-next .station-mark {
+  background: radial-gradient(circle at 35% 28%, #2a5d4e 0%, #16362d 100%);
+  border-color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .station-next .station-name {
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .station-next .station-state {
+  background: rgba(223, 184, 110, 0.18);
+  color: var(--brass-hi);
+}
+
 html[data-appearance='night'] .daily-task[data-done='true'] .daily-task-mark {
   background: var(--brass);
   color: var(--primary-ink);

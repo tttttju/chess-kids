@@ -111,6 +111,56 @@ function prefersReducedMotion() {
   );
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function drawMoveTrail(container, fromEl, toEl, delay = 0) {
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+  if (!width || !height) return;
+  const x1 = ((fromEl.offsetLeft + fromEl.offsetWidth / 2) / width) * 100;
+  const y1 = ((fromEl.offsetTop + fromEl.offsetHeight / 2) / height) * 100;
+  const x2 = ((toEl.offsetLeft + toEl.offsetWidth / 2) / width) * 100;
+  const y2 = ((toEl.offsetTop + toEl.offsetHeight / 2) / height) * 100;
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  if (dist < 2) return;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2 - Math.min(5.5, dist * 0.14);
+
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'board-trail-svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('class', 'board-trail-path');
+  path.setAttribute(
+    'd',
+    `M ${x1.toFixed(2)} ${y1.toFixed(2)} Q ${mx.toFixed(2)} ${my.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+  );
+
+  const dot = document.createElementNS(SVG_NS, 'circle');
+  dot.setAttribute('class', 'board-trail-dot');
+  dot.setAttribute('cx', x1.toFixed(2));
+  dot.setAttribute('cy', y1.toFixed(2));
+  dot.setAttribute('r', '1.65');
+
+  svg.append(path, dot);
+  container.append(svg);
+
+  if (typeof svg.animate === 'function') {
+    const fade = svg.animate(
+      [{ opacity: 0 }, { opacity: 0.92, offset: 0.2 }, { opacity: 0.65, offset: 0.58 }, { opacity: 0 }],
+      { duration: 360, delay, easing: 'ease-out', fill: 'forwards' },
+    );
+    const drop = () => svg.remove();
+    fade.onfinish = drop;
+    fade.oncancel = drop;
+  } else {
+    svg.remove();
+  }
+}
+
 export function createBoardAnimator() {
   let prevSnapshot = null;
   let prevContext = null;
@@ -139,6 +189,7 @@ export function createBoardAnimator() {
             const dx = fromEl.offsetLeft - toEl.offsetLeft;
             const dy = fromEl.offsetTop - toEl.offsetTop;
             if (!dx && !dy) continue;
+            drawMoveTrail(container, fromEl, toEl, slide.delay || 0);
             toEl.classList.add('is-landing');
             const anim = pieceEl.animate(
               [
@@ -268,7 +319,7 @@ export function gridButtons(
     }
     if (targets.has(square)) {
       const mark = document.createElement('span');
-      mark.className = 'star';
+      mark.className = occupant ? 'star star-occupied' : 'star star-empty';
       mark.setAttribute('aria-hidden', 'true');
       const star = createIconSvg('star', { className: 'star-svg' });
       if (star) mark.append(star);
