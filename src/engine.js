@@ -44,7 +44,9 @@ export class EngineClient {
 
   #usesStockfish(pending) {
     if (!this.#stockfish || !this.#prepared || this.#stockfish.disabled) return false;
-    return pending.kind === 'analyze' || Number(pending.level) >= 2;
+    return (
+      pending.kind === 'analyze' || pending.level === 'owl' || pending.level === 'knight' || Number(pending.level) >= 2
+    );
   }
 
   #dispatch(kind, fen, level, timeoutMessage) {
@@ -142,7 +144,8 @@ export class EngineClient {
       this.#dropLocal();
       this.#fail(pending, error);
     }, this.#timeoutMs);
-    worker.postMessage({ id: pending.id, fen: pending.fen, level: pending.level });
+    const localLevel = pending.level === 'owl' ? 1 : pending.level === 'knight' ? 2 : pending.level;
+    worker.postMessage({ id: pending.id, fen: pending.fen, level: localLevel });
   }
 
   #ensureLocal() {

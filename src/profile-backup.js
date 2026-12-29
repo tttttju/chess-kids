@@ -4,6 +4,7 @@ import { lessons } from './courses.js';
 import { isMastered } from './progress.js';
 import { replay } from './lesson.js';
 import { RulesGame } from './rules.js';
+import { scenarioFen } from './practice-scenarios.js';
 import {
   parseLessonRaw,
   parseGameRaw,
@@ -103,9 +104,9 @@ const validShortId = (value) =>
   typeof value === 'string' && value.length > 0 && value.length <= LIMITS.idLength && !CONTROL_CHARS.test(value);
 const validFenLength = (fen) => typeof fen === 'string' && fen.length <= LIMITS.fenLength;
 
-function replayableMoves(moves) {
+function replayableMoves(moves, initialFen) {
   try {
-    const game = new RulesGame();
+    const game = new RulesGame(initialFen);
     for (const move of moves) {
       if (!move || !game.move(move.from, move.to, move.promotion)) return false;
     }
@@ -147,7 +148,8 @@ function validateGameEntry(game) {
     return fail('game', { type: 'game' });
   }
   if (parsed.status !== 'ok') return fail('game', { type: 'game' });
-  if (!replayableMoves(parsed.data.moves)) return fail('moves', { type: 'game' });
+  const initialFen = scenarioFen(parsed.data.settings.scenarioId, parsed.data.settings.side);
+  if (!replayableMoves(parsed.data.moves, initialFen)) return fail('moves', { type: 'game' });
   return { ok: true, data: parsed.data };
 }
 
@@ -193,7 +195,8 @@ function validateHistoryEntry(history) {
         return fail('history', { type: 'historyGame', index });
       }
     }
-    if (!replayableMoves(game.moves)) return fail('moves', { type: 'historyGame', index });
+    const initialFen = scenarioFen(game.settings.scenarioId, game.settings.side);
+    if (!replayableMoves(game.moves, initialFen)) return fail('moves', { type: 'historyGame', index });
   }
   return { ok: true, data: parsed.data };
 }

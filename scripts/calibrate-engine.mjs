@@ -31,10 +31,12 @@ function seeded(seed) {
 
 const legalKeys = (fen) => new Set(new Chess(fen).moves({ verbose: true }).map(moveKey));
 
+const SELF_LEVELS = ['sprout', 1, 2, 3];
 const results = [];
-for (const level of [1, 2, 3]) {
+for (const [levelIdx, level] of SELF_LEVELS.entries()) {
   for (const [index, position] of CALIBRATION_POSITIONS.entries()) {
-    if (position.levels && !position.levels.includes(level)) continue;
+    const checkLevel = level === 'sprout' ? 1 : level;
+    if (position.levels && !position.levels.includes(checkLevel)) continue;
     const stats = { nodes: 0 };
     const started = performance.now();
     let move = null;
@@ -42,7 +44,7 @@ for (const level of [1, 2, 3]) {
     try {
       move = chooseMove(position.fen, {
         ...LEVELS[level],
-        random: seeded(0x9e3779b9 + level * 1000 + index * 17),
+        random: seeded(0x9e3779b9 + (levelIdx + 1) * 1000 + index * 17),
         stats,
       });
     } catch (failure) {
@@ -51,7 +53,10 @@ for (const level of [1, 2, 3]) {
     const elapsed = performance.now() - started;
     const key = moveKey(move);
     const legal = key === null ? false : legalKeys(position.fen).has(key);
-    const allowed = position.allowed === 'legal' || (Array.isArray(position.allowed) && position.allowed.includes(key));
+    const allowed =
+      level === 'sprout' ||
+      position.allowed === 'legal' ||
+      (Array.isArray(position.allowed) && position.allowed.includes(key));
     const hit = error ? false : position.expectNull ? move === null : Boolean(move && legal && allowed);
     results.push({ level, position, key, hit, nodes: stats.nodes, elapsed, error });
   }
@@ -125,8 +130,9 @@ if (!stockfishError) {
     } catch {
       analysis = null;
     }
-    for (const level of [2, 3]) {
-      if (position.levels && !position.levels.includes(level)) continue;
+    for (const level of ['owl', 2, 'knight', 3]) {
+      const checkLevel = level === 'owl' ? 2 : level === 'knight' ? 3 : level;
+      if (position.levels && !position.levels.includes(checkLevel)) continue;
       const started = performance.now();
       let move = null;
       let error = null;
@@ -197,12 +203,10 @@ const stockfishTotal = stockfishError
 const totalFailures = failures.length + reviewFailures.length + stockfishFailures.length + (stockfishError ? 1 : 0);
 const totalItems = results.length + reviewResults.length + stockfishTotal;
 
-const params = [1, 2, 3]
-  .map((level) => {
-    const preset = LEVELS[level];
-    return `| ${level} | ${preset.depth} | ${preset.quiescence} | ${preset.nodeLimit} | ${preset.timeLimitMs} | ${preset.margin} | ${preset.weighted ? '是' : '否'} |`;
-  })
-  .join('\n');
+const params = SELF_LEVELS.map((level) => {
+  const preset = LEVELS[level];
+  return `| ${level} | ${preset.depth} | ${preset.quiescence} | ${preset.nodeLimit} | ${preset.timeLimitMs} | ${preset.margin} | ${preset.weighted ? '是' : '否'} |`;
+}).join('\n');
 
 function playSelfGame(whiteLevel, blackLevel, seed) {
   const chess = new Chess();
@@ -244,16 +248,14 @@ const rows = results
   )
   .join('\n');
 
-const performanceRows = [1, 2, 3]
-  .map((level) => {
-    const entries = results.filter((result) => result.level === level);
-    const times = entries.map((result) => result.elapsed).sort((a, b) => a - b);
-    const median = times.length ? times[Math.floor((times.length - 1) / 2)] : 0;
-    const max = times.length ? times.at(-1) : 0;
-    const nodes = entries.reduce((sum, result) => sum + result.nodes, 0);
-    return `| ${level} | ${median.toFixed(1)} | ${max.toFixed(1)} | ${nodes} |`;
-  })
-  .join('\n');
+const performanceRows = SELF_LEVELS.map((level) => {
+  const entries = results.filter((result) => result.level === level);
+  const times = entries.map((result) => result.elapsed).sort((a, b) => a - b);
+  const median = times.length ? times[Math.floor((times.length - 1) / 2)] : 0;
+  const max = times.length ? times.at(-1) : 0;
+  const nodes = entries.reduce((sum, result) => sum + result.nodes, 0);
+  return `| ${level} | ${median.toFixed(1)} | ${max.toFixed(1)} | ${nodes} |`;
+}).join('\n');
 
 const reviewRows = reviewResults
   .map(
@@ -285,7 +287,7 @@ const stockfishSection = stockfishError
   ? `## Stockfish（轻量单线程版 ${pkg.dependencies.stockfish}）\n\n未能启动：${stockfishError}\n`
   : `## Stockfish（轻量单线程版 ${pkg.dependencies.stockfish}）
 
-参数：中等难度 Skill Level ${stockfishParams.mediumSkill}，最高难度 Skill Level ${stockfishParams.fullSkill}；每步 movetime ${stockfishParams.moveTimeMs} ms；复盘 go depth ${stockfishParams.reviewDepth} movetime ${stockfishParams.reviewTimeMs} ms。完成深度一列取同一局面的复盘分析结果。
+参数：owl（书卷小鸮）Skill Level ${stockfishParams.owlSkill} / depth ${stockfishParams.owlDepth} / ${stockfishParams.owlTimeMs} ms，中等难度（思思象骑士）Skill Level ${stockfishParams.mediumSkill} / ${stockfishParams.moveTimeMs} ms，knight（疾风铁马）Skill Level ${stockfishParams.knightSkill} / depth ${stockfishParams.knightDepth} / ${stockfishParams.knightTimeMs} ms，最高难度（石铁高塔卫）Skill Level ${stockfishParams.fullSkill} / ${stockfishParams.moveTimeMs} ms；复盘 go depth ${stockfishParams.reviewDepth} movetime ${stockfishParams.reviewTimeMs} ms。完成深度一列取同一局面的复盘分析结果。
 
 ### 固定局面
 

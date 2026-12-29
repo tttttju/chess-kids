@@ -3360,3 +3360,164 @@ html[data-appearance='night'] .story-instruction {
     grid-template-columns: 1fr;
   }
 }
+
+/* W4: Mini-practice scenarios & 6 smooth-gradient opponents */
+.practice-mode-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0.35rem;
+  padding: 0.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: rgba(251, 248, 240, 0.65);
+}
+
+.practice-mode-tab {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.practice-mode-tab:hover {
+  color: var(--emerald);
+  background: rgba(23, 59, 50, 0.06);
+}
+
+.practice-mode-tab[aria-selected='true'] {
+  background: var(--emerald);
+  color: #fbf8f0;
+  border-color: var(--emerald);
+  box-shadow: 0 4px 12px -6px rgba(18, 48, 40, 0.55);
+}
+
+.practice-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.scenario-card {
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.78rem 0.85rem;
+  border-radius: 8px;
+}
+
+.scenario-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(23, 59, 50, 0.08);
+  border: 1px solid rgba(23, 59, 50, 0.16);
+}
+
+.scenario-emblem svg {
+  width: 24px;
+  height: 24px;
+}
+
+.scenario-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.scenario-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+.scenario-stage {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #7d5314;
+  background: #fdf4dd;
+  border: 1px solid rgba(169, 126, 52, 0.42);
+}
+
+.scenario-pieces {
+  color: var(--emerald);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.scenario-goal {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.48;
+}
+
+html[data-appearance='night'] .practice-mode-tabs {
+  background: rgba(15, 29, 24, 0.72);
+  border-color: rgba(223, 184, 110, 0.28);
+}
+
+html[data-appearance='night'] .practice-mode-tab {
+  color: var(--ink-muted);
+}
+
+html[data-appearance='night'] .practice-mode-tab:hover {
+  color: var(--brass-hi);
+  background: rgba(223, 184, 110, 0.1);
+}
+
+html[data-appearance='night'] .practice-mode-tab[aria-selected='true'] {
+  background: var(--brass);
+  color: #14221d;
+  border-color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .scenario-emblem {
+  background: rgba(223, 184, 110, 0.12);
+  border-color: rgba(223, 184, 110, 0.28);
+}
+
+html[data-appearance='night'] .scenario-stage {
+  background: rgba(223, 184, 110, 0.16);
+  color: var(--brass-hi);
+  border-color: rgba(223, 184, 110, 0.38);
+}
+
+html[data-appearance='night'] .scenario-pieces {
+  color: #9ed4b6;
+}
+
+@media (max-width: 900px) {
+  .practice-scenario-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .practice-scenario-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+}

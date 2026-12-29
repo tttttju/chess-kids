@@ -22,6 +22,7 @@ import {
   savePreferences,
 } from '../storage.js';
 import { buildMap } from '../map.js';
+import { resolveOpponent } from '../practice-scenarios.js';
 import { weeklyReport } from '../report.js';
 import {
   CORNER_APPEARANCES,
@@ -362,17 +363,21 @@ export function createOverviewView(ctx) {
                 : 'lose';
         item.dataset.outcome = outcome;
         const resultEl = element('strong', '', historyResult(record));
+        const opp = resolveOpponent(record.settings);
+        const oppName = text.practice.opponents[opp.id]?.name || text.practice.combos[record.settings.assistance].name;
+        const scenarioCopy = record.settings.scenarioId ? text.practice.scenarios[record.settings.scenarioId] : null;
+        const metaPrefix = scenarioCopy ? `${scenarioCopy.name} · ` : '';
         const metaEl = element(
           'small',
           '',
-          text.practice.history.metaWithOpponent(
-            text.practice.sides[record.settings.side],
-            text.practice.opponents[record.settings.assistance]?.name ||
+          metaPrefix +
+            text.practice.history.metaWithOpponent(
+              text.practice.sides[record.settings.side],
+              oppName,
               text.practice.combos[record.settings.assistance].name,
-            text.practice.combos[record.settings.assistance].name,
-            text.practice.levels[record.settings.level],
-            historyDate(record.endedAt),
-          ),
+              text.practice.levels[record.settings.level],
+              historyDate(record.endedAt),
+            ),
         );
         const analysis = Array.isArray(record.analysis) ? record.analysis : [];
         if (!analysis.length) {

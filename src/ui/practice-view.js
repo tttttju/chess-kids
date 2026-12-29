@@ -6,6 +6,7 @@ import { loadPracticeHistory, normalizeAnalysisGrade } from '../storage.js';
 import { sfxForMove } from '../feedback.js';
 import { createPieceSvg } from '../pieces-svg.js';
 import { causalForPracticeHang } from '../causal.js';
+import { OPPONENTS, PRACTICE_SCENARIOS, opponentByRadioValue, resolveOpponent } from '../practice-scenarios.js';
 import { $, element, setButtonContent, stopSpeaking, fillHighlights, historyResult } from './dom.js';
 import {
   boardSquares,
@@ -22,8 +23,6 @@ import {
 const practiceBoard = $('#practice-board');
 const promotionDialog = $('#promotion-dialog');
 const practiceSpeakButton = $('#practice-speak');
-const COMBO_ORDER = ['learn', 'try', 'solo'];
-const OPPONENT_PORTRAITS = { learn: 'pony', try: 'bishop', solo: 'tower' };
 
 function practiceSquareLabel(square, occupant, isTarget, isClue, isLastMove) {
   const piece = occupant
@@ -70,6 +69,10 @@ export function createPracticeView(ctx) {
   let practiceCompanionState = 'setup';
   let practiceDrag = null;
   let lastStampedGameId = null;
+  let practiceMode = ctx.state.practice?.settings?.scenarioId ? 'mini' : 'full';
+  let selectedScenarioId = ctx.state.practice?.settings?.scenarioId || PRACTICE_SCENARIOS[1].id;
+  let selectedSide = ctx.state.practice?.settings?.side || 'w';
+  let selectedOpponentId = resolveOpponent(ctx.state.practice?.settings).id;
   const fixedRetryKeys = new Set();
   const boardAnimator = createBoardAnimator();
 
@@ -79,6 +82,13 @@ export function createPracticeView(ctx) {
     $('#practice-setup-tag').textContent = text.practice.setupTag;
     $('#practice-setup-heading').textContent = text.practice.setupHeading;
     $('#practice-setup-intro').textContent = text.practice.setupIntro;
+    $('#practice-mode-tabs')?.setAttribute('aria-label', text.practice.modeLabel);
+    const fullTab = $('#practice-mode-full');
+    const miniTab = $('#practice-mode-mini');
+    if (fullTab) fullTab.textContent = text.practice.modes.full;
+    if (miniTab) miniTab.textContent = text.practice.modes.mini;
+    const scenarioLabel = $('#practice-scenario-label');
+    if (scenarioLabel) scenarioLabel.textContent = text.practice.scenarioLabel;
     $('#practice-side-label').textContent = text.practice.side;
     $('#practice-combo-label').textContent = text.practice.combo;
     $('#practice-start').textContent = text.practice.start;
@@ -207,6 +217,12 @@ export function createPracticeView(ctx) {
         label: practiceSquareLabel,
       }),
     );
+    const centerGuides = new Set(practice.centerGuideSquares || []);
+    if (centerGuides.size) {
+      for (const square of centerGuides) {
+        practiceBoard.querySelector(`[data-square="${square}"]`)?.classList.add('center-guide');
+      }
+    }
     if (hadFocus) practiceBoard.querySelector(`[data-square="${practiceFocus}"]`)?.focus({ preventScroll: true });
     const wonByMate =
       practice.ended && practice.result?.reason === 'checkmate' && practice.result?.winner === practice.settings.side;
@@ -242,11 +258,63 @@ export function createPracticeView(ctx) {
     return label;
   }
 
+  function applyPracticeModeUi() {
+    const fullTab = $('#practice-mode-full');
+    const miniTab = $('#practice-mode-mini');
+    const isMini = practiceMode === 'mini';
+    if (fullTab) {
+      fullTab.setAttribute('aria-selected', String(!isMini));
+      fullTab.tabIndex = isMini ? -1 : 0;
+    }
+    if (miniTab) {
+      miniTab.setAttribute('aria-selected', String(isMini));
+      miniTab.tabIndex = isMini ? 0 : -1;
+    }
+    const group = $('#practice-scenario-group');
+    if (group) group.hidden = !isMini;
+  }
+
   function renderPracticeSetup() {
     const practice = ctx.state.practice;
+    if (!practice.started) {
+      if (practice.settings?.side && !document.querySelector('input[name="practice-side"]:checked')) {
+        selectedSide = practice.settings.side;
+      }
+      if (!document.querySelector('input[name="practice-combo"]:checked')) {
+        selectedOpponentId = resolveOpponent(practice.settings).id;
+      }
+    }
+    applyPracticeModeUi();
+    const scenariosBox = $('#practice-scenarios');
+    if (scenariosBox) {
+      scenariosBox.replaceChildren(
+        ...PRACTICE_SCENARIOS.map((scenario) => {
+          const copy = text.practice.scenarios[scenario.id];
+          const label = choiceRadio('practice-scenario', scenario.id, '', selectedScenarioId === scenario.id);
+          label.classList.add('scenario-card');
+          label.dataset.scenario = scenario.id;
+          const emblem = document.createElement('span');
+          emblem.className = 'scenario-emblem';
+          emblem.setAttribute('aria-hidden', 'true');
+          const pieceSvg = createPieceSvg(scenario.piece, 'emerald');
+          if (pieceSvg) emblem.append(pieceSvg);
+          label.querySelector('input').after(emblem);
+          const head = element('span', 'scenario-head', '');
+          head.append(element('strong', '', copy.name), element('span', 'scenario-stage', copy.stage));
+          label
+            .querySelector('span:last-child')
+            .replaceChildren(
+              head,
+              element('small', 'scenario-pieces', copy.pieces),
+              element('span', 'scenario-goal', copy.goal),
+            );
+          return label;
+        }),
+      );
+    }
     $('#practice-sides').replaceChildren(
       ...['w', 'b'].map((side) => {
-        const label = choiceRadio('practice-side', side, text.practice.sides[side], practice.settings.side === side);
+        const label = choiceRadio('practice-side', side, text.practice.sides[side], selectedSide === side);
         label.classList.add('choice-side');
         const emblem = document.createElement('span');
         emblem.className = 'choice-emblem';
@@ -258,18 +326,18 @@ export function createPracticeView(ctx) {
       }),
     );
     $('#practice-combos').replaceChildren(
-      ...COMBO_ORDER.map((assistance) => {
-        const combo = text.practice.combos[assistance];
-        const opponent = text.practice.opponents[assistance];
-        const portraitKey = OPPONENT_PORTRAITS[assistance];
-        const label = choiceRadio('practice-combo', assistance, '', practice.settings.assistance === assistance);
+      ...OPPONENTS.map((opp) => {
+        const combo = text.practice.combos[opp.assistance];
+        const opponent = text.practice.opponents[opp.id];
+        const label = choiceRadio('practice-combo', opp.radioValue, '', selectedOpponentId === opp.id);
         label.classList.add('choice-combo');
+        label.dataset.opponent = opp.id;
         const portraitWrap = document.createElement('span');
         portraitWrap.className = 'opponent-portrait-wrap';
         portraitWrap.setAttribute('aria-hidden', 'true');
         const img = document.createElement('img');
         img.className = 'opponent-portrait';
-        img.src = `assets/opponents/${portraitKey}.webp`;
+        img.src = `assets/opponents/${opp.portrait}.webp`;
         img.alt = '';
         img.width = 200;
         img.height = 200;
@@ -278,8 +346,8 @@ export function createPracticeView(ctx) {
         label.querySelector('input').after(portraitWrap);
         const pips = element('span', 'opponent-pips', '');
         pips.setAttribute('aria-hidden', 'true');
-        for (let i = 1; i <= 3; i++) {
-          pips.append(element('span', `opponent-pip${i <= combo.level ? ' is-lit' : ''}`, ''));
+        for (let i = 1; i <= OPPONENTS.length; i++) {
+          pips.append(element('span', `opponent-pip${i <= opp.tier ? ' is-lit' : ''}`, ''));
         }
         const headRow = element('span', 'opponent-head-row', '');
         headRow.append(element('strong', '', opponent.name), pips);
@@ -288,7 +356,11 @@ export function createPracticeView(ctx) {
           .replaceChildren(
             headRow,
             element('span', 'opponent-bio', opponent.bio),
-            element('small', 'opponent-tier', `${combo.name} · ${text.practice.levels[combo.level]}`),
+            element(
+              'small',
+              'opponent-tier',
+              `${text.practice.tierLabel(opp.tier, OPPONENTS.length)} · ${combo.name} · ${text.practice.undoMeta(opp.undoLimit)}`,
+            ),
           );
         return label;
       }),
@@ -427,14 +499,23 @@ export function createPracticeView(ctx) {
       return;
     }
     renderPracticeBoard();
-    const opponent = text.practice.opponents[practice.settings.assistance];
+    const opp = resolveOpponent(practice.settings);
+    const opponent = text.practice.opponents[opp.id] || text.practice.opponents[practice.settings.assistance];
     const opponentName = opponent ? opponent.name : '';
-    $('#practice-caption').textContent = text.practice.captionWithOpponent(
-      text.practice.sides[practice.settings.side],
-      opponentName,
-      text.practice.combos[practice.settings.assistance].name,
-      text.practice.levels[practice.settings.level],
-    );
+    const scenarioCopy = practice.scenarioId ? text.practice.scenarios[practice.scenarioId] : null;
+    $('#practice-caption').textContent = scenarioCopy
+      ? text.practice.captionWithScenario(
+          scenarioCopy.name,
+          text.practice.sides[practice.settings.side],
+          opponentName,
+          text.practice.tierLabel(opp.tier, OPPONENTS.length),
+        )
+      : text.practice.captionWithOpponent(
+          text.practice.sides[practice.settings.side],
+          opponentName,
+          text.practice.combos[practice.settings.assistance].name,
+          text.practice.levels[practice.settings.level],
+        );
     $('#practice-status').textContent = practice.thinking
       ? text.practice.opponentThinking(opponentName)
       : practice.statusText;
@@ -442,10 +523,11 @@ export function createPracticeView(ctx) {
       practice.feedback === practice.resultText
         ? ''
         : text.practice.formatOpponentFeedback(opponentName, practice.feedback);
-    $('#practice-hint-text').textContent = practice.hintText;
+    $('#practice-hint-text').textContent =
+      practice.hintText || (practice.centerGuideSquares.length ? text.practice.centerGuideNote : '');
     $('#practice-hint').hidden = practice.ended || practice.settings.assistance === 'solo' || !practice.playerTurn;
     $('#practice-claim').hidden = !practice.claimable;
-    $('#practice-undo').hidden = practice.ended || practice.settings.assistance === 'solo';
+    $('#practice-undo').hidden = practice.ended || practice.undoLimit <= 0;
     $('#practice-undo').disabled = !practice.canUndo;
     setButtonContent($('#practice-undo'), 'undo', practice.undoLabel);
     $('#practice-retry').hidden = practice.ended || !practice.engineFailed;
@@ -522,12 +604,55 @@ export function createPracticeView(ctx) {
   }
 
   function bindEvents() {
+    for (const [id, mode] of [
+      ['#practice-mode-full', 'full'],
+      ['#practice-mode-mini', 'mini'],
+    ]) {
+      const btn = $(id);
+      btn?.addEventListener('click', () => {
+        if (practiceMode === mode) return;
+        practiceMode = mode;
+        applyPracticeModeUi();
+      });
+      btn?.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        practiceMode = event.key === 'Home' ? 'full' : event.key === 'End' ? 'mini' : mode === 'full' ? 'mini' : 'full';
+        applyPracticeModeUi();
+        $(practiceMode === 'mini' ? '#practice-mode-mini' : '#practice-mode-full')?.focus();
+      });
+    }
+    $('#practice-sides').addEventListener('change', (event) => {
+      if (event.target?.name === 'practice-side') selectedSide = event.target.value;
+    });
+    $('#practice-combos').addEventListener('change', (event) => {
+      if (event.target?.name !== 'practice-combo') return;
+      const opp = opponentByRadioValue(event.target.value);
+      if (opp) selectedOpponentId = opp.id;
+    });
+    $('#practice-scenarios')?.addEventListener('change', (event) => {
+      if (event.target?.name === 'practice-scenario') selectedScenarioId = event.target.value;
+    });
     $('#practice-start').addEventListener('click', () => {
       const practice = ctx.state.practice;
-      const side = document.querySelector('input[name="practice-side"]:checked')?.value || 'w';
-      const assistance = document.querySelector('input[name="practice-combo"]:checked')?.value || 'learn';
+      const side = document.querySelector('input[name="practice-side"]:checked')?.value || selectedSide || 'w';
+      const radioVal = document.querySelector('input[name="practice-combo"]:checked')?.value || selectedOpponentId;
+      const opp = opponentByRadioValue(radioVal) || resolveOpponent(practice.settings);
+      selectedSide = side;
+      selectedOpponentId = opp.id;
+      const scenarioId =
+        practiceMode === 'mini'
+          ? document.querySelector('input[name="practice-scenario"]:checked')?.value || selectedScenarioId
+          : null;
+      if (scenarioId) selectedScenarioId = scenarioId;
       resetCompanion();
-      practice.start({ side, assistance, level: text.practice.combos[assistance].level });
+      practice.start({
+        side,
+        assistance: opp.assistance,
+        level: opp.level,
+        opponent: opp.id,
+        ...(scenarioId ? { scenarioId } : {}),
+      });
       ctx.recordEvent('practice-start', {
         side: practice.settings.side,
         assistance: practice.settings.assistance,

@@ -309,8 +309,93 @@ export const text = {
     setupIntro: '选好执棋颜色和想挑战的对手，就可以开始。走错也没有关系，慢慢想。',
     side: '执棋颜色',
     sides: { w: '执白（先走）', b: '执黑（后走）' },
+    modeLabel: '对弈模式',
+    modes: {
+      full: '完整对局（32 子）',
+      mini: '热身小实战（残局与开局）',
+    },
+    scenarioLabel: '选择热身场景',
+    scenarios: {
+      'pawn-race': {
+        name: '小兵大冒险',
+        stage: '学完兵与升变',
+        pieces: '双方王 + 各 4 兵',
+        goal: '体会通路兵、兵升变和国王支援，没有重子干扰。',
+      },
+      'two-rooks': {
+        name: '双车推土机',
+        stage: '学完车与将死',
+        pieces: '王与双车 vs 孤王',
+        goal: '双车轮流切线压边，最容易建立成就感的杀王实战。',
+      },
+      'queen-mate': {
+        name: '王后逼边杀王',
+        stage: '学完后与逼和',
+        pieces: '王与后 vs 孤王',
+        goal: '把对手的王赶到边线，与国王合力将死并避开逼和。',
+      },
+      'rook-mate': {
+        name: '单车压箱杀王',
+        stage: '进阶残局',
+        pieces: '王与车 vs 孤王',
+        goal: '用王与车一步步缩小盒子，把孤王逼入死角将死。',
+      },
+      'rook-vs-pawns': {
+        name: '城堡守卫战',
+        stage: '学完吃子保护',
+        pieces: '王与车 vs 王与 3 兵',
+        goal: '灵活运用城堡安全吃掉孤兵，挡住对手小兵升变。',
+      },
+      'opening-center': {
+        name: '开局占中心',
+        stage: '学完开局营地',
+        pieces: '完整 32 子（前 8 步中心指引）',
+        goal: '前 4 回合高亮中心四格，养成占中心、出轻子、早易位的好习惯。',
+      },
+    },
+    centerGuideNote: '前 4 回合中心四格（d4、e4、d5、e5）轻柔高亮：试着占中心、出轻子、早易位！',
+    captionWithScenario: (scenarioName, side, opponent, tier) =>
+      `${scenarioName} · 你${side} · 对手：${opponent}（${tier}）`,
     combo: '选择对手',
+    tierLabel: (tier, total = 6) => `第 ${tier} / ${total} 阶`,
+    undoMeta: (limit) => (limit === Infinity ? '无限悔棋' : limit > 0 ? `可悔棋 ${limit} 次` : '不可悔棋'),
     opponents: {
+      sprout: {
+        name: '迷糊小芽',
+        piece: 'p',
+        tone: 'emerald',
+        bio: '戴小草帽的萌新小兵，走棋轻柔爱露破绽，帮你稳稳赢下第一盘完整对局。',
+      },
+      pony: {
+        name: '慢悠悠小驹',
+        piece: 'n',
+        tone: 'emerald',
+        bio: '走棋悠闲，边下边提醒你哪些格能走、哪里容易送子，随时可以悔棋。',
+      },
+      owl: {
+        name: '书卷小鸮',
+        piece: 'b',
+        tone: 'emerald',
+        bio: '捧着小棋书的温和猫头鹰，棋力恰在入门与进阶之间，每局可悔棋 5 次。',
+      },
+      bishop: {
+        name: '思思象骑士',
+        piece: 'b',
+        tone: 'brass',
+        bio: '稳重细心，会抓住漏子；想不出时可以要提示，每局可悔棋 3 次。',
+      },
+      knight: {
+        name: '疾风铁马',
+        piece: 'n',
+        tone: 'brass',
+        bio: '戴古铜额甲的战术骑士，攻防紧凑无提示，每局保留 1 次救场悔棋机会。',
+      },
+      tower: {
+        name: '石铁高塔卫',
+        piece: 'r',
+        tone: 'brass',
+        bio: '严谨专注，像正式比赛一样下棋，没有提示也不能悔棋。',
+      },
       learn: {
         name: '慢悠悠小驹',
         piece: 'n',

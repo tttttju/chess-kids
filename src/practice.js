@@ -19,6 +19,16 @@ import {
 } from './storage.js';
 import { pickAutoMistakeFromAnalysis, recordMistake } from './adaptive.js';
 import { analyzeReview } from './review-analysis.js';
+import {
+  CENTER_GUIDE_SQUARES,
+  isScenarioId,
+  opponentById,
+  resolveOpponent,
+  scenarioById,
+  scenarioFen,
+} from './practice-scenarios.js';
+
+export { OPPONENTS, PRACTICE_SCENARIOS } from './practice-scenarios.js';
 
 export const COMBOS = [
   { assistance: 'learn', level: 1 },
@@ -45,10 +55,33 @@ const engineMoveText = (played) => {
   return text.practice.engineMovedPromotion(mover, queen, played.from, played.to);
 };
 
-const validCombo = (settings) =>
-  Boolean(settings) &&
-  COMBOS.some((combo) => combo.assistance === settings.assistance && combo.level === settings.level) &&
-  ['w', 'b'].includes(settings.side);
+const validCombo = (settings) => {
+  if (!settings || !['w', 'b'].includes(settings.side)) return false;
+  if (settings.scenarioId !== undefined && settings.scenarioId !== null && !isScenarioId(settings.scenarioId)) {
+    return false;
+  }
+  if (settings.opponent !== undefined) {
+    const opp = opponentById(settings.opponent);
+    if (!opp) return false;
+    if (settings.assistance !== undefined && settings.assistance !== opp.assistance) return false;
+    if (settings.level !== undefined && Number(settings.level) !== opp.level) return false;
+    return true;
+  }
+  return COMBOS.some((combo) => combo.assistance === settings.assistance && combo.level === Number(settings.level));
+};
+
+function normalizeSettings(settings) {
+  const opp = settings.opponent !== undefined ? opponentById(settings.opponent) : null;
+  const assistance = opp ? opp.assistance : settings.assistance;
+  const level = opp ? opp.level : Number(settings.level);
+  return {
+    side: settings.side,
+    assistance,
+    level,
+    ...(opp ? { opponent: opp.id } : {}),
+    ...(isScenarioId(settings.scenarioId) ? { scenarioId: settings.scenarioId } : {}),
+  };
+}
 
 export { losesMaterial, reviewFacts } from './review.js';
 
@@ -112,7 +145,7 @@ export class PracticeGame {
     this.#resetState(settings);
     this.gameId = id;
     if (Number.isInteger(undoRemaining)) {
-      this.undoRemaining = Math.min(undoRemaining, UNDO_LIMITS[this.settings.assistance] ?? 0);
+      this.undoRemaining = Math.min(undoRemaining, this.undoLimit);
     }
     for (const move of moves) {
       if (!this.game.move(move.from, move.to, move.promotion)) {
@@ -128,8 +161,10 @@ export class PracticeGame {
   #resetState(settings = this.settings) {
     this.#invalidate();
     this.settings = { ...settings };
+    this.opponent = resolveOpponent(this.settings);
+    this.scenario = scenarioById(this.settings.scenarioId);
     this.gameId = null;
-    this.game = new RulesGame();
+    this.game = new RulesGame(scenarioFen(this.settings.scenarioId, this.settings.side));
     this.moves = [];
     this.ended = false;
     this.result = null;
@@ -146,7 +181,8 @@ export class PracticeGame {
     this.review = [];
     this.analysisStatus = 'idle';
     this.analysis = [];
-    this.undoRemaining = UNDO_LIMITS[this.settings.assistance] ?? 0;
+    this.undoLimit = this.opponent.undoLimit;
+    this.undoRemaining = this.undoLimit;
   }
 
   #invalidate() {
@@ -270,12 +306,22 @@ export class PracticeGame {
     }
     return null;
   }
+  get opponentId() {
+    return this.opponent?.id || resolveOpponent(this.settings).id;
+  }
+  get scenarioId() {
+    return this.scenario?.id || null;
+  }
+  get centerGuideSquares() {
+    if (!this.started || this.ended || !this.scenario?.centerGuidePlies) return [];
+    return this.moves.length < this.scenario.centerGuidePlies ? CENTER_GUIDE_SQUARES : [];
+  }
   get guideSquares() {
     if (!this.started || this.settings.assistance !== 'learn' || !this.playerTurn || !this.selected) return [];
     return [...new Set(this.game.legalMoves(this.selected).map((move) => move.to))];
   }
   get undoLabel() {
-    return this.settings.assistance === 'try' && this.undoRemaining !== Infinity
+    return Number.isFinite(this.undoLimit) && this.undoLimit > 0
       ? text.practice.undoTry(this.undoRemaining)
       : text.practice.undo;
   }
@@ -293,8 +339,8 @@ export class PracticeGame {
   }
 
   start(settings = this.settings) {
-    const next = { side: settings.side, assistance: settings.assistance, level: Number(settings.level) };
-    if (!validCombo(next)) throw new Error('无效的陪练设置');
+    if (!validCombo(settings)) throw new Error('无效的陪练设置');
+    const next = normalizeSettings(settings);
     this.#resetState(next);
     this.gameId = newGameId();
     this.started = true;
@@ -411,7 +457,7 @@ export class PracticeGame {
     this.onChange();
     let reply;
     try {
-      reply = this.engine.request(fen, this.settings.level);
+      reply = this.engine.request(fen, this.opponent?.engineProfile ?? this.settings.level);
     } catch {
       this.#engineFailed();
       return;

@@ -12,7 +12,13 @@ export const MATE_SCORE = 100000;
 // what they actually produce. Medium difficulty is tuned by child playtesting.
 export const STOCKFISH_DEFAULTS = Object.freeze({
   moveTimeMs: 500,
+  owlSkill: 0,
+  owlDepth: 5,
+  owlTimeMs: 180,
   mediumSkill: 3,
+  knightSkill: 6,
+  knightDepth: 10,
+  knightTimeMs: 400,
   fullSkill: 20,
   reviewDepth: 14,
   reviewTimeMs: 1500,
@@ -245,7 +251,8 @@ export class StockfishSession {
   }
 
   move(fen, level = 3) {
-    return this.#enqueue({ kind: 'move', fen, level: Number(level) >= 3 ? 3 : 2 });
+    const profile = level === 'owl' || level === 'knight' ? level : Number(level) >= 3 ? 3 : 2;
+    return this.#enqueue({ kind: 'move', fen, level: profile });
   }
 
   analyze(fen) {
@@ -350,12 +357,22 @@ export class StockfishSession {
     }
     if (this.#request !== request) return;
     if (request.kind === 'move') {
-      // Medium difficulty lowers the skill for every move; the highest level
-      // restores full strength in case the previous game used medium.
-      const skill = request.level === 2 ? this.#options.mediumSkill : this.#options.fullSkill;
-      this.#send(`setoption name Skill Level value ${skill}`);
-      this.#send(`position fen ${request.fen}`);
-      this.#send(`go movetime ${this.#options.moveTimeMs}`);
+      // Set Skill Level explicitly before every move so switching between
+      // owl / bishop / knight / tower opponents always uses the exact tier.
+      if (request.level === 'owl') {
+        this.#send(`setoption name Skill Level value ${this.#options.owlSkill}`);
+        this.#send(`position fen ${request.fen}`);
+        this.#send(`go depth ${this.#options.owlDepth} movetime ${this.#options.owlTimeMs}`);
+      } else if (request.level === 'knight') {
+        this.#send(`setoption name Skill Level value ${this.#options.knightSkill}`);
+        this.#send(`position fen ${request.fen}`);
+        this.#send(`go depth ${this.#options.knightDepth} movetime ${this.#options.knightTimeMs}`);
+      } else {
+        const skill = request.level === 2 ? this.#options.mediumSkill : this.#options.fullSkill;
+        this.#send(`setoption name Skill Level value ${skill}`);
+        this.#send(`position fen ${request.fen}`);
+        this.#send(`go movetime ${this.#options.moveTimeMs}`);
+      }
     } else {
       this.#send(`position fen ${request.fen}`);
       this.#send(`go depth ${this.#options.reviewDepth} movetime ${this.#options.reviewTimeMs}`);

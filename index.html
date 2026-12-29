@@ -451,6 +451,29 @@
           <span class="tag" id="practice-setup-tag"></span>
           <h2 id="practice-setup-heading"></h2>
           <p id="practice-setup-intro"></p>
+          <div class="practice-mode-tabs" role="tablist" id="practice-mode-tabs">
+            <button
+              id="practice-mode-full"
+              class="practice-mode-tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-practice-mode="full"
+            ></button>
+            <button
+              id="practice-mode-mini"
+              class="practice-mode-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-practice-mode="mini"
+              tabindex="-1"
+            ></button>
+          </div>
+          <fieldset id="practice-scenario-group" class="setup-group" hidden>
+            <legend id="practice-scenario-label"></legend>
+            <div id="practice-scenarios" class="practice-scenario-grid"></div>
+          </fieldset>
           <fieldset class="setup-group">
             <legend id="practice-side-label"></legend>
             <div id="practice-sides" class="choice-row choice-sides"></div>

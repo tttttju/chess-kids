@@ -3,6 +3,7 @@
 import { Chess, validateFen } from 'chess.js';
 import { freshProgress, isMastered, localDay } from './progress.js';
 import { lessons } from './courses.js';
+import { isOpponentId, isScenarioId } from './practice-scenarios.js';
 import { text } from './text.js';
 
 const KEY = 'chess-kids-lesson-v1';
@@ -277,7 +278,17 @@ const validSettings = (settings) =>
   Boolean(settings) &&
   SIDES.includes(settings.side) &&
   ASSISTANCE.includes(settings.assistance) &&
-  LEVELS.includes(settings.level);
+  LEVELS.includes(settings.level) &&
+  (settings.opponent === undefined || isOpponentId(settings.opponent)) &&
+  (settings.scenarioId === undefined || settings.scenarioId === null || isScenarioId(settings.scenarioId));
+
+const canonicalSettings = (settings) => ({
+  side: settings.side,
+  assistance: settings.assistance,
+  level: settings.level,
+  ...(isOpponentId(settings.opponent) ? { opponent: settings.opponent } : {}),
+  ...(isScenarioId(settings.scenarioId) ? { scenarioId: settings.scenarioId } : {}),
+});
 
 export function newGameId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -289,7 +300,7 @@ export function parsePreferencesRaw(raw) {
   try {
     const data = JSON.parse(raw);
     if (validSettings(data)) {
-      return { status: 'ok', data: { side: data.side, assistance: data.assistance, level: data.level } };
+      return { status: 'ok', data: canonicalSettings(data) };
     }
   } catch {
     /* damaged */
@@ -309,7 +320,7 @@ export function loadPreferences(storage) {
 export function savePreferences(storage, settings) {
   if (!validSettings(settings)) return false;
   try {
-    storage.setItem(PREFERENCE_KEY, JSON.stringify(settings));
+    storage.setItem(PREFERENCE_KEY, JSON.stringify(canonicalSettings(settings)));
     return true;
   } catch {
     return false;
@@ -417,7 +428,7 @@ export function parseGameRaw(raw) {
   const storedId = typeof data.id === 'string' && data.id ? data.id : null;
   const record = {
     id: storedId || newGameId(),
-    settings: { side: data.settings.side, assistance: data.settings.assistance, level: data.settings.level },
+    settings: canonicalSettings(data.settings),
     moves: data.moves.map(canonicalMove),
     undoRemaining,
   };
@@ -863,11 +874,6 @@ const readHistoryGame = (game) =>
     : null;
 
 // History is kept apart from the current game so a damaged list never blocks play.
-const canonicalSettings = (settings) => ({
-  side: settings.side,
-  assistance: settings.assistance,
-  level: settings.level,
-});
 const canonicalFact = (fact) => {
   const out = { kind: fact.kind, fen: fact.fen, from: fact.from, to: fact.to };
   if (fact.kind === 'missed-mate') out.victim = fact.victim;

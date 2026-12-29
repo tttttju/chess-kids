@@ -2949,7 +2949,7 @@ try {
     await pageA.waitForSelector('#practice-setup:not([hidden]) #practice-start', { timeout: 10000 });
     await pageA.waitForFunction(
       () =>
-        document.querySelectorAll('#practice-combos .opponent-portrait').length === 3 &&
+        document.querySelectorAll('#practice-combos .opponent-portrait').length === 6 &&
         [...document.querySelectorAll('#practice-combos .opponent-portrait')].every(
           (img) => img.complete && img.naturalWidth >= 200,
         ),
@@ -2959,8 +2959,8 @@ try {
       imgs.map((img) => ({ src: img.getAttribute('src'), complete: img.complete, w: img.naturalWidth })),
     );
     check(
-      opponentImages.length === 3 && opponentImages.every((item) => item.complete && item.w >= 200),
-      `三位具名对手微缩立绘未正确加载：${JSON.stringify(opponentImages)}`,
+      opponentImages.length === 6 && opponentImages.every((item) => item.complete && item.w >= 200),
+      `六位具名对手微缩立绘未正确加载：${JSON.stringify(opponentImages)}`,
     );
     await new Promise((resolve) => setTimeout(resolve, 200));
     await pageA.screenshot({ path: join(shots, 'practice-night-1024.png'), fullPage: true });
@@ -3375,6 +3375,85 @@ try {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     check(!storyOverflow320, '名局故事页在 320px 出现横向溢出');
+
+    // Wave 3 (W4): 6 mini-practice scenarios + 6 smooth-gradient opponents.
+    await pageW2.setViewport({ width: 1024, height: 768 });
+    await pageW2.goto(base + '/#practice', { waitUntil: 'networkidle0' });
+    await pageW2.click('#theme-toggle');
+    await pageW2.waitForSelector('#practice-setup:not([hidden]) #practice-mode-mini', { timeout: 10000 });
+    const sixNames = await pageW2.$eval('#practice-combos', (el) => el.textContent || '');
+    for (const name of ['迷糊小芽', '慢悠悠小驹', '书卷小鸮', '思思象骑士', '疾风铁马', '石铁高塔卫']) {
+      check(sixNames.includes(name), `W4 陪练设置页缺少对手：${name}`);
+    }
+    await pageW2.click('#practice-mode-mini');
+    await pageW2.waitForSelector('#practice-scenario-group:not([hidden]) .scenario-card', { timeout: 5000 });
+    const scenarioCount = await pageW2.$$eval('#practice-scenarios .scenario-card', (nodes) => nodes.length);
+    check(scenarioCount === 6, `W4 热身小实战应展示 6 个场景（实际 ${scenarioCount}）`);
+    const smallW4Setup = await targetAudit(pageW2);
+    check(!smallW4Setup.length, `W4 陪练热身设置页控件小于 44×44px：${JSON.stringify(smallW4Setup)}`);
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageW2.screenshot({ path: join(shots, 'w4-mini-setup-day.png'), fullPage: true });
+
+    // Start two-rooks scenario against Scholar Owl (owl) and play a move.
+    await pageW2.click('#practice-scenarios input[value="two-rooks"]');
+    await pageW2.click('#practice-combos input[value="owl"]');
+    await pageW2.click('#practice-start');
+    await pageW2.waitForSelector('#practice-game:not([hidden]) #practice-board [data-square="a1"]', {
+      timeout: 10000,
+    });
+    const twoRooksState = await pageW2.evaluate(() => ({
+      caption: document.querySelector('#practice-caption')?.textContent || '',
+      hasA1: Boolean(document.querySelector('#practice-board [data-square="a1"] .piece')),
+      hasH1: Boolean(document.querySelector('#practice-board [data-square="h1"] .piece')),
+      hasD1: Boolean(document.querySelector('#practice-board [data-square="d1"] .piece')),
+      undoText: document.querySelector('#practice-undo')?.textContent || '',
+    }));
+    check(
+      twoRooksState.caption.includes('双车推土机') &&
+        twoRooksState.caption.includes('书卷小鸮') &&
+        twoRooksState.hasA1 &&
+        twoRooksState.hasH1 &&
+        !twoRooksState.hasD1 &&
+        twoRooksState.undoText.includes('5'),
+      `双车推土机 + 书卷小鸮开局状态不符：${JSON.stringify(twoRooksState)}`,
+    );
+    await pageW2.click('#practice-board [data-square="a1"]');
+    await pageW2.click('#practice-board [data-square="a4"]');
+    await pageW2.waitForFunction(
+      () => {
+        const saved = JSON.parse(localStorage.getItem('chess-kids-game-v1') || 'null');
+        return saved?.moves?.length >= 2;
+      },
+      { timeout: 15000 },
+    );
+    await pageW2.screenshot({ path: join(shots, 'w4-mini-two-rooks-day.png'), fullPage: true });
+
+    // Opening-center scenario against Sprout Pawn in night mode: 4 center squares guided.
+    await pageW2.click('#practice-change-setup');
+    await pageW2.waitForSelector('#practice-setup:not([hidden])', { timeout: 5000 });
+    await pageW2.click('#theme-toggle');
+    await pageW2.click('#practice-mode-mini');
+    await pageW2.click('#practice-scenarios input[value="opening-center"]');
+    await pageW2.click('#practice-combos input[value="sprout"]');
+    await pageW2.click('#practice-start');
+    await pageW2.waitForSelector('#practice-game:not([hidden]) #practice-board .center-guide', { timeout: 10000 });
+    const centerGuides = await pageW2.$$eval('#practice-board .center-guide', (nodes) =>
+      nodes.map((n) => n.dataset.square).sort(),
+    );
+    check(
+      JSON.stringify(centerGuides) === JSON.stringify(['d4', 'd5', 'e4', 'e5']),
+      `开局占中心应高亮中心四格（实际 ${JSON.stringify(centerGuides)}）`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageW2.screenshot({ path: join(shots, 'w4-opening-center-night.png'), fullPage: true });
+
+    await pageW2.setViewport({ width: 320, height: 680 });
+    await pageW2.click('#practice-change-setup');
+    await pageW2.waitForSelector('#practice-setup:not([hidden])', { timeout: 5000 });
+    const w4Overflow320 = await pageW2.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    check(!w4Overflow320, 'W4 陪练设置页在 320px 出现横向溢出');
   } finally {
     await contextWave2.close();
   }

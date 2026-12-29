@@ -296,9 +296,11 @@ export function analyzePosition(fen, options = {}) {
   };
 }
 
-// Difficulty presets used by the worker. Levels 1 and 2 stay shallow; level 3 only
-// deepens the same self-developed search, so no third-party engine license applies.
+// Difficulty presets used by the worker. `sprout` stays extra gentle (depth 1
+// with wide weighted band) so brand-new learners can win their first full game.
+// Levels 1–3 keep the calibrated self-developed search presets.
 export const LEVELS = {
+  sprout: { depth: 1, quiescence: 0, nodeLimit: 600, timeLimitMs: 400, margin: 220, weighted: true },
   1: { depth: 2, quiescence: 0, nodeLimit: 3000, timeLimitMs: 800, margin: 80, weighted: true },
   2: { depth: 2, quiescence: 1, nodeLimit: 6000, timeLimitMs: 1200, margin: 0, weighted: false },
   3: { depth: 3, quiescence: 0, nodeLimit: 20000, timeLimitMs: 2000, margin: 0, weighted: false },

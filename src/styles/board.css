@@ -736,3 +736,20 @@ html[data-appearance='night'] {
     animation: none;
   }
 }
+
+/* W4: Opening-center gentle 4-square center guide */
+.square.center-guide::after {
+  content: '';
+  position: absolute;
+  inset: 7%;
+  border-radius: 5px;
+  border: 2px dashed rgba(169, 126, 52, 0.72);
+  background: rgba(215, 178, 103, 0.14);
+  pointer-events: none;
+  z-index: 1;
+}
+
+html[data-appearance='night'] .square.center-guide::after {
+  border-color: rgba(223, 184, 110, 0.78);
+  background: rgba(223, 184, 110, 0.12);
+}
