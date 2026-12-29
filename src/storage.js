@@ -17,6 +17,21 @@ const MISTAKES_VERSION = 1;
 const MISTAKES_LIMIT = 100;
 const CORNER_KEY = 'chess-kids-corner-v1';
 const CORNER_VERSION = 1;
+const LOCAL_MATCH_KEY = 'chess-kids-local-match-v1';
+const LOCAL_MATCH_VERSION = 1;
+const LOCAL_MATCH_ORIENTATIONS = ['face-to-face', 'flip-turn'];
+const LOCAL_MATCH_CHILD_SIDES = ['w', 'b', 'both'];
+const LOCAL_MATCH_HANDICAPS = ['none', 'no-rook', 'no-queen'];
+const LOCAL_MATCH_REASONS = [
+  'checkmate',
+  'stalemate',
+  'insufficient_material',
+  'seventy_five_moves',
+  'fivefold_repetition',
+  'claim',
+  'resign',
+  'early',
+];
 const ONLINE_SERVER_KEY = 'chess-kids-online-server-v1';
 export const APPEARANCES = Object.freeze(['day', 'night']);
 export const BOARD_THEMES = Object.freeze(['classic', 'meadow', 'walnut', 'theater', 'slate']);
@@ -54,6 +69,7 @@ export const STORAGE_KEYS = Object.freeze({
   events: EVENTS_KEY,
   mistakes: MISTAKES_KEY,
   corner: CORNER_KEY,
+  localMatch: LOCAL_MATCH_KEY,
   onlineServer: ONLINE_SERVER_KEY,
 });
 export const LESSON_IDS = Object.freeze(lessons.map((course) => course.id));
@@ -68,6 +84,7 @@ export const PERSONAL_KEYS = Object.freeze([
     EVENTS_KEY,
     MISTAKES_KEY,
     CORNER_KEY,
+    LOCAL_MATCH_KEY,
   ]),
 ]);
 const PERSONAL_KEY_SET = new Set(PERSONAL_KEYS);
@@ -949,6 +966,92 @@ export function saveOnlineServer(storage, url) {
 export function clearGame(storage) {
   try {
     storage.removeItem(GAME_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Local Pass & Play family match: non-authoritative personal key, isolated per
+// profile via PERSONAL_KEYS, repaired silently on corruption, never throws.
+const validLocalConfig = (config) =>
+  Boolean(config) &&
+  typeof config === 'object' &&
+  !Array.isArray(config) &&
+  LOCAL_MATCH_ORIENTATIONS.includes(config.orientation) &&
+  LOCAL_MATCH_CHILD_SIDES.includes(config.childSide) &&
+  typeof config.allowUndo === 'boolean' &&
+  LOCAL_MATCH_HANDICAPS.includes(config.handicap);
+
+const validLocalResult = (result) => {
+  if (result === null) return true;
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  if (!LOCAL_MATCH_REASONS.includes(result.reason)) return false;
+  if (result.reason === 'checkmate' || result.reason === 'resign') return SIDES.includes(result.winner);
+  return result.winner === null;
+};
+
+function canonicalLocalMatch(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.version !== LOCAL_MATCH_VERSION) return null;
+  if (!validLocalConfig(data.config)) return null;
+  if (!validMoves(data.moves)) return null;
+  if (typeof data.endedEarly !== 'boolean') return null;
+  if (!validLocalResult(data.result)) return null;
+  return {
+    version: LOCAL_MATCH_VERSION,
+    config: {
+      orientation: data.config.orientation,
+      childSide: data.config.childSide,
+      allowUndo: data.config.allowUndo,
+      handicap: data.config.handicap,
+    },
+    moves: data.moves.map(canonicalMove),
+    endedEarly: data.endedEarly,
+    result: data.result ? { winner: data.result.winner, reason: data.result.reason } : null,
+  };
+}
+
+export function clearLocalMatch(storage) {
+  if (!storage) return false;
+  try {
+    storage.removeItem(LOCAL_MATCH_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadLocalMatch(storage) {
+  if (!storage) return null;
+  let raw;
+  try {
+    raw = storage.getItem(LOCAL_MATCH_KEY);
+  } catch {
+    return null;
+  }
+  if (raw == null) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    clearLocalMatch(storage);
+    return null;
+  }
+  const canonical = canonicalLocalMatch(parsed);
+  if (!canonical) {
+    clearLocalMatch(storage);
+    return null;
+  }
+  return canonical;
+}
+
+export function saveLocalMatch(storage, data) {
+  if (!storage) return false;
+  const canonical = canonicalLocalMatch(data);
+  if (!canonical) return false;
+  try {
+    storage.setItem(LOCAL_MATCH_KEY, JSON.stringify(canonical));
     return true;
   } catch {
     return false;

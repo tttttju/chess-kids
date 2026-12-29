@@ -536,94 +536,196 @@
           <h1 data-copy="online"></h1>
           <p class="lead" data-copy="onlineIntro"></p>
         </div>
-        <div id="online-setup" class="practice-setup folio-card">
-          <span class="tag" id="online-setup-tag"></span>
-          <h2 id="online-setup-heading"></h2>
-          <p id="online-setup-intro"></p>
-          <div class="online-split">
-            <div class="online-card">
-              <h3 id="online-create-heading"></h3>
-              <button id="online-create" class="primary"></button>
+        <div class="online-tabs" role="tablist" id="online-tabs">
+          <button
+            id="online-tab-local"
+            class="online-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="online-panel-local"
+            data-online-mode="local"
+            tabindex="-1"
+          ></button>
+          <button
+            id="online-tab-remote"
+            class="online-tab"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="online-panel-remote"
+            data-online-mode="remote"
+          ></button>
+        </div>
+        <div id="online-panel-local" class="online-tabpanel" role="tabpanel" aria-labelledby="online-tab-local" hidden>
+          <div id="local-setup" class="practice-setup folio-card">
+            <span class="tag" id="local-setup-tag"></span>
+            <h2 id="local-setup-heading"></h2>
+            <p id="local-setup-intro"></p>
+            <div id="local-resume-box" class="local-resume-box" hidden>
+              <p id="local-resume-note" class="local-resume-note"></p>
+              <div class="practice-actions">
+                <button id="local-resume" class="primary" type="button"></button>
+              </div>
             </div>
-            <div class="online-card">
-              <h3 id="online-join-heading"></h3>
-              <div class="online-join">
-                <label for="online-room" id="online-room-label"></label>
-                <div class="online-join-row">
-                  <input
-                    id="online-room"
-                    class="online-input"
-                    maxlength="6"
-                    autocomplete="off"
-                    spellcheck="false"
-                    inputmode="text"
-                  />
-                  <button id="online-join" class="secondary"></button>
+            <fieldset class="setup-group">
+              <legend id="local-orientation-label"></legend>
+              <div id="local-orientations" class="choice-row local-choice-row"></div>
+            </fieldset>
+            <fieldset class="setup-group">
+              <legend id="local-handicap-label"></legend>
+              <div id="local-handicaps" class="local-choice-grid"></div>
+            </fieldset>
+            <fieldset class="setup-group">
+              <legend id="local-child-side-label"></legend>
+              <div id="local-child-sides" class="local-choice-grid"></div>
+            </fieldset>
+            <div class="setup-group local-undo-group">
+              <label class="choice switch-choice local-undo-choice">
+                <input type="checkbox" id="local-allow-undo" checked />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span id="local-allow-undo-label"></span>
+              </label>
+            </div>
+            <div class="practice-actions local-setup-actions">
+              <button id="local-start" class="primary" type="button"></button>
+            </div>
+          </div>
+          <div id="local-game" class="layout stage-layout" hidden>
+            <section class="board-wrap" aria-label="亲子对弈棋盘">
+              <div class="board-frame">
+                <div class="board-coords board-coords-ranks" id="local-ranks" aria-hidden="true"></div>
+                <div class="board-coords board-coords-files" id="local-files" aria-hidden="true"></div>
+                <div class="board" id="local-board"></div>
+              </div>
+              <p class="caption" id="local-caption"></p>
+            </section>
+            <section class="panel folio-panel">
+              <p id="local-status" class="practice-status" role="status" aria-live="polite"></p>
+              <p id="local-message" class="feedback" aria-live="polite"></p>
+              <div class="practice-actions practice-actions-primary">
+                <button id="local-again" class="primary" type="button" hidden></button>
+                <button id="local-claim" class="secondary" type="button" hidden></button>
+              </div>
+              <div class="practice-tools">
+                <div class="tool-group">
+                  <button id="local-undo" class="secondary tool-btn" type="button"></button>
+                </div>
+                <div class="tool-group tool-group-lower">
+                  <button id="local-restart" class="secondary tool-btn" type="button"></button>
+                  <button id="local-resign" class="secondary tool-btn" type="button"></button>
+                </div>
+                <button id="local-back-setup" class="secondary tool-btn tool-nav" type="button"></button>
+              </div>
+              <div id="local-review" class="practice-review" hidden>
+                <h2 id="local-review-title"></h2>
+                <p id="local-review-side-note" class="storage"></p>
+                <div id="local-highlights" hidden>
+                  <h3 id="local-highlights-title"></h3>
+                  <ul id="local-highlights-list" class="highlights"></ul>
+                </div>
+                <ul id="local-review-list"></ul>
+                <div id="local-analysis" hidden>
+                  <h3 id="local-analysis-title"></h3>
+                  <p id="local-analysis-status" class="storage" role="status" aria-live="polite"></p>
+                  <ul id="local-analysis-list"></ul>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div id="online-panel-remote" class="online-tabpanel" role="tabpanel" aria-labelledby="online-tab-remote">
+          <div id="online-setup" class="practice-setup folio-card">
+            <span class="tag" id="online-setup-tag"></span>
+            <h2 id="online-setup-heading"></h2>
+            <p id="online-setup-intro"></p>
+            <div class="online-split">
+              <div class="online-card">
+                <h3 id="online-create-heading"></h3>
+                <button id="online-create" class="primary"></button>
+              </div>
+              <div class="online-card">
+                <h3 id="online-join-heading"></h3>
+                <div class="online-join">
+                  <label for="online-room" id="online-room-label"></label>
+                  <div class="online-join-row">
+                    <input
+                      id="online-room"
+                      class="online-input"
+                      maxlength="6"
+                      autocomplete="off"
+                      spellcheck="false"
+                      inputmode="text"
+                    />
+                    <button id="online-join" class="secondary"></button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <p id="online-error" class="feedback" role="status" aria-live="polite"></p>
-          <p id="online-https-note" class="online-https-note" role="note" hidden></p>
-          <p id="online-offline-note" class="online-https-note" role="status" hidden></p>
-          <details class="server-drawer" id="online-server-drawer">
-            <summary id="online-server-toggle"></summary>
-            <div class="setup-group">
-              <label for="online-server" id="online-server-label"></label>
-              <input
-                id="online-server"
-                class="online-input"
-                type="url"
-                inputmode="url"
-                autocomplete="url"
-                spellcheck="false"
-              />
-              <p id="online-server-hint" class="storage"></p>
-            </div>
-          </details>
-        </div>
-        <div id="online-waiting" class="practice-setup folio-card online-waiting-folio" hidden>
-          <span class="tag" id="online-waiting-tag"></span>
-          <h2 id="online-waiting-status"></h2>
-          <p id="online-waiting-hint"></p>
-          <p id="online-room-code" class="online-code"></p>
-          <div class="practice-actions">
-            <button id="online-copy" class="primary"></button>
-            <button id="online-cancel" class="secondary"></button>
-          </div>
-          <p id="online-copy-status" class="storage" role="status"></p>
-        </div>
-        <div id="online-game" class="layout stage-layout" hidden>
-          <section class="board-wrap" aria-label="联机棋盘">
-            <div class="board-frame">
-              <div class="board-coords board-coords-ranks" id="online-ranks" aria-hidden="true"></div>
-              <div class="board-coords board-coords-files" id="online-files" aria-hidden="true"></div>
-              <div class="board" id="online-board"></div>
-            </div>
-            <p class="caption" id="online-caption"></p>
-          </section>
-          <section class="panel folio-panel">
-            <p id="online-status" class="practice-status" role="status" aria-live="polite"></p>
-            <p id="online-message" class="feedback" aria-live="polite"></p>
-            <p id="online-meta" class="storage"></p>
-            <div class="practice-actions practice-actions-primary">
-              <button id="online-claim" class="secondary" hidden></button>
-            </div>
-            <div class="practice-tools">
-              <div class="tool-group tool-group-lower">
-                <button id="online-restart" class="secondary tool-btn"></button>
-                <button id="online-resign" class="secondary tool-btn"></button>
+            <p id="online-room-notice" class="storage" role="status" aria-live="polite" hidden></p>
+            <p id="online-error" class="feedback" role="status" aria-live="polite"></p>
+            <p id="online-https-note" class="online-https-note" role="note" hidden></p>
+            <p id="online-offline-note" class="online-https-note" role="status" hidden></p>
+            <details class="server-drawer" id="online-server-drawer">
+              <summary id="online-server-toggle"></summary>
+              <div class="setup-group">
+                <label for="online-server" id="online-server-label"></label>
+                <input
+                  id="online-server"
+                  class="online-input"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="url"
+                  spellcheck="false"
+                />
+                <p id="online-server-hint" class="storage"></p>
               </div>
-              <button id="online-leave" class="secondary tool-btn tool-nav"></button>
+            </details>
+          </div>
+          <div id="online-waiting" class="practice-setup folio-card online-waiting-folio" hidden>
+            <span class="tag" id="online-waiting-tag"></span>
+            <h2 id="online-waiting-status"></h2>
+            <p id="online-waiting-hint"></p>
+            <p id="online-room-code" class="online-code"></p>
+            <div class="practice-actions">
+              <button id="online-copy" class="primary"></button>
+              <button id="online-copy-link" class="secondary" type="button"></button>
+              <button id="online-cancel" class="secondary"></button>
             </div>
-            <div id="online-restart-request" class="online-restart" hidden>
-              <p id="online-restart-text"></p>
-              <div class="practice-actions">
-                <button id="online-accept-restart" class="primary"></button>
-                <button id="online-decline-restart" class="secondary"></button>
+            <p id="online-copy-status" class="storage" role="status"></p>
+          </div>
+          <div id="online-game" class="layout stage-layout" hidden>
+            <section class="board-wrap" aria-label="联机棋盘">
+              <div class="board-frame">
+                <div class="board-coords board-coords-ranks" id="online-ranks" aria-hidden="true"></div>
+                <div class="board-coords board-coords-files" id="online-files" aria-hidden="true"></div>
+                <div class="board" id="online-board"></div>
               </div>
-            </div>
-          </section>
+              <p class="caption" id="online-caption"></p>
+            </section>
+            <section class="panel folio-panel">
+              <p id="online-status" class="practice-status" role="status" aria-live="polite"></p>
+              <p id="online-message" class="feedback" aria-live="polite"></p>
+              <p id="online-meta" class="storage"></p>
+              <div class="practice-actions practice-actions-primary">
+                <button id="online-claim" class="secondary" hidden></button>
+              </div>
+              <div class="practice-tools">
+                <div class="tool-group tool-group-lower">
+                  <button id="online-restart" class="secondary tool-btn"></button>
+                  <button id="online-resign" class="secondary tool-btn"></button>
+                </div>
+                <button id="online-leave" class="secondary tool-btn tool-nav"></button>
+              </div>
+              <div id="online-restart-request" class="online-restart" hidden>
+                <p id="online-restart-text"></p>
+                <div class="practice-actions">
+                  <button id="online-accept-restart" class="primary"></button>
+                  <button id="online-decline-restart" class="secondary"></button>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
 

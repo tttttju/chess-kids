@@ -56,6 +56,7 @@ const state = {
   session: null,
   drill: null,
   practice: null,
+  engine: null,
   feedback: null,
   voice: null,
   pwa: null,
@@ -103,6 +104,7 @@ function showCompanion(which, kind, facts, speakVoice = true) {
 const engine = new EngineClient(() => new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' }), {
   stockfish: createStockfishWorker,
 });
+state.engine = engine;
 // The practice page is the only page that loads Stockfish; start the handshake
 // before the practice session restores a saved game so its first move can use it.
 if (window.location.hash === '#practice') engine.warmup();
@@ -113,6 +115,7 @@ function flushBusiness() {
   let ok = true;
   if (state.session?.hasUnsavedChanges() && !state.session.flush()) ok = false;
   if (state.practice?.hasUnsavedChanges() && !state.practice.flush()) ok = false;
+  if (views.online?.flushLocal && !views.online.flushLocal()) ok = false;
   if (feedbackDirty) {
     if (saveFeedbackPreferences(state.storage, state.feedback.prefs)) feedbackDirty = false;
     else ok = false;
@@ -129,6 +132,7 @@ function pauseTransient() {
   views.drill?.cancelDrag();
   views.practice?.cancelDrag();
   views.online?.cancelDrag();
+  views.online?.suspendLocal?.();
   views.lesson?.closePreview();
   views.practice?.cancelIdle();
   state.practice?.cancelAnalysis();
@@ -435,6 +439,7 @@ function showPage() {
   const [hash, hashQuery = ''] = window.location.hash.slice(1).split('?');
   const hashParams = new URLSearchParams(hashQuery);
   const familyMode = hash === 'online' && hashParams.get('mode') === 'family';
+  const requestedRoom = hash === 'online' ? hashParams.get('room') : null;
   const requestedGrowthTab = hash === 'growth' ? hashParams.get('tab') : null;
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
   if (hash === 'diagram' || hash === 'legal') views.overview.setCatalogMode('list');
@@ -475,12 +480,12 @@ function showPage() {
   }
   if (view !== 'online') views.online.onHide();
   if (view === 'practice') engine.warmup();
-  else if (activeView === 'practice') engine.terminate();
+  else if (activeView === 'practice' || activeView === 'online') engine.terminate();
   activeView = view;
   if (view === 'practice') {
     views.practice.render();
   } else if (view === 'online') {
-    views.online.render({ family: familyMode });
+    views.online.render({ family: familyMode, room: requestedRoom });
   } else if (view === 'profiles') {
     stopSpeaking();
     views.practice.cancelIdle();
