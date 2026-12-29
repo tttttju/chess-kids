@@ -208,3 +208,84 @@ test('DrillSession 完成 5 题：出错自动入错题本，无错通过计入 
   const saved = loadMistakes(storage);
   if (drill.progress.cleanCount < 5) assert.ok(saved.length >= 1, '看过示范的题目应自动收入错题本');
 });
+
+test('扩展 18 模板接入自适应每日练与 DrillSession：按掌握度抽题并完整可解', () => {
+  const seenGenerated = new Set();
+
+  // 1. 零基础记录时优先抽取基础难度模板（含新增的 mate-ladder / mate-kiss）。
+  const beginnerRecords = emptyRecords();
+  for (let offset = 0; offset < 12; offset++) {
+    const items = buildDailyDrill({ records: beginnerRecords, mistakes: [], day: DAY, seedOffset: offset });
+    assert.equal(items.length, DAILY_DRILL_COUNT);
+    for (const item of items) {
+      if (item.source === 'generated') {
+        seenGenerated.add(item.template);
+        assert.ok(item.title && item.course.instruction, `生成题缺少文案：${item.template}`);
+        assert.ok(item.course.hints.length >= 2, `生成题缺少提示：${item.template}`);
+      }
+    }
+  }
+
+  // 2. 掌握入门知识点后，自然抽到难度 2 的新模板（含 en-passant-win / avoid-stalemate-win 等）。
+  const midRecords = emptyRecords();
+  const basicKnowledge = new Set(['checkmate', 'capture-safety', 'endgame-mate']);
+  for (const [index, course] of lessons.entries()) {
+    if (course.knowledge.some((k) => basicKnowledge.has(k))) {
+      let progress = completeAttempt(freshProgress(), 'practice', 0, DAY);
+      progress = completeAttempt(progress, 'check', 0, DAY);
+      midRecords[index] = { started: true, phase: 'check', progress };
+    }
+  }
+  for (let offset = 0; offset < 18; offset++) {
+    const items = buildDailyDrill({ records: midRecords, mistakes: [], day: DAY, seedOffset: offset });
+    for (const item of items) {
+      if (item.source === 'generated') seenGenerated.add(item.template);
+    }
+  }
+
+  // 3. 全部课程掌握后，目标难度升至 3，自然抽到高阶模板（含二步杀、闪将、消除守卫、引离将死）。
+  const masteredRecords = lessons.map(() => {
+    let progress = completeAttempt(freshProgress(), 'practice', 0, DAY);
+    progress = completeAttempt(progress, 'check', 0, DAY);
+    return { started: true, phase: 'check', progress };
+  });
+  for (let offset = 0; offset < 18; offset++) {
+    const items = buildDailyDrill({ records: masteredRecords, mistakes: [], day: DAY, seedOffset: offset });
+    for (const item of items) {
+      if (item.source === 'generated') seenGenerated.add(item.template);
+    }
+  }
+  assert.ok(seenGenerated.size >= 10, `期望自适应抽题跨阶段覆盖多种新旧模板，实际仅 ${seenGenerated.size} 种`);
+
+  // 将新增的二步杀、吃过路兵、避逼和模板写入错题本并用 DrillSession 完整求解。
+  const storage = memory();
+  let mistakes = [];
+  for (const [template, knowledgeId] of [
+    ['mate-in-two-rook', 'endgame-mate'],
+    ['remove-defender', 'tactic-combo'],
+    ['deflection-mate', 'tactic-combo'],
+    ['en-passant-win', 'pawn-capture'],
+    ['avoid-stalemate-win', 'stalemate'],
+  ]) {
+    mistakes = recordMistake(mistakes, { source: 'generated', template, seed: 77, knowledge: knowledgeId }, DAY - 1);
+  }
+  saveMistakes(storage, mistakes);
+
+  const drill = new DrillSession(storage);
+  drill.startMistake(null, { day: DAY });
+  assert.equal(drill.items.length, 5);
+  for (let i = 0; i < 5; i++) {
+    const item = drill.current;
+    const path = solve(item.course, drill.board, drill.goal);
+    assert.ok(path && path.length > 0, `新模板错题不可解：${item.template}`);
+    for (const step of path) {
+      if (drill.selected !== step.from) drill.click(step.from);
+      drill.click(step.to, step.promotion);
+    }
+    assert.equal(drill.solved, true, `DrillSession 未通过新模板：${item.template}`);
+    drill.next();
+  }
+  assert.equal(drill.finished, true);
+  assert.equal(drill.progress.solvedCount, 5);
+  assert.equal(drill.progress.cleanCount, 5);
+});

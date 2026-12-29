@@ -179,6 +179,7 @@ function evaluateTactic(goal, board, move, context = {}) {
       const before = context.before;
       if (!before?.game) return { met: false, reason: 'tacticNotDiscovered' };
       const otherWhites = whiteSquares(board).filter(({ square }) => square !== move.to && square !== move.from);
+      let revealedCheck = false;
       for (const { square: sSq, piece: sPiece } of otherWhites) {
         for (const { square: tSq, piece: tPiece } of blacks) {
           if (tPiece.type === 'p' && !goal.includePawns && tSq !== goal.target) continue;
@@ -191,11 +192,19 @@ function evaluateTactic(goal, board, move, context = {}) {
               board.game.attackers(t2, 'w').includes(move.to) &&
               isThreatenedTarget(board, move.to, moved, t2, p2),
           );
+          if (goal.requireDouble) {
+            if (tPiece.type === 'k' && board.inCheck) {
+              revealedCheck = true;
+              const capturedValuable = Boolean(move.captured && (move.captured !== 'p' || goal.includePawns));
+              if (moverThreatensOther || capturedValuable) return { met: true, reason: null };
+            }
+            continue;
+          }
           const uncoveredThreat = isThreatenedTarget(board, sSq, sPiece, tSq, tPiece);
           if (board.inCheck || moverThreatensOther || uncoveredThreat) return { met: true, reason: null };
         }
       }
-      return { met: false, reason: 'tacticNotDiscovered' };
+      return { met: false, reason: revealedCheck ? 'tacticNotDouble' : 'tacticNotDiscovered' };
     }
     default:
       throw new Error(`未知的战术类型：${goal.kind}`);
@@ -306,6 +315,19 @@ function canForceEndgameWin(chess, target, goalPiece, pliesLeft, tt, budget) {
     budget.exhausted = true;
     return false;
   }
+  if (pliesLeft === 1 && target === 'checkmate') {
+    budget.nodes++;
+    if (chess.turn() === 'w') return chess.moves().some((san) => san.endsWith('#'));
+    const replies = chess.moves();
+    if (!replies.length) return false;
+    for (const reply of replies) {
+      chess.move(reply);
+      const stillForced = chess.moves().some((san) => san.endsWith('#'));
+      chess.undo();
+      if (!stillForced) return false;
+    }
+    return true;
+  }
   const key = `${positionKey(chess)}|${pliesLeft}`;
   if (tt.has(key)) return tt.get(key);
   budget.nodes++;
@@ -395,13 +417,17 @@ function solveEndgame(board, goal, remainingWhiteMoves) {
     const scratch = new RulesGame(probe.fen).game;
     const moves = scratch.moves({ verbose: true }).sort(whiteMoveCmp);
     let best = null;
-    for (const candidate of moves) {
-      const played = scratch.move(candidate);
-      const immediate = immediateWinChess(target, goal.piece, scratch, played);
-      scratch.undo();
-      if (immediate) {
-        best = candidate;
-        break;
+    if (target === 'checkmate') {
+      best = moves.find((candidate) => candidate.san?.endsWith('#')) || null;
+    } else {
+      for (const candidate of moves) {
+        const played = scratch.move(candidate);
+        const immediate = immediateWinChess(target, goal.piece, scratch, played);
+        scratch.undo();
+        if (immediate) {
+          best = candidate;
+          break;
+        }
       }
     }
     if (best) {
@@ -412,13 +438,19 @@ function solveEndgame(board, goal, remainingWhiteMoves) {
       for (const candidate of moves) {
         scratch.move(candidate);
         const forced =
-          !scratch.isStalemate() &&
-          !scratch.isInsufficientMaterial() &&
-          canForceEndgameWin(scratch, target, goal.piece, depth - 1, tt, {
-            nodes: 0,
-            limit: MAX_ENDGAME_NODES,
-            exhausted: false,
-          });
+          target === 'checkmate' && depth === 2
+            ? canForceEndgameWin(scratch, target, goal.piece, 1, tt, {
+                nodes: 0,
+                limit: MAX_ENDGAME_NODES,
+                exhausted: false,
+              })
+            : !scratch.isStalemate() &&
+              !scratch.isInsufficientMaterial() &&
+              canForceEndgameWin(scratch, target, goal.piece, depth - 1, tt, {
+                nodes: 0,
+                limit: MAX_ENDGAME_NODES,
+                exhausted: false,
+              });
         scratch.undo();
         if (forced) {
           best = candidate;
