@@ -1,7 +1,7 @@
 # 开发计划与进展
 
-更新时间：2026-12-24
-当前阶段：阶段 5（兴趣第二批：棋子图鉴、12 枚成长徽章、我的小天地、有名字的三位电脑对手、「和家长下一盘」首页快捷入口 + 对局复盘三档分级）与路线 A（可安装、可离线 PWA）均已实现；此前阶段 4、阶段 3 与声效语音三期均已完成。接下来等待真实设备/网络验证（含 iPadOS/Android PWA 安装与 Pages 子路径更新）、儿童试玩与阶段 0 基线回填，或进入阶段 6（账号同步、联机重连、合规方案）。
+更新时间：2026-12-29
+当前阶段：教学深度与家庭共玩跃迁方案**第一波（W1 离线同屏亲子对弈与联机一键直连、W2 棋盘 SVG 因果箭头与 1 秒反例演练、W5-A 求解器题库 6 → 18 模板）**已在集成分支 `feat/wave1-integration` 实现并通过验证；此前阶段 0–5、本机多档案、声效语音三期、路线 A（PWA）与主站美学三期均已完成。接下来待推进第二波（W3 互动重走复盘与实战错题闭环、W5-B 绘本名局小故事）与第三波（W4 迷你实战与 6 位微缩对手），以及 W0 真机与儿童试玩校准。
 最近合并：PR #5 引擎评分复盘。此前 PR #4 修正联机和棋与断线同步。
 
 本文件是整个项目的**统一计划与进展入口**：总体开发计划、各阶段状态、功能状态、验证基线都在这里维护，具体实施方案通过链接进入各设计文档。
@@ -23,7 +23,7 @@
 | 用户管理 1 | 本机小棋手档案、切换、旧存档接管、单档备份与恢复 | **已实现**（2026-12-19）；真实家庭试玩待验证 | [`2026-12-19-local-profiles-design.md`](design/2026-12-19-local-profiles-design.md) |
 | 6 | 账号同步、联机重连、家长报告 | 待设计。需先修订转发服务「不保存状态」边界，并补充未成年人个人信息合规方案 | 总提案 4.6 节 |
 | 后续 | 可安装、可离线（PWA） | **已实现**（2026-12-24：零打包器经典 SW、`manifest.webmanifest`、4 张应用图标、分层缓存、Range 206 切片、安全更新横幅、成长页离线缓存卡片与联机离线提示；真机 iPadOS/Android 与 Pages 子路径实测待做） | [`2026-12-24-pwa-offline-design.md`](design/2026-12-24-pwa-offline-design.md) |
-| 后续 | 教学深度与家庭共玩跃迁（W0 真机试玩校准、W1 离线同屏亲子对弈与邀请直连、W2 棋盘 SVG 因果箭头与反例演练、W3 互动重走复盘与实战错题闭环、W4 迷你实战与 6 位微缩对手、W5 18 模板题库与名局故事） | **设计已起草**（2026-12-29，待确认后按 W0–W5 分阶段实施） | [`2026-12-29-world-class-pedagogy-and-family-play-design.md`](design/2026-12-29-world-class-pedagogy-and-family-play-design.md) |
+| 后续 | 教学深度与家庭共玩跃迁（W0 真机试玩校准、W1 离线同屏亲子对弈与邀请直连、W2 棋盘 SVG 因果箭头与反例演练、W3 互动重走复盘与实战错题闭环、W4 迷你实战与 6 位微缩对手、W5 18 模板题库与名局故事） | **第一波已实现**（2026-12-29，分支 `feat/wave1-integration`：W1 离线同屏亲子对弈与邀请链接、W2 棋盘 SVG 因果箭头与 1 秒反例演练、W5-A 18 模板求解器题库）；W0 真机试玩、第二波（W3/W5-B）与第三波（W4）待实施 | [`2026-12-29-world-class-pedagogy-and-family-play-design.md`](design/2026-12-29-world-class-pedagogy-and-family-play-design.md) |
 | 附加 | 规则动画页配音与视觉对齐（独立页面，13 课 / 38 段讲义朗读 + 与主站夜课剧场联动精修） | **已实现**（2026-12-18 第一期配音；2026-12-25 与主站夜课剧场视觉与移动端/嵌入态精修：深林暖烛色阶与四角古铜棋框、磨砂语音提示胶囊、13 课对应主站「去练」直达入口、全控件 44×44 热区、320px 单行页眉与可横向滑动星轨、关内 `?embed=1` 双栏一屏适配）；儿童试听未做 | [`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md) |
 | 附加 | 主站美学重塑（方向 B：古典博物棋书 / 与规则动画昼夜双生） | **已实现**（2026-12-18）；离线字体回退待断网实测 | [`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md) |
 | 附加 | 主站质感精修（古典博物棋书二期：去塑料感、去盒子化、棋盘材质与排版精修） | **批次 A–E 已实现**（2026-12-19）；真机性能对比与儿童试玩未做 | [`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md) |
@@ -40,7 +40,9 @@
 | --- | --- | --- |
 | 本机多用户档案：目录与旧档接管、档间隔离、切换/编辑/删除、自定义头像导入、单档导出导入副本、占用与故障降级 | 已完成（2026-12-19）；真实家庭试玩待验证 | `tests/profiles.test.js`、`tests/profile-backup.test.js`、`tests/practice.test.js`、`npm run verify:ui`（棋手弹窗、管理页、自定义头像导入、导出导入、删除确认、占用选择器与临时练习） |
 | 66 个互动关卡：三种关卡模式、16 种目标类型、分步提示与示范、关内「看一遍」预览（含进阶三卷 26 关与记谱 6 关） | 已完成（2026-12-22） | `tests/lesson.test.js`、`tests/workflow.test.js`、`tests/puzzle-generator.test.js`（逐关验证练习与独立挑战、预览映射） |
-| 确定性题库生成器：6 个模板、固定种子与求解器校验（可批量生成 100+ 不重复题目） | 已完成（2026-12-22） | `tests/puzzle-generator.test.js` |
+| 确定性题库生成器：18 个模板（含杀王家族、经典战术、吃过路兵与避开逼和）、固定种子与五重求解器校验（可批量生成 180+ 不重复题目） | 已完成（2026-12-29 W5-A 从 6 模板扩充至 18 模板） | `tests/puzzle-generator.test.js`、`tests/adaptive.test.js` |
+| 离线同屏亲子对弈（Pass & Play）与联机一键邀请链接：桌面 180° 面对面 / 传手机轮转、家长让一车/让一后开局、按档案隔离续局、赛后本地复盘与 `#online?room=...` 自动填码 | 已完成（2026-12-29 W1）；真机平板面对面试玩待做 | `tests/local-match.test.js`、`npm run verify:ui`（`w1-local-face-to-face-day.png`、`w1-local-face-to-face-night.png`） |
+| 棋盘 SVG 因果箭头与 1 秒反例演练：6 类纯逻辑因果推导（送子反吃、易位受阻/穿攻、绝对牵制、将军未应、直线阻挡、战术高光）、昼夜语义矢量层、关内「看反例」无损演示与陪练送子红箭头 | 已完成（2026-12-29 W2）；儿童理解度试玩待做 | `tests/causal.test.js`、`npm run verify:ui`（`w2-causal-day.png`、`w2-causal-night.png`） |
 | 自适应每日练习「今天练 5 题」与错题本：知识点掌握度、间隔重现与毕业、`daily-drill-complete` 任务联动 | 已完成（2026-12-22） | `tests/adaptive.test.js`、`tests/events.test.js`、`tests/rewards.test.js`、`npm run verify:ui`（`drill-desktop.png`） |
 | 掌握判定、知识点状态和复习推荐 | 已完成 | `tests/progress.test.js`、`tests/workflow.test.js` |
 | 间隔复测（1、3、7 天）与到期推荐 | 已完成 | `tests/progress.test.js`、`tests/storage.test.js`、`npm run verify:ui` |
@@ -90,6 +92,8 @@
 - [x] 十倍升级第一批：角色「小兵豆豆」、地图「微缩王国」、即时反馈、本局亮点（2026-12-17）
 - [ ] 第二版：更多辅助与难度组合
 - [ ] 后续：大语言模型讲解、自由问答和语音教练
+
+2026-12-29 教学深度与家庭共玩跃迁第一波（W1 + W2 + W5-A）集成更新：375 项 Node 测试全部通过（新增 `tests/local-match.test.js` 8 组、`tests/causal.test.js` 9 组及 `tests/puzzle-generator.test.js` 18 模板 360+ 种子校验），`npm run lint`、`npm run format:check`、`npm run verify:ui` 全部通过。W1 新增 `src/local-match.js` 与个人隔离键 `chess-kids-local-match-v1`，在 `#online-view` 提供「同一台设备面对面下」（180° 面对面/传手机轮转、家长让车/让后、赛后惰性本地引擎复盘）与「两台设备房间码联机」（新增一键邀请链接复制与 `?room=` 自动预填聚焦），零改动 `server/relay.js` 无状态边界；W2 新增纯逻辑 `src/causal.js` 与 `board-view.js` 的 `.board-causal-svg` 矢量叠加层，覆盖 6 类因果场景并在关卡中提供 1 秒无损「看反例」演练与陪练送子红箭头；W5-A 将 `src/puzzle-generator.js` 扩充至 18 个求解器验证模板（180 题唯一 FEN 批生成约 3.3 s）。刷新 `sw-manifest.js`（核心 110 文件 / 2.04 MB，控制在 2.2 MB 预算内），411 段讲义语音与 45 KB 标题字体子集零回归。
 
 2026-12-25 规则动画页（`rules-animation.html`）联动精修更新：356 项 Node 测试通过（新增 `CHAPTER_PRACTICE` 13 课去练入口有效性校验），`npm run lint`、`npm run format:check`、`npm run verify:ui` 全部通过。统一主站夜课剧场深林暖烛色阶与胡桃乌木四角古铜棋框，重排关内「看一遍」`?embed=1` 弹窗为紧凑双栏一屏无滚动（840×520 实测 `scrollH === clientH === 520`），修复 320px 页眉返回链接折行并升级全部播放控件为 ≥ 44×44 px 热区，移动端星轨改为可横向滑动并自动居中当前课，右侧讲义新增 13 课直达主站对应关卡/陪练的「去练」入口。刷新 `sw-manifest.js`。
 

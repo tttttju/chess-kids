@@ -3051,6 +3051,149 @@ try {
     await contextAesthetic1.close();
   }
 
+  // Wave 1 (W1 + W2): Offline Pass & Play family match, invite link prefill,
+  // and board SVG causal arrows + 1-second counter-capture preview in day & night.
+  const contextWave1 = await browser.createBrowserContext();
+  try {
+    const pageW = await contextWave1.newPage();
+    await pageW.setBypassServiceWorker(true);
+    pageW.on('dialog', (dialog) => dialog.accept());
+    pageW.on('pageerror', (error) => errors.push(`Wave1 pageerror: ${error.message}`));
+    pageW.on('console', (message) => {
+      if (message.type() === 'error') {
+        errors.push(`Wave1 console: ${message.text()} @ ${message.location()?.url || '?'}`);
+      }
+    });
+
+    // W1: #online?mode=family opens local face-to-face tab by default.
+    await pageW.setViewport({ width: 1024, height: 768 });
+    await pageW.goto(base + '/#online?mode=family', { waitUntil: 'networkidle0' });
+    await pageW.waitForSelector('#online-panel-local:not([hidden]) #local-start', { timeout: 10000 });
+    const familySetupState = await pageW.evaluate(() => ({
+      localSelected: document.querySelector('#online-tab-local')?.getAttribute('aria-selected'),
+      remoteHidden: document.querySelector('#online-panel-remote')?.hidden,
+      hasCopyLinkBtn: Boolean(document.querySelector('#online-copy-link')),
+    }));
+    check(
+      familySetupState.localSelected === 'true' && familySetupState.remoteHidden === true,
+      `#online?mode=family 应默认选中同屏亲子页签：${JSON.stringify(familySetupState)}`,
+    );
+    check(familySetupState.hasCopyLinkBtn, '联机等待页缺少「复制邀请链接」按钮 #online-copy-link');
+    const smallLocalSetup = await targetAudit(pageW);
+    check(!smallLocalSetup.length, `同屏亲子设置页控件小于 44×44px：${JSON.stringify(smallLocalSetup)}`);
+
+    // 320px narrow phone check on local setup.
+    await pageW.setViewport({ width: 320, height: 680 });
+    const localSetupOverflow320 = await pageW.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    check(!localSetupOverflow320, '同屏亲子设置页在 320px 出现横向溢出');
+
+    // Start face-to-face game with parent no-queen handicap, play 2 plies, inspect 180deg pieces, undo.
+    await pageW.setViewport({ width: 1024, height: 768 });
+    await pageW.click('#local-orientations input[value="face-to-face"]');
+    await pageW.click('#local-handicaps input[value="no-queen"]');
+    await pageW.click('#local-start');
+    await pageW.waitForSelector('#local-game:not([hidden]) #local-board [data-square="e2"]', { timeout: 10000 });
+    const localGameInit = await pageW.evaluate(() => {
+      const boardEl = document.querySelector('#local-board');
+      const d8Piece = boardEl?.querySelector('[data-square="d8"] .piece');
+      const blackPiece = boardEl?.querySelector('.piece.black-piece');
+      return {
+        faceToFace: boardEl?.classList.contains('face-to-face'),
+        d8HasPiece: Boolean(d8Piece),
+        blackTransform: blackPiece ? getComputedStyle(blackPiece).transform : '',
+      };
+    });
+    check(localGameInit.faceToFace, '面对面模式下 #local-board 未添加 face-to-face 类');
+    check(!localGameInit.d8HasPiece, '家长让一后开局应移除黑后 d8');
+    check(
+      localGameInit.blackTransform === 'matrix(-1, 0, 0, -1, 0, 0)',
+      `面对面模式黑方棋子应旋转 180°（实际 ${localGameInit.blackTransform}）`,
+    );
+    await pageW.click('#local-board [data-square="e2"]');
+    await pageW.click('#local-board [data-square="e4"]');
+    await pageW.click('#local-board [data-square="e7"]');
+    await pageW.click('#local-board [data-square="e5"]');
+    const savedLocalMoves = await pageW.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-local-match-v1') || 'null');
+      return saved?.moves?.length || 0;
+    });
+    check(savedLocalMoves === 2, `同屏亲子对弈走两步后应落盘 2 步（实际 ${savedLocalMoves}）`);
+    await pageW.screenshot({ path: join(shots, 'w1-local-face-to-face-day.png'), fullPage: true });
+    await pageW.click('#theme-toggle');
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await pageW.screenshot({ path: join(shots, 'w1-local-face-to-face-night.png'), fullPage: true });
+    await pageW.click('#theme-toggle');
+    await pageW.click('#local-undo');
+    const afterUndoMoves = await pageW.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('chess-kids-local-match-v1') || 'null');
+      return saved?.moves?.length || 0;
+    });
+    check(afterUndoMoves === 1, `同屏亲子悔棋后应剩 1 步（实际 ${afterUndoMoves}）`);
+
+    // W1: Invite link query param prefill & focus join button.
+    await pageW.goto(base + '/#online?room=K7M9P2&mode=family', { waitUntil: 'networkidle0' });
+    await pageW.waitForSelector('#online-panel-remote:not([hidden]) #online-room', { timeout: 10000 });
+    const inviteState = await pageW.evaluate(() => ({
+      remoteSelected: document.querySelector('#online-tab-remote')?.getAttribute('aria-selected'),
+      roomValue: document.querySelector('#online-room')?.value,
+      focusedId: document.activeElement?.id,
+    }));
+    check(
+      inviteState.remoteSelected === 'true' &&
+        inviteState.roomValue === 'K7M9P2' &&
+        inviteState.focusedId === 'online-join',
+      `联机邀请链接未自动切至联机页、填码并聚焦加入按钮：${JSON.stringify(inviteState)}`,
+    );
+
+    // W2: Board SVG causal danger arrow + 1-second counter-capture preview in day & night.
+    await pageW.goto(base + '/?lesson=safe-capture', { waitUntil: 'networkidle0' });
+    await pageW.waitForSelector('#lesson-view:not([hidden]) #board [data-square="d1"]', { timeout: 10000 });
+    await pageW.click('#board [data-square="d1"]');
+    await pageW.click('#board [data-square="d3"]');
+    await pageW.waitForSelector('#board > .board-causal-svg', { timeout: 5000 });
+    const causalDay = await pageW.evaluate(() => {
+      const svg = document.querySelector('#board > .board-causal-svg');
+      const btn = document.querySelector('#lesson-counter-demo');
+      return {
+        kind: svg?.dataset?.kind || '',
+        arrowCount: svg?.querySelectorAll('line, path').length || 0,
+        demoVisible: Boolean(btn && !btn.hidden),
+      };
+    });
+    check(
+      causalDay.kind === 'hang' && causalDay.arrowCount >= 1 && causalDay.demoVisible,
+      `不安全吃子未显示因果红箭头与「看反例」按钮：${JSON.stringify(causalDay)}`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await pageW.screenshot({ path: join(shots, 'w2-causal-day.png'), fullPage: true });
+
+    // Play 1-second counter-capture demo and confirm real board restores cleanly without saving moves.
+    await pageW.click('#lesson-counter-demo');
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    const afterDemo = await pageW.evaluate(() => {
+      const d1HasQueen = Boolean(document.querySelector('#board [data-square="d1"] .piece'));
+      const d3HasPawn = Boolean(document.querySelector('#board [data-square="d3"] .piece'));
+      const saved = JSON.parse(localStorage.getItem('chess-kids-lesson-v1:safe-capture') || 'null');
+      return { d1HasQueen, d3HasPawn, moves: saved?.moves?.length || 0 };
+    });
+    check(
+      afterDemo.d1HasQueen && afterDemo.d3HasPawn && afterDemo.moves === 0,
+      `反例演练结束后未无损复原棋盘：${JSON.stringify(afterDemo)}`,
+    );
+
+    // Night mode causal arrow verification.
+    await pageW.click('#theme-toggle');
+    await pageW.click('#board [data-square="d1"]');
+    await pageW.click('#board [data-square="d3"]');
+    await pageW.waitForSelector('#board > .board-causal-svg', { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    await pageW.screenshot({ path: join(shots, 'w2-causal-night.png'), fullPage: true });
+  } finally {
+    await contextWave1.close();
+  }
+
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
   await contextT?.close();
