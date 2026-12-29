@@ -171,6 +171,14 @@
         <nav id="map-region-nav" class="map-region-nav" aria-label="地图区域快速跳转"></nav>
         <div id="map" class="map" aria-live="off"></div>
         <div id="courses"></div>
+        <section id="stories-shelf" class="stories-shelf folio-card" aria-labelledby="stories-shelf-title">
+          <div class="stories-shelf-head">
+            <h2 id="stories-shelf-title"></h2>
+            <small id="stories-shelf-count" class="stories-shelf-count"></small>
+          </div>
+          <p id="stories-shelf-intro" class="storage"></p>
+          <ul id="stories-shelf-grid" class="stories-shelf-grid"></ul>
+        </section>
       </section>
 
       <section id="growth-view" hidden>
@@ -852,6 +860,63 @@
             <button id="drill-again" class="primary" type="button"></button>
             <a id="drill-home" class="secondary" href="./"></a>
           </div>
+        </div>
+      </section>
+
+      <section id="story-view" hidden>
+        <header class="stage-header">
+          <div class="breadcrumb">
+            <a href="./#courses" id="story-back-crumb"></a>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span id="story-step-indicator"></span>
+          </div>
+          <h1 id="story-title" class="story-title"></h1>
+          <p id="story-subtitle" class="story-subtitle"></p>
+        </header>
+        <div class="layout stage-layout">
+          <section class="board-wrap" aria-label="名局故事棋盘">
+            <div class="board-frame">
+              <div class="board-coords board-coords-ranks" id="story-ranks" aria-hidden="true"></div>
+              <div class="board-coords board-coords-files" id="story-files" aria-hidden="true"></div>
+              <div class="board" id="story-board"></div>
+            </div>
+            <p class="caption" id="story-caption"></p>
+          </section>
+          <section class="panel folio-panel">
+            <span id="story-stamp" class="ceremony-stamp" aria-hidden="true" hidden></span>
+            <div class="companion companion-compact" id="story-companion" data-mood="greet">
+              <span class="companion-avatar">
+                <img
+                  id="story-companion-face"
+                  class="companion-face"
+                  src="assets/companion/greet.webp"
+                  alt=""
+                  width="72"
+                  height="72"
+                />
+                <span class="companion-accessory" aria-hidden="true" hidden></span>
+              </span>
+              <p id="story-companion-line" class="companion-line"></p>
+            </div>
+            <ol id="story-steps" class="story-steps" aria-label="故事章节"></ol>
+            <div class="task-head story-chapter-head">
+              <span class="tag" id="story-era"></span>
+              <h2 id="story-chapter-title"></h2>
+            </div>
+            <p id="story-narration" class="story-narration"></p>
+            <p id="story-instruction" class="story-instruction"></p>
+            <p id="story-feedback" class="feedback" role="status" aria-live="polite"></p>
+            <p id="story-hint-text" class="hint-text" aria-live="polite"></p>
+            <p id="story-after-note" class="story-after-note" hidden></p>
+            <div class="lesson-actions-primary">
+              <button id="story-next" class="primary" type="button" hidden></button>
+              <button id="story-hint" class="secondary" type="button"></button>
+            </div>
+            <div class="lesson-tools">
+              <button id="story-reset" class="secondary tool-btn" type="button"></button>
+              <a id="story-back-catalog" class="secondary tool-btn tool-nav" href="./#courses"></a>
+            </div>
+          </section>
         </div>
       </section>
     </main>
