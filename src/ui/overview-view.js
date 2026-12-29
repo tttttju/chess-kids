@@ -17,6 +17,7 @@ import {
   loadMistakes,
   loadPracticeHistory,
   loadPreferences,
+  normalizeAnalysisGrade,
   saveCornerPreferences,
   savePreferences,
 } from '../storage.js';
@@ -46,6 +47,26 @@ export function createOverviewView(ctx) {
   let mapScrolled = false;
   let offlineInspected = false;
   const expandedCodex = new Set();
+  const fixedRetryKeys = new Set();
+
+  const retryKeyOf = (item) => `${item?.fen || ''}|${item?.played?.from || ''}${item?.played?.to || ''}`;
+
+  function historyAnalysisText(item) {
+    const from = item.played.from;
+    const to = item.played.to;
+    const grade = normalizeAnalysisGrade(item);
+    if (grade === 'good') return text.practice.review.analysisGood(from, to);
+    const suggested = text.practice.review.analysisMove(item.suggested.from, item.suggested.to);
+    if (grade === 'inaccuracy') return text.practice.review.analysisInaccuracy(from, to, suggested);
+    switch (item.kind) {
+      case 'missed-mate':
+        return text.practice.review.analysisMissedMate(from, to, suggested);
+      case 'material-loss':
+        return text.practice.review.analysisMaterial(from, to, suggested);
+      default:
+        return text.practice.review.analysisPosition(from, to, suggested);
+    }
+  }
 
   function applyGrowthTab() {
     for (const id of GROWTH_TABS) {
@@ -324,6 +345,10 @@ export function createOverviewView(ctx) {
     title.hidden = !recent.length;
     list.hidden = !recent.length;
     title.textContent = text.practice.history.title;
+    const refreshHistory = () => {
+      renderMistakesCard(loadMistakes(ctx.state.storage));
+      renderPracticeHistory(loadPracticeHistory(ctx.state.storage));
+    };
     list.replaceChildren(
       ...recent.map((record) => {
         const item = document.createElement('li');
@@ -336,21 +361,74 @@ export function createOverviewView(ctx) {
                 ? 'win'
                 : 'lose';
         item.dataset.outcome = outcome;
-        item.append(
-          element('strong', '', historyResult(record)),
-          element(
-            'small',
-            '',
-            text.practice.history.metaWithOpponent(
-              text.practice.sides[record.settings.side],
-              text.practice.opponents[record.settings.assistance]?.name ||
-                text.practice.combos[record.settings.assistance].name,
+        const resultEl = element('strong', '', historyResult(record));
+        const metaEl = element(
+          'small',
+          '',
+          text.practice.history.metaWithOpponent(
+            text.practice.sides[record.settings.side],
+            text.practice.opponents[record.settings.assistance]?.name ||
               text.practice.combos[record.settings.assistance].name,
-              text.practice.levels[record.settings.level],
-              historyDate(record.endedAt),
-            ),
+            text.practice.combos[record.settings.assistance].name,
+            text.practice.levels[record.settings.level],
+            historyDate(record.endedAt),
           ),
         );
+        const analysis = Array.isArray(record.analysis) ? record.analysis : [];
+        if (!analysis.length) {
+          item.append(resultEl, metaEl);
+          return item;
+        }
+        item.classList.add('has-analysis');
+        const head = element('div', 'history-row-head', '');
+        head.append(resultEl, metaEl);
+        const analysisList = element('ul', 'history-analysis-list', '');
+        const side = record.settings.side;
+        for (const entryItem of analysis) {
+          const grade = normalizeAnalysisGrade(entryItem);
+          const key = retryKeyOf(entryItem);
+          const row = element('li', 'history-analysis-item', '');
+          row.dataset.grade = grade;
+          const copy = element('div', 'analysis-copy', '');
+          const badgeRow = element('div', 'analysis-badges', '');
+          badgeRow.append(element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]));
+          if (fixedRetryKeys.has(key)) {
+            badgeRow.append(element('span', 'review-fixed-badge', text.reviewRetry.fixedBadge));
+          }
+          copy.append(badgeRow, element('p', '', historyAnalysisText(entryItem)));
+          if (grade !== 'good') {
+            const actions = element('div', 'analysis-actions', '');
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'secondary analysis-retry-btn';
+            retryBtn.textContent = text.reviewRetry.button;
+            retryBtn.addEventListener('click', () => {
+              ctx.openReviewRetry?.(entryItem, side, {
+                opener: retryBtn,
+                onSolved: () => {
+                  fixedRetryKeys.add(key);
+                  refreshHistory();
+                },
+                onSavedMistake: () => refreshHistory(),
+              });
+            });
+            const inMistakes = Boolean(ctx.isAnalysisInMistakes?.(entryItem, side));
+            const mistakeBtn = document.createElement('button');
+            mistakeBtn.type = 'button';
+            mistakeBtn.className = 'secondary analysis-mistake-btn';
+            mistakeBtn.textContent = inMistakes ? text.reviewRetry.inMistakes : text.reviewRetry.addMistake;
+            mistakeBtn.disabled = inMistakes;
+            mistakeBtn.setAttribute('aria-pressed', String(inMistakes));
+            mistakeBtn.addEventListener('click', () => {
+              if (ctx.addAnalysisToMistakes?.(entryItem, side)) refreshHistory();
+            });
+            actions.append(retryBtn, mistakeBtn);
+            copy.append(actions);
+          }
+          row.append(copy);
+          analysisList.append(row);
+        }
+        item.append(head, analysisList);
         return item;
       }),
     );
@@ -385,8 +463,14 @@ export function createOverviewView(ctx) {
         const point = knowledge.find((k) => k.id === entry.knowledge);
         const row = element('li', 'mistake-row', '');
         row.dataset.mistakeId = entry.id;
+        row.dataset.source = entry.source;
         const body = element('div', 'mistake-body', '');
-        body.append(element('strong', 'mistake-title', item ? item.title : entry.id));
+        const titleRow = element('div', 'mistake-title-row', '');
+        titleRow.append(element('strong', 'mistake-title', item ? item.title : entry.id));
+        if (entry.source === 'game') {
+          titleRow.append(element('span', 'mistake-source-tag', text.adaptive.badges.game));
+        }
+        body.append(titleRow);
         const waitDays = entry.dueDay - today;
         const dueLabel = waitDays <= 0 ? text.adaptive.mistakeDue : text.adaptive.mistakeLater(waitDays);
         const metaText = point ? `${point.title} · ${dueLabel}` : dueLabel;

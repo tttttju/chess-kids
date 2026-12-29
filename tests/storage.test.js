@@ -14,6 +14,8 @@ import {
   updatePracticeAnalysis,
   loadCornerPreferences,
   saveCornerPreferences,
+  loadMistakes,
+  saveMistakes,
   normalizeAnalysisGrade,
 } from '../src/storage.js';
 import { localDay } from '../src/progress.js';
@@ -367,4 +369,69 @@ test('小天地装扮键纳入个人键隔离，读写、损坏修复与不可�
     companionAccessory: 'none',
   });
   assert.equal(saveCornerPreferences(denied, { boardTheme: 'walnut', companionAccessory: 'scarf' }), false);
+});
+
+test('错题本 source: game 支持合法局面往返读写，并静默丢弃非法 FEN / 错执棋方 / 非法最佳着法', () => {
+  const storage = memory();
+  const whiteMateFen = '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1';
+  const blackPromoFen = '7k/6pp/8/8/8/8/p5PP/5R1K b - - 0 1';
+
+  const validWhite = {
+    id: 'game:11111111:a1a8',
+    source: 'game',
+    fen: whiteMateFen,
+    side: 'w',
+    played: { from: 'a1', to: 'a2' },
+    best: { from: 'a1', to: 'a8' },
+    kind: 'missed-mate',
+    knowledge: 'checkmate',
+    difficulty: 2,
+    wrongCount: 1,
+    streak: 0,
+    lastSeenDay: 20450,
+    dueDay: 20451,
+    resolved: false,
+  };
+  const validBlackPromo = {
+    id: 'game:22222222:a2a1q',
+    source: 'game',
+    fen: blackPromoFen,
+    side: 'b',
+    played: { from: 'h8', to: 'g8' },
+    best: { from: 'a2', to: 'a1', promotion: 'q' },
+    kind: 'position-loss',
+    knowledge: 'tactic-combo',
+    difficulty: 3,
+    wrongCount: 1,
+    streak: 0,
+    lastSeenDay: 20451,
+    dueDay: 20452,
+    resolved: false,
+  };
+
+  assert.equal(saveMistakes(storage, [validWhite, validBlackPromo]), true);
+  const loaded = loadMistakes(storage);
+  assert.equal(loaded.length, 2);
+  assert.deepEqual(
+    loaded.find((item) => item.id === validWhite.id),
+    validWhite,
+  );
+  assert.deepEqual(
+    loaded.find((item) => item.id === validBlackPromo.id),
+    validBlackPromo,
+  );
+
+  // Inject corrupted entries alongside a valid one: illegal FEN, wrong turn, illegal best move, unknown kind.
+  const corruptList = [
+    validWhite,
+    { ...validWhite, id: 'game:bad-fen', fen: 'not-a-fen' },
+    { ...validWhite, id: 'game:wrong-side', side: 'b' },
+    { ...validWhite, id: 'game:illegal-best', best: { from: 'a1', to: 'h8' } },
+    { ...validWhite, id: 'game:bad-kind', kind: 'good-move' },
+    { ...validWhite, id: 'game:bad-played', played: { from: 'z9', to: 'a2' } },
+  ];
+  storage.setItem(STORAGE_KEYS.mistakes, JSON.stringify({ version: 1, entries: corruptList }));
+  const cleaned = loadMistakes(storage);
+  assert.equal(cleaned.length, 1);
+  assert.equal(cleaned[0].id, validWhite.id);
 });

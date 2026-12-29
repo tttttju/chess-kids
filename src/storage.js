@@ -1,6 +1,6 @@
 // Each lesson is stored as its own versioned record so one damaged record never
 // affects another. Damaged records are kept untouched until an explicit restart.
-import { validateFen } from 'chess.js';
+import { Chess, validateFen } from 'chess.js';
 import { freshProgress, isMastered, localDay } from './progress.js';
 import { lessons } from './courses.js';
 import { text } from './text.js';
@@ -15,6 +15,7 @@ const EVENTS_KEY = 'chess-kids-events-v1';
 const MISTAKES_KEY = 'chess-kids-mistakes-v1';
 const MISTAKES_VERSION = 1;
 const MISTAKES_LIMIT = 100;
+const GAME_MISTAKE_KINDS = ['missed-mate', 'material-loss', 'position-loss'];
 const CORNER_KEY = 'chess-kids-corner-v1';
 const CORNER_VERSION = 1;
 const LOCAL_MATCH_KEY = 'chess-kids-local-match-v1';
@@ -101,6 +102,7 @@ const validMove = (move) =>
   SQUARE.test(move.from) &&
   SQUARE.test(move.to) &&
   (move.promotion === undefined || /^[qrbn]$/.test(move.promotion));
+const validFen = (fen) => typeof fen === 'string' && validateFen(fen).ok;
 const validMoves = (moves) => Array.isArray(moves) && moves.every(validMove);
 const validChecks = (checks) =>
   Array.isArray(checks) && checks.length <= 5 && checks.every((value) => typeof value === 'boolean');
@@ -617,6 +619,21 @@ export function appendEvent(storage, event) {
   return writeEventStream(storage, events);
 }
 
+function validGameMistakePosition(fen, side, best) {
+  if (!validFen(fen) || !SIDES.includes(side) || !validMove(best)) return false;
+  try {
+    const chess = new Chess(fen);
+    if (chess.turn() !== side) return false;
+    return chess
+      .moves({ square: best.from, verbose: true })
+      .some(
+        (candidate) => candidate.to === best.to && (candidate.promotion || undefined) === (best.promotion || undefined),
+      );
+  } catch {
+    return false;
+  }
+}
+
 // Mistake notebook: non-authoritative profile-isolated personal key, capped and repaired silently.
 function canonicalMistake(entry) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
@@ -643,6 +660,19 @@ function canonicalMistake(entry) {
   if (entry.source === 'generated') {
     if (typeof entry.template !== 'string' || !entry.template || !isCount(entry.seed, 0)) return null;
     return { ...base, source: 'generated', template: entry.template, seed: entry.seed >>> 0 };
+  }
+  if (entry.source === 'game') {
+    if (!GAME_MISTAKE_KINDS.includes(entry.kind)) return null;
+    if (!validMove(entry.played) || !validGameMistakePosition(entry.fen, entry.side, entry.best)) return null;
+    return {
+      ...base,
+      source: 'game',
+      fen: entry.fen,
+      side: entry.side,
+      played: canonicalMove(entry.played),
+      best: canonicalMove(entry.best),
+      kind: entry.kind,
+    };
   }
   return null;
 }
@@ -757,7 +787,6 @@ export function saveCornerPreferences(storage, prefs) {
 }
 
 const FACT_KINDS = ['missed-mate', 'lost-piece', 'won-piece', 'responded-check'];
-const validFen = (fen) => typeof fen === 'string' && validateFen(fen).ok;
 
 const validResult = (result) =>
   Boolean(result) &&

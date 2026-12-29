@@ -3,7 +3,16 @@
 import { pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { $, setButtonContent, stopSpeaking } from './dom.js';
-import { gridButtons, renderBoardCoords, attachDrag, askPromotion, createBoardAnimator } from './board-view.js';
+import {
+  boardSquares,
+  gridButtons,
+  renderBoardCoords,
+  attachDrag,
+  askPromotion,
+  createBoardAnimator,
+  renderCausalOverlay,
+  clearCausalOverlay,
+} from './board-view.js';
 
 const board = $('#drill-board');
 const promotionDialog = $('#promotion-dialog');
@@ -109,10 +118,13 @@ export function createDrillView(ctx) {
     summary.hidden = true;
 
     const item = drill.current;
-    $('#drill-badge').textContent = text.adaptive.badges[item.source] || text.adaptive.badges.lesson;
+    const isGameMistake = item.mistakeSource === 'game';
+    $('#drill-badge').textContent = isGameMistake
+      ? text.adaptive.badges.game
+      : text.adaptive.badges[item.source] || text.adaptive.badges.lesson;
     $('#drill-item-title').textContent = item.title;
     $('#drill-instruction').textContent = drill.instruction;
-    $('#drill-caption').textContent = text.mode[item.course.mode].caption;
+    $('#drill-caption').textContent = isGameMistake ? text.mode.legal.caption : text.mode[item.course.mode].caption;
     $('#drill-feedback').textContent = drill.feedback;
     $('#drill-hint-text').textContent = drill.hintText;
     const isLast = drill.index + 1 >= drill.items.length;
@@ -120,16 +132,20 @@ export function createDrillView(ctx) {
     nextBtn.hidden = !drill.solved;
     nextBtn.textContent = isLast ? text.adaptive.finishDrill : text.adaptive.nextQuestion;
     $('#drill-claim').hidden = !drill.claimable;
-    $('#drill-hint').disabled = drill.solved || drill.hintLevel >= 3;
+    $('#drill-hint').disabled = drill.solved || drill.hintLevel >= (drill.retrySession ? 2 : 3);
     $('#drill-skip').hidden = drill.solved;
     renderNotationChoices(drill);
 
-    renderBoardCoords($('#drill-ranks'), $('#drill-files'), false);
+    const flipped = drill.flipped;
+    const clues = new Set([...(drill.retrySession?.guideSquares || []), ...drill.clueSquares]);
+    renderBoardCoords($('#drill-ranks'), $('#drill-files'), flipped);
     board.replaceChildren(
       ...gridButtons(drill.board, {
         selected: drill.previewMove ? drill.previewMove.from : drill.selected && !drill.solved ? drill.selected : null,
         targets: new Set(drill.targetSquares),
-        clues: new Set(drill.clueSquares),
+        clues,
+        squares: flipped ? [...boardSquares].reverse() : boardSquares,
+        flipped,
         lastMove: drill.lastMove,
         focus: focusedSquare,
         onSquare: (square) => clickSquare(square),
@@ -141,6 +157,11 @@ export function createDrillView(ctx) {
       context: `drill:${item.id}`,
       celebrateSquares: options?.celebrateSquares || [],
     });
+    if (drill.lastCausal) {
+      renderCausalOverlay(board, drill.lastCausal, { flipped });
+    } else {
+      clearCausalOverlay(board);
+    }
   }
 
   function focusSquare(square) {
@@ -151,13 +172,14 @@ export function createDrillView(ctx) {
 
   function announceOutcome(before) {
     const drill = ctx.state.drill;
+    const currentKey = drill.board?.key ?? drill.board?.fen;
     if (drill.solved && !before.solved) {
       showCompanion(drill.itemErrors === 0 && !drill.usedDemo ? 'lesson-check-passed' : 'lesson-solved');
       ctx.state.feedback.play('solved');
     } else if (drill.itemErrors > before.errors) {
       showCompanion('lesson-blocked');
       ctx.state.feedback.play('gentle');
-    } else if (drill.board?.key !== before.key) {
+    } else if (currentKey !== before.key) {
       showCompanion('lesson-progress');
       ctx.state.feedback.play('move');
     } else if (drill.selected && drill.selected !== before.selected) {
@@ -171,12 +193,12 @@ export function createDrillView(ctx) {
     const before = {
       solved: drill.solved,
       errors: drill.itemErrors,
-      key: drill.board?.key,
+      key: drill.board?.key ?? drill.board?.fen,
       selected: drill.selected,
     };
     const result = drill.click(square, promotion);
     if (result?.status === 'choose-promotion') {
-      askPromotion(result.promotions, (type) => clickSquare(square, type), promotionDialog);
+      askPromotion(result.promotions, (type) => clickSquare(square, type), promotionDialog, drill.side);
       focusSquare(square);
       return;
     }
@@ -206,7 +228,7 @@ export function createDrillView(ctx) {
     const records = ctx.lessons.map((course) => session.read(course));
     completionRecorded = false;
     ctx.state.drill.startDaily(records, { seedOffset });
-    focusedSquare = ctx.state.drill.selected || 'a1';
+    focusedSquare = ctx.state.drill.selected || (ctx.state.drill.flipped ? 'h8' : 'a1');
     boardAnimator.reset();
     ctx.companion.lesson.reset();
     showCompanion('lesson-welcome');
@@ -216,7 +238,7 @@ export function createDrillView(ctx) {
   function openMistake(entry) {
     completionRecorded = false;
     ctx.state.drill.startMistake(entry);
-    focusedSquare = ctx.state.drill.selected || 'a1';
+    focusedSquare = ctx.state.drill.selected || (ctx.state.drill.flipped ? 'h8' : 'a1');
     boardAnimator.reset();
     ctx.companion.lesson.reset();
     showCompanion('lesson-welcome');
@@ -233,7 +255,7 @@ export function createDrillView(ctx) {
           !drill.finished &&
           !drill.solved &&
           !drill.notationChoices.length &&
-          drill.board?.pieceAt(square)?.color === 'w'
+          drill.board?.pieceAt(square)?.color === drill.side
         );
       },
       piece: (square) => ctx.state.drill.board?.pieceAt(square),
@@ -266,7 +288,7 @@ export function createDrillView(ctx) {
     $('#drill-next').addEventListener('click', () => {
       stopSpeaking();
       ctx.state.drill.next();
-      focusedSquare = ctx.state.drill.selected || 'a1';
+      focusedSquare = ctx.state.drill.selected || (ctx.state.drill.flipped ? 'h8' : 'a1');
       boardAnimator.reset();
       if (!ctx.state.drill.finished) showCompanion('lesson-welcome');
       render();
@@ -274,7 +296,7 @@ export function createDrillView(ctx) {
     $('#drill-skip').addEventListener('click', () => {
       stopSpeaking();
       ctx.state.drill.skip();
-      focusedSquare = ctx.state.drill.selected || 'a1';
+      focusedSquare = ctx.state.drill.selected || (ctx.state.drill.flipped ? 'h8' : 'a1');
       boardAnimator.reset();
       if (!ctx.state.drill.finished) showCompanion('lesson-skipped');
       render();
@@ -292,6 +314,9 @@ export function createDrillView(ctx) {
     render,
     bindDrag,
     bindEvents,
-    cancelDrag: () => drillDrag?.cancel(),
+    cancelDrag: () => {
+      drillDrag?.cancel();
+      clearCausalOverlay(board);
+    },
   };
 }

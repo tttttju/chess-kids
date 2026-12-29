@@ -6,7 +6,8 @@ import { pieces } from './courses.js';
 import { text } from './text.js';
 import { reviewFacts, gameHighlights } from './review.js';
 import { analyzeReview } from './review-analysis.js';
-import { loadLocalMatch, saveLocalMatch, clearLocalMatch } from './storage.js';
+import { loadLocalMatch, saveLocalMatch, clearLocalMatch, loadMistakes, saveMistakes } from './storage.js';
+import { pickAutoMistakeFromAnalysis, recordMistake } from './adaptive.js';
 
 export const LOCAL_ORIENTATIONS = Object.freeze(['face-to-face', 'flip-turn']);
 export const LOCAL_CHILD_SIDES = Object.freeze(['w', 'b', 'both']);
@@ -526,8 +527,10 @@ export class LocalMatch {
         });
         if (cancelled || !isCurrent()) return;
         this.analysis = analysis;
-        if (analysis.length) this.analysisStatus = 'ready';
-        else if (failed > 0 || (sawNull && !sawResult)) this.analysisStatus = 'unavailable';
+        if (analysis.length) {
+          this.analysisStatus = 'ready';
+          this.#autoEnrollMistake(analysis, playerColor);
+        } else if (failed > 0 || (sawNull && !sawResult)) this.analysisStatus = 'unavailable';
         else this.analysisStatus = 'ready';
         this.onChange();
       } catch {
@@ -536,5 +539,17 @@ export class LocalMatch {
         this.onChange();
       }
     })();
+  }
+
+  #autoEnrollMistake(analysis, side) {
+    if (!this.storage) return;
+    try {
+      const input = pickAutoMistakeFromAnalysis(analysis, side);
+      if (!input) return;
+      const current = loadMistakes(this.storage);
+      saveMistakes(this.storage, recordMistake(current, input));
+    } catch {
+      /* mistakes notebook is non-authoritative and stays silent on failure */
+    }
   }
 }

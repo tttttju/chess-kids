@@ -20,7 +20,13 @@ import {
 } from './storage.js';
 import { CORNER_ACCESSORIES, resolveCornerPrefs } from './rewards.js';
 import { lessonDifficulty } from './progress.js';
-import { recordMistake, recordCleanPass, lessonMistakeId } from './adaptive.js';
+import {
+  recordMistake,
+  recordCleanPass,
+  lessonMistakeId,
+  gameMistakeId,
+  analysisItemToMistakeInput,
+} from './adaptive.js';
 import { DrillSession } from './drill.js';
 import { PwaController } from './pwa.js';
 import { ProfileSession } from './profile-session.js';
@@ -35,6 +41,7 @@ import { createPracticeView } from './ui/practice-view.js';
 import { createOnlineView } from './ui/online-view.js';
 import { createDrillView } from './ui/drill-view.js';
 import { createProfileView } from './ui/profile-view.js';
+import { createReviewRetryDialog } from './ui/review-retry-dialog.js';
 
 let rawStorage;
 try {
@@ -132,6 +139,8 @@ function pauseTransient() {
   views.drill?.cancelDrag();
   views.practice?.cancelDrag();
   views.online?.cancelDrag();
+  views.retryDialog?.cancelDrag();
+  views.retryDialog?.close();
   views.online?.suspendLocal?.();
   views.lesson?.closePreview();
   views.practice?.cancelIdle();
@@ -164,6 +173,26 @@ function startMistakeReview(entry) {
   pendingMistakeReview = entry;
   if (window.location.hash === '#drill') showPage();
   else window.location.hash = '#drill';
+}
+
+function isAnalysisInMistakes(item, side) {
+  if (!state.storage || !item) return false;
+  const input = analysisItemToMistakeInput(item, side);
+  if (!input) return false;
+  const id = gameMistakeId(input.fen, input.best);
+  return loadMistakes(state.storage).some((entry) => entry && !entry.resolved && entry.id === id);
+}
+
+function addAnalysisToMistakes(item, side) {
+  if (!state.storage || !item) return false;
+  const input = analysisItemToMistakeInput(item, side);
+  if (!input) return false;
+  const current = loadMistakes(state.storage);
+  return saveMistakes(state.storage, recordMistake(current, input));
+}
+
+function openReviewRetry(item, side, callbacks) {
+  views.retryDialog?.open(item, side, callbacks);
 }
 
 function syncThemeToggle(appearance) {
@@ -212,6 +241,11 @@ const ctx = {
   noteLessonMistake,
   noteLessonCleanPass,
   startMistakeReview,
+  openReviewRetry,
+  addAnalysisToMistakes,
+  addAnalysisToMistake: addAnalysisToMistakes,
+  isAnalysisInMistakes,
+  hasAnalysisMistake: isAnalysisInMistakes,
   applyCorner,
   companion: { lesson: lessonCompanion, practice: practiceCompanion },
   flushBusiness,
@@ -254,6 +288,7 @@ function fillStaticText() {
   views.drill.fillText();
   views.practice.fillText();
   views.online.fillText();
+  views.retryDialog.fillText();
 }
 
 function initBusiness() {
@@ -341,6 +376,7 @@ function initBusiness() {
   views.drill = createDrillView(ctx);
   views.practice = createPracticeView(ctx);
   views.online = createOnlineView(ctx);
+  views.retryDialog = createReviewRetryDialog(ctx);
   views.lesson.setInitialFocus(state.session.selected || 'a1');
   views.practice.resetFocus();
   views.overview.bindEvents();
@@ -352,6 +388,8 @@ function initBusiness() {
   views.practice.bindEvents();
   views.online.bindDrag();
   views.online.bindEvents();
+  views.retryDialog.bindDrag();
+  views.retryDialog.bindEvents();
   $('#promotion-cancel').addEventListener('click', () => promotionDialog.close());
   $('#pwa-update-apply').addEventListener('click', () => {
     if (state.switching) {

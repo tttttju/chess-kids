@@ -15,6 +15,7 @@ import {
 } from './lesson.js';
 import { loadMistakes, saveMistakes } from './storage.js';
 import { buildDailyDrill, activeMistakes, materializeMistake, recordMistake, recordCleanPass } from './adaptive.js';
+import { ReviewRetrySession } from './review-retry.js';
 
 export class DrillSession {
   constructor(storage) {
@@ -27,6 +28,7 @@ export class DrillSession {
     this.mistakes = loadMistakes(storage);
     this.finished = false;
     this.board = null;
+    this.retrySession = null;
     this.moves = [];
     this.selected = null;
     this.solved = false;
@@ -64,6 +66,7 @@ export class DrillSession {
   #openCurrent() {
     const item = this.current;
     if (!item) {
+      this.retrySession = null;
       this.board = null;
       this.moves = [];
       this.selected = null;
@@ -74,6 +77,19 @@ export class DrillSession {
       this.feedback = '';
       return;
     }
+    if (item.mistakeSource === 'game') {
+      this.retrySession = new ReviewRetrySession(item);
+      this.board = this.retrySession.board;
+      this.moves = this.retrySession.moves;
+      this.selected = this.retrySession.selected;
+      this.solved = false;
+      this.itemErrors = 0;
+      this.hintLevel = 0;
+      this.usedDemo = false;
+      this.feedback = this.retrySession.feedback;
+      return;
+    }
+    this.retrySession = null;
     this.board = createBoard(item.course, item.phase);
     this.moves = [];
     this.solved = false;
@@ -103,11 +119,22 @@ export class DrillSession {
   get goal() {
     return this.course?.[this.phase]?.goal || null;
   }
+  get flipped() {
+    return Boolean(this.retrySession?.flipped);
+  }
+  get lastCausal() {
+    return this.retrySession?.lastCausal || null;
+  }
+  get side() {
+    return this.retrySession?.side || 'w';
+  }
   get instruction() {
+    if (this.retrySession) return this.retrySession.instruction;
     if (!this.course) return '';
     return this.course[this.phase]?.instruction || this.course.instruction || '';
   }
   get lastMove() {
+    if (this.retrySession) return this.retrySession.lastMove;
     const move = this.moves.at(-1);
     return move ? { from: move.from, to: move.to } : null;
   }
@@ -127,11 +154,13 @@ export class DrillSession {
     return this.goal?.type === 'claim-draw' && !this.solved && claimReady(this.goal, this.board);
   }
   get clueSquares() {
+    if (this.retrySession) return this.retrySession.clueSquares;
     if (this.solved || this.hintLevel < 2 || !this.course) return [];
     const from = this.selected ? [this.selected] : movableSquares(this.board);
     return [...new Set(from.flatMap((square) => clueSquares(this.course, this.board, this.goal, square)))];
   }
   get hintText() {
+    if (this.retrySession) return this.retrySession.hintText;
     if (this.solved || !this.hintLevel || !this.course) return '';
     if (this.hintLevel === 3) return demonstration(this.course, this.board, this.goal);
     const hints = this.course.hints || pieces[this.course.piece]?.hints || [];
@@ -158,20 +187,31 @@ export class DrillSession {
     } else {
       this.mistakes = recordMistake(
         this.mistakes,
-        item.mistakeSource === 'generated'
+        item.mistakeSource === 'game'
           ? {
-              source: 'generated',
-              template: item.template,
-              seed: item.seed,
+              source: 'game',
+              fen: item.fen,
+              side: item.side,
+              played: item.played,
+              best: item.best,
+              kind: item.kind,
               knowledge: item.knowledge,
               difficulty: item.difficulty,
             }
-          : {
-              source: 'lesson',
-              lessonId: item.lessonId,
-              knowledge: item.knowledge,
-              difficulty: item.difficulty,
-            },
+          : item.mistakeSource === 'generated'
+            ? {
+                source: 'generated',
+                template: item.template,
+                seed: item.seed,
+                knowledge: item.knowledge,
+                difficulty: item.difficulty,
+              }
+            : {
+                source: 'lesson',
+                lessonId: item.lessonId,
+                knowledge: item.knowledge,
+                difficulty: item.difficulty,
+              },
         this.day,
       );
     }
@@ -183,6 +223,22 @@ export class DrillSession {
     if (this.solved) {
       this.feedback = text.feedback.alreadySolved;
       return;
+    }
+    if (this.retrySession) {
+      const result = this.retrySession.tap(square, promotion);
+      if (result?.status === 'choose-promotion') return result;
+      this.board = this.retrySession.board;
+      this.moves = this.retrySession.moves;
+      this.selected = this.retrySession.selected;
+      this.feedback = this.retrySession.feedback;
+      if (result?.status === 'same-mistake' || result?.status === 'retry' || result?.status === 'illegal') {
+        this.itemErrors++;
+      }
+      if (result?.status === 'solved' && !this.solved) {
+        this.solved = true;
+        this.#persistSolvedOutcome();
+      }
+      return result;
     }
     if (this.notationChoices.length) {
       this.feedback = text.feedback.notationPickChoice;
@@ -251,6 +307,12 @@ export class DrillSession {
 
   hint() {
     if (this.finished || this.solved || !this.current) return;
+    if (this.retrySession) {
+      this.retrySession.hint();
+      this.hintLevel = this.retrySession.hintLevel;
+      if (this.hintLevel >= 2) this.usedDemo = true;
+      return;
+    }
     this.hintLevel = Math.min(3, this.hintLevel + 1);
     if (this.hintLevel === 3) this.usedDemo = true;
   }

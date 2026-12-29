@@ -6,9 +6,14 @@ import { STORAGE_KEYS, PERSONAL_KEYS, isPersonalKey, loadMistakes, saveMistakes 
 import {
   DAILY_DRILL_COUNT,
   lessonMistakeId,
+  gameMistakeId,
+  knowledgeForAnalysisKind,
+  analysisItemToMistakeInput,
+  pickAutoMistakeFromAnalysis,
   recordMistake,
   recordCleanPass,
   activeMistakes,
+  materializeMistake,
   buildDailyDrill,
 } from '../src/adaptive.js';
 import { DrillSession } from '../src/drill.js';
@@ -288,4 +293,108 @@ test('扩展 18 模板接入自适应每日练与 DrillSession：按掌握度抽
   assert.equal(drill.finished, true);
   assert.equal(drill.progress.solvedCount, 5);
   assert.equal(drill.progress.cleanCount, 5);
+});
+
+test('实战错题（source: game）转换、优先级挑错、物化、每日 5 题抽题与黑方两次独立通过毕业', () => {
+  const blackMateFen = '6k1/5ppp/8/8/8/8/5PPP/r5K1 b - - 0 1';
+  const blackMateAnalysis = {
+    grade: 'blunder',
+    kind: 'missed-mate',
+    fen: '6k1/5ppp/8/8/8/8/r4PPP/6K1 b - - 0 1',
+    played: { from: 'a2', to: 'a3' },
+    suggested: { from: 'a2', to: 'a1' },
+    loss: 950,
+    completedDepth: 12,
+  };
+  const materialBlunder = {
+    grade: 'blunder',
+    kind: 'material-loss',
+    fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+    played: { from: 'a1', to: 'a2' },
+    suggested: { from: 'a1', to: 'a8' },
+    loss: 1200,
+    completedDepth: 12,
+  };
+  const inaccuracyItem = {
+    grade: 'inaccuracy',
+    kind: 'position-loss',
+    fen: '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1',
+    played: { from: 'a1', to: 'b1' },
+    suggested: { from: 'a1', to: 'a8' },
+    loss: 150,
+    completedDepth: 12,
+  };
+  const goodItem = {
+    grade: 'good',
+    kind: 'good-move',
+    fen: blackMateFen,
+    played: { from: 'a1', to: 'f1' },
+    suggested: { from: 'a1', to: 'f1' },
+    loss: 0,
+    completedDepth: 12,
+  };
+
+  assert.equal(knowledgeForAnalysisKind('missed-mate'), 'checkmate');
+  assert.equal(knowledgeForAnalysisKind('material-loss'), 'capture-safety');
+  assert.equal(knowledgeForAnalysisKind('position-loss'), 'tactic-combo');
+  assert.equal(analysisItemToMistakeInput(goodItem, 'b'), null);
+
+  // pickAutoMistakeFromAnalysis prefers missed-mate over material-loss even with smaller loss, and skips inaccuracy/good.
+  const picked = pickAutoMistakeFromAnalysis([goodItem, inaccuracyItem, materialBlunder, blackMateAnalysis], 'b');
+  assert.ok(picked);
+  assert.equal(picked.source, 'game');
+  assert.equal(picked.kind, 'missed-mate');
+  assert.equal(picked.side, 'b');
+  assert.deepEqual(picked.best, { from: 'a2', to: 'a1' });
+  assert.equal(pickAutoMistakeFromAnalysis([goodItem, inaccuracyItem], 'w'), null);
+
+  // Record & materialize due black-side game mistake.
+  const storage = memory();
+  const list = recordMistake([], picked, DAY - 2);
+  const expectedId = gameMistakeId(picked.fen, picked.best);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, expectedId);
+  assert.equal(saveMistakes(storage, list), true);
+
+  const materialized = materializeMistake(list[0]);
+  assert.equal(materialized.source, 'mistake');
+  assert.equal(materialized.mistakeSource, 'game');
+  assert.equal(materialized.course, null);
+  assert.equal(materialized.side, 'b');
+  assert.equal(materialized.fen, picked.fen);
+
+  // buildDailyDrill puts the due game mistake into Slot Group 1 cleanly.
+  const daily = buildDailyDrill({ records: emptyRecords(), mistakes: list, day: DAY });
+  assert.equal(daily.length, DAILY_DRILL_COUNT);
+  assert.equal(daily[0].id, expectedId);
+  assert.equal(daily[0].mistakeSource, 'game');
+
+  // Pass 1 in DrillSession: black-side flipped board, causal overlay present, clean pass -> streak = 1, not yet resolved.
+  const drill1 = new DrillSession(storage);
+  drill1.startMistake(list[0], { day: DAY });
+  assert.equal(drill1.flipped, true);
+  assert.equal(drill1.side, 'b');
+  assert.equal(drill1.lastCausal.kind, 'retry-played');
+  drill1.click('a2');
+  drill1.click('a1');
+  assert.equal(drill1.solved, true);
+
+  const afterPass1 = loadMistakes(storage);
+  assert.equal(afterPass1.length, 1);
+  assert.equal(afterPass1[0].streak, 1);
+  assert.equal(afterPass1[0].resolved, false);
+
+  // Pass 2 cleanly -> graduates (resolved: true)!
+  const drill2 = new DrillSession(storage);
+  drill2.startMistake(afterPass1[0], { day: DAY + 3 });
+  assert.equal(drill2.flipped, true);
+  drill2.click('a2');
+  drill2.click('a1');
+  assert.equal(drill2.solved, true);
+
+  const afterPass2 = loadMistakes(storage);
+  assert.equal(afterPass2.length, 1);
+  assert.equal(afterPass2[0].streak, 2);
+  assert.equal(afterPass2[0].resolved, true);
+  assert.equal(activeMistakes(afterPass2, DAY + 3).length, 0);
 });

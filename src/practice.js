@@ -11,10 +11,13 @@ import {
   clearGame,
   loadPreferences,
   savePreferences,
+  loadMistakes,
+  saveMistakes,
   newGameId,
   savePracticeResult,
   updatePracticeAnalysis,
 } from './storage.js';
+import { pickAutoMistakeFromAnalysis, recordMistake } from './adaptive.js';
 import { analyzeReview } from './review-analysis.js';
 
 export const COMBOS = [
@@ -613,6 +616,7 @@ export class PracticeGame {
             this.dirty.analysis = { id, analysis };
             this.storageNotice = text.storage.unavailable;
           }
+          this.#autoEnrollMistake(analysis, playerColor);
         }
         this.onChange();
       })
@@ -621,6 +625,18 @@ export class PracticeGame {
         this.analysisStatus = 'unavailable';
         this.onChange();
       });
+  }
+
+  #autoEnrollMistake(analysis, side) {
+    if (!this.storage) return;
+    try {
+      const input = pickAutoMistakeFromAnalysis(analysis, side);
+      if (!input) return;
+      const current = loadMistakes(this.storage);
+      saveMistakes(this.storage, recordMistake(current, input));
+    } catch {
+      /* mistakes notebook is non-authoritative and stays silent on failure */
+    }
   }
 
   #result() {

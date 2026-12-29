@@ -112,8 +112,11 @@ export function createOnlineView(ctx) {
 
   let localFocus = 'a1';
   let localDrag = null;
+  const fixedRetryKeys = new Set();
   const boardAnimator = createBoardAnimator();
   const localAnimator = createBoardAnimator();
+
+  const retryKeyOf = (item) => `${item?.fen || ''}|${item?.played?.from || ''}${item?.played?.to || ''}`;
 
   const localMatch = new LocalMatch(ctx.state.storage, ctx.state.engine, {
     onChange: () => {
@@ -360,16 +363,49 @@ export function createOnlineView(ctx) {
         : status === 'unavailable'
           ? text.localMatch.analysisUnavailable
           : '';
+    const reviewSide = localMatch.reviewSide;
     $('#local-analysis-list').replaceChildren(
       ...localMatch.analysis.map((item) => {
         const grade = normalizeAnalysisGrade(item);
+        const key = retryKeyOf(item);
         const entry = document.createElement('li');
         entry.dataset.grade = grade;
         const copy = element('div', 'analysis-copy', '');
-        copy.append(
-          element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]),
-          element('p', '', analysisText(item)),
-        );
+        const badgeRow = element('div', 'analysis-badges', '');
+        badgeRow.append(element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]));
+        if (fixedRetryKeys.has(key)) {
+          badgeRow.append(element('span', 'review-fixed-badge', text.reviewRetry.fixedBadge));
+        }
+        copy.append(badgeRow, element('p', '', analysisText(item)));
+        if (grade !== 'good') {
+          const actions = element('div', 'analysis-actions', '');
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'secondary analysis-retry-btn';
+          retryBtn.textContent = text.reviewRetry.button;
+          retryBtn.addEventListener('click', () => {
+            ctx.openReviewRetry?.(item, reviewSide, {
+              opener: retryBtn,
+              onSolved: () => {
+                fixedRetryKeys.add(key);
+                renderLocalReview();
+              },
+              onSavedMistake: () => renderLocalReview(),
+            });
+          });
+          const inMistakes = Boolean(ctx.isAnalysisInMistakes?.(item, reviewSide));
+          const mistakeBtn = document.createElement('button');
+          mistakeBtn.type = 'button';
+          mistakeBtn.className = 'secondary analysis-mistake-btn';
+          mistakeBtn.textContent = inMistakes ? text.reviewRetry.inMistakes : text.reviewRetry.addMistake;
+          mistakeBtn.disabled = inMistakes;
+          mistakeBtn.setAttribute('aria-pressed', String(inMistakes));
+          mistakeBtn.addEventListener('click', () => {
+            if (ctx.addAnalysisToMistakes?.(item, reviewSide)) renderLocalReview();
+          });
+          actions.append(retryBtn, mistakeBtn);
+          copy.append(actions);
+        }
         entry.append(copy, miniBoard(item.fen));
         return entry;
       }),

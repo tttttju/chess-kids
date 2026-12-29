@@ -901,6 +901,36 @@
       <div id="promotion-options"></div>
       <button id="promotion-cancel" class="secondary"></button>
     </dialog>
+    <dialog id="review-retry-dialog" class="profile-dialog retry-dialog" aria-labelledby="retry-title">
+      <div class="retry-dialog-head">
+        <div>
+          <span id="retry-tag" class="tag"></span>
+          <h2 id="retry-title"></h2>
+        </div>
+        <span id="retry-stamp" class="ceremony-stamp retry-stamp" aria-hidden="true" hidden></span>
+      </div>
+      <div class="retry-layout">
+        <div class="retry-board-wrap">
+          <div class="board-frame">
+            <div class="board-coords board-coords-ranks" id="retry-ranks" aria-hidden="true"></div>
+            <div class="board-coords board-coords-files" id="retry-files" aria-hidden="true"></div>
+            <div class="board" id="retry-board"></div>
+          </div>
+          <p id="retry-caption" class="caption"></p>
+        </div>
+        <div class="retry-side">
+          <p id="retry-feedback" class="feedback" role="status" aria-live="polite"></p>
+          <p id="retry-hint-text" class="hint-text" aria-live="polite"></p>
+          <p id="retry-mistake-note" class="storage" role="status" aria-live="polite" hidden></p>
+          <div class="retry-actions">
+            <button id="retry-hint" class="secondary" type="button"></button>
+            <button id="retry-reset" class="secondary" type="button"></button>
+            <button id="retry-add-mistake" class="secondary" type="button"></button>
+            <button id="retry-close" class="primary" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
     <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
       <div class="profile-dialog-head">
         <h2 id="profile-dialog-title"></h2>

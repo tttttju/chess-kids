@@ -2,12 +2,75 @@
 import { lessons, knowledge } from './courses.js';
 import { lessonStatus, isRetestDue, localDay, lessonDifficulty, knowledgeMastery } from './progress.js';
 import { TEMPLATES, generatePuzzle } from './puzzle-generator.js';
+import { RulesGame } from './rules.js';
+import { normalizeAnalysisGrade } from './storage.js';
+import { textHash } from './voice-player.js';
 import { text } from './text.js';
 
 export const DAILY_DRILL_COUNT = 5;
 
+const GAME_MISTAKE_KINDS = ['missed-mate', 'material-loss', 'position-loss'];
+const AUTO_MISTAKE_PRIORITY = { 'missed-mate': 0, 'material-loss': 1, 'position-loss': 2 };
+
+const simpleMove = (move) => ({
+  from: move.from,
+  to: move.to,
+  ...(move.promotion ? { promotion: move.promotion } : {}),
+});
+
 export const lessonMistakeId = (lessonId) => `lesson:${lessonId}`;
 export const generatedMistakeId = (template, seed) => `gen:${template}:${seed >>> 0}`;
+export const gameMistakeId = (fen, best) =>
+  `game:${textHash(String(fen || ''))}:${best?.from || ''}${best?.to || ''}${best?.promotion || ''}`;
+
+export function knowledgeForAnalysisKind(kind) {
+  if (kind === 'missed-mate') return 'checkmate';
+  if (kind === 'material-loss') return 'capture-safety';
+  return 'tactic-combo';
+}
+
+export function analysisItemToMistakeInput(item, side) {
+  if (!item || typeof item !== 'object') return null;
+  const grade = normalizeAnalysisGrade(item);
+  if (grade === 'good' || item.kind === 'good-move') return null;
+  const best = item.best || item.suggested;
+  if (!item.fen || !item.played || !best) return null;
+  let resolvedSide = side === 'w' || side === 'b' ? side : null;
+  if (!resolvedSide) {
+    try {
+      resolvedSide = new RulesGame(item.fen).turn;
+    } catch {
+      return null;
+    }
+  }
+  const kind = GAME_MISTAKE_KINDS.includes(item.kind) ? item.kind : 'position-loss';
+  return {
+    source: 'game',
+    fen: item.fen,
+    side: resolvedSide,
+    played: simpleMove(item.played),
+    best: simpleMove(best),
+    kind,
+    knowledge: knowledgeForAnalysisKind(kind),
+    difficulty: kind === 'missed-mate' ? 2 : grade === 'blunder' ? 2 : 3,
+  };
+}
+
+export function pickAutoMistakeFromAnalysis(analysis, side) {
+  if (!Array.isArray(analysis) || !analysis.length) return null;
+  const blunders = analysis
+    .filter((item) => item && normalizeAnalysisGrade(item) === 'blunder' && item.kind !== 'good-move')
+    .sort(
+      (a, b) =>
+        (AUTO_MISTAKE_PRIORITY[a.kind] ?? 9) - (AUTO_MISTAKE_PRIORITY[b.kind] ?? 9) ||
+        (Number(b.loss) || 0) - (Number(a.loss) || 0),
+    );
+  for (const candidate of blunders) {
+    const input = analysisItemToMistakeInput(candidate, side);
+    if (input) return input;
+  }
+  return null;
+}
 
 export function generatedToCourse(puzzle) {
   return {
@@ -25,37 +88,71 @@ export function generatedToCourse(puzzle) {
 
 export function recordMistake(mistakes, item, day = localDay()) {
   const list = Array.isArray(mistakes) ? mistakes.slice() : [];
-  if (!item || (item.source !== 'lesson' && item.source !== 'generated')) return list;
-  const id = item.source === 'lesson' ? lessonMistakeId(item.lessonId) : generatedMistakeId(item.template, item.seed);
+  if (!item || (item.source !== 'lesson' && item.source !== 'generated' && item.source !== 'game')) return list;
+  let id;
+  let updated;
+  if (item.source === 'lesson') {
+    id = lessonMistakeId(item.lessonId);
+    const index = list.findIndex((entry) => entry && entry.id === id);
+    const existing = index >= 0 ? list[index] : null;
+    updated = {
+      id,
+      source: 'lesson',
+      lessonId: item.lessonId,
+      knowledge: item.knowledge,
+      difficulty: item.difficulty || 1,
+      wrongCount: (existing?.wrongCount || 0) + 1,
+      streak: 0,
+      lastSeenDay: day,
+      dueDay: day + 1,
+      resolved: false,
+    };
+    if (index >= 0) list[index] = updated;
+    else list.push(updated);
+    return list;
+  }
+  if (item.source === 'generated') {
+    id = generatedMistakeId(item.template, item.seed);
+    const index = list.findIndex((entry) => entry && entry.id === id);
+    const existing = index >= 0 ? list[index] : null;
+    updated = {
+      id,
+      source: 'generated',
+      template: item.template,
+      seed: item.seed >>> 0,
+      knowledge: item.knowledge,
+      difficulty: item.difficulty || 2,
+      wrongCount: (existing?.wrongCount || 0) + 1,
+      streak: 0,
+      lastSeenDay: day,
+      dueDay: day + 1,
+      resolved: false,
+    };
+    if (index >= 0) list[index] = updated;
+    else list.push(updated);
+    return list;
+  }
+  const best = item.best || item.suggested;
+  if (!item.fen || !item.side || !item.played || !best || !GAME_MISTAKE_KINDS.includes(item.kind)) return list;
+  id = gameMistakeId(item.fen, best);
   const index = list.findIndex((entry) => entry && entry.id === id);
   const existing = index >= 0 ? list[index] : null;
-  const updated =
-    item.source === 'lesson'
-      ? {
-          id,
-          source: 'lesson',
-          lessonId: item.lessonId,
-          knowledge: item.knowledge,
-          difficulty: item.difficulty || 1,
-          wrongCount: (existing?.wrongCount || 0) + 1,
-          streak: 0,
-          lastSeenDay: day,
-          dueDay: day + 1,
-          resolved: false,
-        }
-      : {
-          id,
-          source: 'generated',
-          template: item.template,
-          seed: item.seed >>> 0,
-          knowledge: item.knowledge,
-          difficulty: item.difficulty || 2,
-          wrongCount: (existing?.wrongCount || 0) + 1,
-          streak: 0,
-          lastSeenDay: day,
-          dueDay: day + 1,
-          resolved: false,
-        };
+  updated = {
+    id,
+    source: 'game',
+    fen: item.fen,
+    side: item.side,
+    played: simpleMove(item.played),
+    best: simpleMove(best),
+    kind: item.kind,
+    knowledge: item.knowledge || knowledgeForAnalysisKind(item.kind),
+    difficulty: item.difficulty || 2,
+    wrongCount: (existing?.wrongCount || 0) + 1,
+    streak: 0,
+    lastSeenDay: day,
+    dueDay: day + 1,
+    resolved: false,
+  };
   if (index >= 0) list[index] = updated;
   else list.push(updated);
   return list;
@@ -129,6 +226,25 @@ export function materializeMistake(entry) {
       phase: 'practice',
     };
   }
+  if (entry.source === 'game') {
+    if (!entry.fen || !entry.played || !entry.best) return null;
+    return {
+      id: entry.id,
+      source: 'mistake',
+      mistakeId: entry.id,
+      mistakeSource: 'game',
+      fen: entry.fen,
+      side: entry.side,
+      played: entry.played,
+      best: entry.best,
+      kind: entry.kind,
+      title: text.adaptive.gameMistakeTitles[entry.kind] || text.adaptive.gameMistakeTitles['position-loss'],
+      knowledge: entry.knowledge,
+      difficulty: entry.difficulty,
+      course: null,
+      phase: 'practice',
+    };
+  }
   return null;
 }
 
@@ -150,7 +266,7 @@ export function buildDailyDrill({
     if (picked.length >= Math.min(2, count)) break;
     const item = materializeMistake(entry);
     if (!item || usedIds.has(item.id)) continue;
-    const fen = item.course[item.phase]?.fen;
+    const fen = item.fen || item.course?.[item.phase]?.fen;
     if (fen && usedFens.has(fen)) continue;
     usedIds.add(item.id);
     if (item.lessonId) usedIds.add(lessonMistakeId(item.lessonId));

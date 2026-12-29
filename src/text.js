@@ -191,7 +191,12 @@ export const text = {
     againButton: '再练一组 5 题',
     mistakesLink: (n) => `去错题本（${n}）`,
     position: (i, total) => `第 ${i} 题 / 共 ${total} 题`,
-    badges: { mistake: '错题复习', generated: '自适应题', lesson: '巩固练习' },
+    badges: { mistake: '错题复习', generated: '自适应题', lesson: '巩固练习', game: '实战错题' },
+    gameMistakeTitles: {
+      'missed-mate': '实战错失将杀',
+      'material-loss': '实战保护棋子',
+      'position-loss': '实战找到更好一步',
+    },
     nextQuestion: '下一题',
     finishDrill: '查看本组总结',
     skipQuestion: '先跳过这题',
@@ -1134,5 +1139,42 @@ export const text = {
   causal: {
     showCounter: '看反例',
     playingCounter: '正在演示反例…',
+  },
+
+  reviewRetry: {
+    button: '再试这一步',
+    addMistake: '收进错题本',
+    inMistakes: '已入错题本',
+    fixedBadge: '已修正',
+    dialogTag: '互动复盘',
+    dialogTitle: '再试这一步',
+    caption: (side) => `轮到${side === 'b' ? '黑' : '白'}方走棋 · 红色虚线是你刚才走的棋`,
+    intro: (kind, from, to) => {
+      const move = from && to ? `${from}-${to}` : '刚才这一步';
+      if (kind === 'missed-mate') return `刚才你走了 ${move}，其实这里有机会一步将死对手，试试看！`;
+      if (kind === 'material-loss') return `刚才你走了 ${move}，容易丢失棋子。想想有没有更稳妥或更强的一步？`;
+      return `刚才你走了 ${move}，局面有些被动。试着找出更主动的一步！`;
+    },
+    pickPiece: (side) => `先点${side === 'b' ? '黑' : '白'}方自己的棋子，再点要去的格子。`,
+    selectPiece: (name) => `选好了${name}，想想它走到哪里更好。`,
+    cannotMove: (name) => `${name}现在不能走，换一枚棋子试试。`,
+    illegal: '这一步不符合规则，再观察一下棋盘。',
+    sameMistake: (from, to) => `刚才实战中走的就是 ${from}-${to}，换一步更好的试试看！`,
+    retryUnsafe: '这一步还是容易让对方吃掉棋子，看看红箭头再想想！',
+    retry: '这一步还不够理想，再观察一下局面，也可以点「提示」。',
+    solvedBest: (from, to) => `太棒了！你找到了推荐好棋 ${from}-${to}！`,
+    solvedMate: (from, to) => `漂亮！你走 ${from}-${to} 直接将死了对手！`,
+    solvedAlternative: (from, to, bestFrom, bestTo) =>
+      bestFrom && bestTo
+        ? `走得很好！${from}-${to} 稳稳化解了问题（电脑还推荐了 ${bestFrom}-${bestTo} 可以对比看看）。`
+        : `走得很好！${from}-${to} 稳稳化解了问题！`,
+    alreadySolved: '这一步已经修正好啦！可以点「重来」再练一遍，或关闭回到复盘。',
+    hintFrom: (name, sq) => `提示：先看看 ${sq} 上的${name}，它能怎么走？`,
+    hintMove: (name, from, to) => `提示：试试把${name}从 ${from} 走到 ${to}。`,
+    hintBtn: '提示',
+    resetBtn: '重来',
+    closeBtn: '关闭',
+    mistakeAdded: '已收进错题本，明天「今天练 5 题」会陪你再复习！',
+    mistakeAddFailed: '错题本暂时无法保存，不影响你现在练习。',
   },
 };

@@ -70,7 +70,10 @@ export function createPracticeView(ctx) {
   let practiceCompanionState = 'setup';
   let practiceDrag = null;
   let lastStampedGameId = null;
+  const fixedRetryKeys = new Set();
   const boardAnimator = createBoardAnimator();
+
+  const retryKeyOf = (item) => `${item?.fen || ''}|${item?.played?.from || ''}${item?.played?.to || ''}`;
 
   function fillText() {
     $('#practice-setup-tag').textContent = text.practice.setupTag;
@@ -314,17 +317,49 @@ export function createPracticeView(ctx) {
     renderPracticeAnalysis();
   }
 
-  function fillAnalysis(list, analysis) {
+  function fillAnalysis(list, analysis, side, onRefresh) {
     list.replaceChildren(
       ...analysis.map((item) => {
         const grade = normalizeAnalysisGrade(item);
+        const key = retryKeyOf(item);
         const entry = document.createElement('li');
         entry.dataset.grade = grade;
         const copy = element('div', 'analysis-copy', '');
-        copy.append(
-          element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]),
-          element('p', '', analysisText(item)),
-        );
+        const badgeRow = element('div', 'analysis-badges', '');
+        badgeRow.append(element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]));
+        if (fixedRetryKeys.has(key)) {
+          badgeRow.append(element('span', 'review-fixed-badge', text.reviewRetry.fixedBadge));
+        }
+        copy.append(badgeRow, element('p', '', analysisText(item)));
+        if (grade !== 'good') {
+          const actions = element('div', 'analysis-actions', '');
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'secondary analysis-retry-btn';
+          retryBtn.textContent = text.reviewRetry.button;
+          retryBtn.addEventListener('click', () => {
+            ctx.openReviewRetry?.(item, side, {
+              opener: retryBtn,
+              onSolved: () => {
+                fixedRetryKeys.add(key);
+                onRefresh?.();
+              },
+              onSavedMistake: () => onRefresh?.(),
+            });
+          });
+          const inMistakes = Boolean(ctx.isAnalysisInMistakes?.(item, side));
+          const mistakeBtn = document.createElement('button');
+          mistakeBtn.type = 'button';
+          mistakeBtn.className = 'secondary analysis-mistake-btn';
+          mistakeBtn.textContent = inMistakes ? text.reviewRetry.inMistakes : text.reviewRetry.addMistake;
+          mistakeBtn.disabled = inMistakes;
+          mistakeBtn.setAttribute('aria-pressed', String(inMistakes));
+          mistakeBtn.addEventListener('click', () => {
+            if (ctx.addAnalysisToMistakes?.(item, side)) onRefresh?.();
+          });
+          actions.append(retryBtn, mistakeBtn);
+          copy.append(actions);
+        }
         entry.append(copy, miniBoard(item.fen));
         return entry;
       }),
@@ -348,7 +383,9 @@ export function createPracticeView(ctx) {
         : status === 'unavailable'
           ? text.practice.review.analysisUnavailable
           : '';
-    fillAnalysis($('#practice-analysis-list'), practice.analysis);
+    fillAnalysis($('#practice-analysis-list'), practice.analysis, practice.settings.side, () =>
+      renderPracticeAnalysis(),
+    );
   }
 
   function renderLastPractice(record) {
@@ -361,7 +398,9 @@ export function createPracticeView(ctx) {
     const analysis = record.analysis || [];
     const analysisPanel = $('#practice-last-analysis');
     analysisPanel.hidden = !analysis.length;
-    if (analysis.length) fillAnalysis($('#practice-last-analysis-list'), analysis);
+    if (analysis.length) {
+      fillAnalysis($('#practice-last-analysis-list'), analysis, record.settings.side, () => renderLastPractice(record));
+    }
   }
 
   function renderHistoryNotice(element, history) {
