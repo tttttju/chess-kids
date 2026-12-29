@@ -112,6 +112,128 @@ function prefersReducedMotion() {
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const SQUARE_RE = /^[a-h][1-8]$/;
+const CAUSAL_TONES = new Set(['danger', 'guide', 'tactic', 'block']);
+const SQUARE_TONES = new Set(['danger', 'block', 'pin', 'tactic']);
+
+// Pure coordinate mapping onto an 800x800 SVG board viewBox (each square 100x100).
+export function squareCenter(square, flipped = false) {
+  if (typeof square !== 'string' || !SQUARE_RE.test(square)) return null;
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const col = flipped ? 7 - file : file;
+  const row = flipped ? rank : 7 - rank;
+  return { x: col * 100 + 50, y: row * 100 + 50 };
+}
+
+export function clearCausalOverlay(container) {
+  if (!container) return;
+  for (const node of container.querySelectorAll(':scope > .board-causal-svg')) node.remove();
+}
+
+// Renders declarative causal arrows and square highlights inside a `.board` container.
+// Pure UI renderer: no chess rules or goal checks.
+export function renderCausalOverlay(container, causal, { flipped = false } = {}) {
+  clearCausalOverlay(container);
+  if (!container || !causal) return null;
+  const arrows = Array.isArray(causal.arrows) ? causal.arrows : [];
+  const squares = Array.isArray(causal.squares) ? causal.squares : [];
+  if (!arrows.length && !squares.length) return null;
+
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'board-causal-svg');
+  svg.setAttribute('viewBox', '0 0 800 800');
+  svg.setAttribute('aria-hidden', 'true');
+  if (causal.kind) svg.dataset.kind = causal.kind;
+
+  const idPrefix = `${container.id || 'board'}-causal-head`;
+  const usedTones = new Set(arrows.map((item) => (CAUSAL_TONES.has(item?.tone) ? item.tone : 'danger')));
+  if (usedTones.size) {
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    for (const tone of usedTones) {
+      const marker = document.createElementNS(SVG_NS, 'marker');
+      marker.setAttribute('id', `${idPrefix}-${tone}`);
+      marker.setAttribute('viewBox', '0 0 34 34');
+      marker.setAttribute('markerWidth', '34');
+      marker.setAttribute('markerHeight', '34');
+      marker.setAttribute('refX', '24');
+      marker.setAttribute('refY', '17');
+      marker.setAttribute('orient', 'auto');
+      marker.setAttribute('markerUnits', 'userSpaceOnUse');
+
+      const head = document.createElementNS(SVG_NS, 'path');
+      head.setAttribute('d', 'M 4 5 L 30 17 L 4 29 L 11 17 Z');
+      head.setAttribute('class', `causal-head causal-head-${tone}`);
+      marker.append(head);
+      defs.append(marker);
+    }
+    svg.append(defs);
+  }
+
+  for (const entry of squares) {
+    const center = squareCenter(entry?.square, flipped);
+    if (!center) continue;
+    const tone = SQUARE_TONES.has(entry.tone) ? entry.tone : 'danger';
+
+    const wash = document.createElementNS(SVG_NS, 'rect');
+    wash.setAttribute('x', String(center.x - 46));
+    wash.setAttribute('y', String(center.y - 46));
+    wash.setAttribute('width', '92');
+    wash.setAttribute('height', '92');
+    wash.setAttribute('rx', '10');
+    wash.setAttribute('class', `causal-square causal-square-${tone}`);
+
+    const ring = document.createElementNS(SVG_NS, 'circle');
+    ring.setAttribute('cx', String(center.x));
+    ring.setAttribute('cy', String(center.y));
+    ring.setAttribute('r', '42');
+    ring.setAttribute('class', `causal-ring causal-ring-${tone}`);
+
+    svg.append(wash, ring);
+  }
+
+  for (const item of arrows) {
+    const p1 = squareCenter(item?.from, flipped);
+    const p2 = squareCenter(item?.to, flipped);
+    if (!p1 || !p2) continue;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) continue;
+
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const startTrim = Math.min(22, dist * 0.25);
+    const endTrim = Math.min(28, dist * 0.3);
+    const x1 = (p1.x + ux * startTrim).toFixed(1);
+    const y1 = (p1.y + uy * startTrim).toFixed(1);
+    const x2 = (p2.x - ux * endTrim).toFixed(1);
+    const y2 = (p2.y - uy * endTrim).toFixed(1);
+
+    const tone = CAUSAL_TONES.has(item.tone) ? item.tone : 'danger';
+    const dashed = Boolean(item.dashed);
+
+    const halo = document.createElementNS(SVG_NS, 'line');
+    halo.setAttribute('x1', x1);
+    halo.setAttribute('y1', y1);
+    halo.setAttribute('x2', x2);
+    halo.setAttribute('y2', y2);
+    halo.setAttribute('class', `causal-shaft-halo${dashed ? ' is-dashed' : ''}`);
+
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    line.setAttribute('class', `causal-shaft causal-shaft-${tone}${dashed ? ' is-dashed' : ''}`);
+    line.setAttribute('marker-end', `url(#${idPrefix}-${tone})`);
+
+    svg.append(halo, line);
+  }
+
+  container.append(svg);
+  return svg;
+}
 
 function drawMoveTrail(container, fromEl, toEl, delay = 0) {
   const width = container.clientWidth;

@@ -6,7 +6,15 @@ import { nextLesson } from '../lesson.js';
 import { previewChapterFor } from '../lesson-preview.js';
 import { sfxForMove } from '../feedback.js';
 import { $, setButtonContent } from './dom.js';
-import { gridButtons, renderBoardCoords, attachDrag, askPromotion, createBoardAnimator } from './board-view.js';
+import {
+  gridButtons,
+  renderBoardCoords,
+  attachDrag,
+  askPromotion,
+  createBoardAnimator,
+  renderCausalOverlay,
+  clearCausalOverlay,
+} from './board-view.js';
 import { selectCourse } from './lesson-nav.js';
 
 const board = $('#board');
@@ -24,7 +32,51 @@ function squareLabel(square, occupant, isTarget, isClue, isLastMove) {
 export function createLessonView(ctx) {
   let focusedSquare = 'a1';
   let lessonDrag = null;
+  let causalTimer = null;
+  let demoTimers = [];
+  let demoActive = false;
   const boardAnimator = createBoardAnimator();
+
+  function isReducedMotion() {
+    return (
+      document.documentElement.classList.contains('reduce-motion') ||
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  function clearCausalTimer() {
+    clearTimeout(causalTimer);
+    causalTimer = null;
+  }
+
+  function syncCounterDemoButton() {
+    const btn = $('#lesson-counter-demo');
+    if (!btn) return;
+    const session = ctx.state.session;
+    const hasDemo = Boolean(session?.lastCausal?.counterDemo) && !session.solved;
+    btn.hidden = !hasDemo;
+    btn.disabled = demoActive;
+    btn.textContent = demoActive ? text.causal.playingCounter : text.causal.showCounter;
+  }
+
+  function cancelCounterDemo({ restore = false } = {}) {
+    for (const timer of demoTimers) clearTimeout(timer);
+    demoTimers = [];
+    if (!demoActive) return;
+    demoActive = false;
+    boardAnimator.reset();
+    syncCounterDemoButton();
+    if (restore) renderBoard();
+  }
+
+  function scheduleCausalAutoClear() {
+    clearCausalTimer();
+    if (!ctx.state.session?.lastCausal || demoActive) return;
+    causalTimer = setTimeout(() => {
+      causalTimer = null;
+      if (!demoActive) clearCausalOverlay(board);
+    }, 2600);
+  }
 
   function fillText() {
     $('#task-tag').textContent = text.task;
@@ -33,6 +85,8 @@ export function createLessonView(ctx) {
     setButtonContent($('#hint-button'), 'hint', text.button.hint);
     $('#skip-button').textContent = text.button.skip;
     $('#claim-button').textContent = text.button.claimDraw;
+    const counterBtn = $('#lesson-counter-demo');
+    if (counterBtn) counterBtn.textContent = text.causal.showCounter;
     setButtonContent($('#preview-button'), 'play', text.button.preview);
     $('#lesson-preview-close').textContent = text.preview.close;
     $('#lesson-preview-full').textContent = text.preview.openFull;
@@ -46,6 +100,8 @@ export function createLessonView(ctx) {
   }
 
   function openPreview() {
+    cancelCounterDemo({ restore: false });
+    clearCausalTimer();
     const chapter = previewChapterFor(ctx.state.session.course);
     if (!chapter || !previewDialog || !previewFrame) return;
     $('#lesson-preview-title').textContent = text.preview.title(chapter.title);
@@ -123,6 +179,7 @@ export function createLessonView(ctx) {
     checkButton.textContent = checking || status === 'mastered' ? text.button.checkAgain : text.button.check;
     skipButton.hidden = !checking || session.solved;
     claimButton.hidden = !session.claimable;
+    syncCounterDemoButton();
     hintButton.disabled = !session.hintsAvailable || progress.hintLevel >= 3;
     const previewButton = $('#preview-button');
     if (previewButton) previewButton.hidden = !previewChapterFor(course);
@@ -160,6 +217,81 @@ export function createLessonView(ctx) {
       context: `${session.course.id}:${session.phase}`,
       celebrateSquares,
     });
+    renderCausalOverlay(board, session.lastCausal, { flipped: false });
+    scheduleCausalAutoClear();
+  }
+
+  function playCounterDemo() {
+    const session = ctx.state.session;
+    const causal = session?.lastCausal;
+    const demo = causal?.counterDemo;
+    if (!demo || session.solved || !session.board?.clone || ctx.state.switching || ctx.state.frozen) return;
+    clearCausalTimer();
+    if (isReducedMotion()) {
+      renderCausalOverlay(board, causal, { flipped: false });
+      scheduleCausalAutoClear();
+      return;
+    }
+    cancelCounterDemo({ restore: false });
+    const preview = session.board.clone();
+    const tried = preview.move(demo.tryMove.from, demo.tryMove.to, demo.tryMove.promotion);
+    if (!tried) return;
+
+    demoActive = true;
+    syncCounterDemoButton();
+    const context = `${session.course.id}:${session.phase}`;
+    const renderPreview = (previewBoard, overlay, lastMove) => {
+      board.replaceChildren(
+        ...gridButtons(previewBoard, {
+          selected: null,
+          targets: new Set(),
+          clues: new Set(),
+          lastMove,
+          focus: focusedSquare,
+          onSquare: (square) => {
+            cancelCounterDemo({ restore: false });
+            clickSquare(square);
+          },
+          onNavigate: focusSquare,
+          label: squareLabel,
+        }),
+      );
+      boardAnimator.apply(board, previewBoard, { context });
+      renderCausalOverlay(board, overlay, { flipped: false });
+    };
+
+    renderPreview(preview, causal, { from: demo.tryMove.from, to: demo.tryMove.to });
+
+    demoTimers.push(
+      setTimeout(() => {
+        if (!demoActive) return;
+        const replied = preview.move(demo.replyMove.from, demo.replyMove.to, demo.replyMove.promotion);
+        if (!replied) {
+          cancelCounterDemo({ restore: true });
+          return;
+        }
+        renderPreview(
+          preview,
+          {
+            kind: 'hang',
+            arrows: [{ from: demo.replyMove.from, to: demo.replyMove.to, tone: 'danger' }],
+            squares: [{ square: demo.replyMove.to, tone: 'danger' }],
+            counterDemo: null,
+          },
+          { from: demo.replyMove.from, to: demo.replyMove.to },
+        );
+      }, 450),
+    );
+
+    demoTimers.push(
+      setTimeout(() => {
+        if (!demoActive) return;
+        demoActive = false;
+        demoTimers = [];
+        boardAnimator.reset();
+        render();
+      }, 1100),
+    );
   }
 
   function render(options) {
@@ -175,6 +307,8 @@ export function createLessonView(ctx) {
   function clickSquare(square, promotion) {
     const session = ctx.state.session;
     if (ctx.state.switching || ctx.state.frozen) return;
+    cancelCounterDemo({ restore: false });
+    clearCausalTimer();
     const before = {
       solved: session.solved,
       errors: session.record.errors,
@@ -197,6 +331,8 @@ export function createLessonView(ctx) {
   function chooseNotation(choice) {
     const session = ctx.state.session;
     if (ctx.state.switching || ctx.state.frozen) return;
+    cancelCounterDemo({ restore: false });
+    clearCausalTimer();
     const before = {
       solved: session.solved,
       errors: session.record.errors,
@@ -255,6 +391,7 @@ export function createLessonView(ctx) {
     const session = ctx.state.session;
     lessonDrag = attachDrag(board, {
       canStart: (square) =>
+        !demoActive &&
         !ctx.state.frozen &&
         !ctx.state.switching &&
         !session.solved &&
@@ -272,11 +409,16 @@ export function createLessonView(ctx) {
 
   function bindEvents() {
     $('#next-button').addEventListener('click', () => {
+      cancelCounterDemo({ restore: false });
+      clearCausalTimer();
       const next = nextLesson(ctx.state.session.course.id);
       if (next) selectCourse(next);
       else window.location.assign('./#courses');
     });
+    $('#lesson-counter-demo')?.addEventListener('click', playCounterDemo);
     $('#hint-button').addEventListener('click', () => {
+      cancelCounterDemo({ restore: false });
+      clearCausalTimer();
       const session = ctx.state.session;
       const beforeLevel = session.progress.hintLevel;
       session.hint();
@@ -288,11 +430,15 @@ export function createLessonView(ctx) {
       ctx.showCompanion('lesson', 'lesson-hint');
     });
     $('#check-button').addEventListener('click', () => {
+      cancelCounterDemo({ restore: false });
+      clearCausalTimer();
       ctx.state.session.check();
       afterAction();
       if (ctx.state.session.phase === 'check') ctx.showCompanion('lesson', 'lesson-check-start');
     });
     $('#skip-button').addEventListener('click', () => {
+      cancelCounterDemo({ restore: false });
+      clearCausalTimer();
       const session = ctx.state.session;
       const skipping = session.phase === 'check' && !session.solved;
       session.skipCheck();
@@ -301,6 +447,8 @@ export function createLessonView(ctx) {
       ctx.showCompanion('lesson', 'lesson-skipped');
     });
     $('#claim-button').addEventListener('click', () => {
+      cancelCounterDemo({ restore: false });
+      clearCausalTimer();
       const session = ctx.state.session;
       const beforeSolved = session.solved;
       const errors = session.record.errors;
@@ -326,6 +474,8 @@ export function createLessonView(ctx) {
       ctx.state.feedback.play(session.phase === 'check' && errors === 0 ? 'check-passed' : 'solved');
     });
     $('#reset').addEventListener('click', () => {
+      cancelCounterDemo({ restore: false });
+      clearCausalTimer();
       const session = ctx.state.session;
       const lessonId = session.course.id;
       session.restart();
@@ -365,7 +515,12 @@ export function createLessonView(ctx) {
     bindDrag,
     bindEvents,
     closePreview,
-    cancelDrag: () => lessonDrag?.cancel(),
+    cancelDrag: () => {
+      lessonDrag?.cancel();
+      clearCausalTimer();
+      cancelCounterDemo({ restore: false });
+      clearCausalOverlay(board);
+    },
   };
 }
 

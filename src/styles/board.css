@@ -567,3 +567,172 @@ html[data-appearance='night'] .star.star-occupied {
   font-size: 0.88rem;
   text-align: center;
 }
+
+/* W2: Board causal overlay */
+:root {
+  --causal-danger: #b83238;
+  --causal-danger-fill: rgba(184, 50, 56, 0.18);
+  --causal-guide: #1e6b63;
+  --causal-guide-fill: rgba(30, 107, 99, 0.16);
+  --causal-tactic: #b88222;
+  --causal-tactic-fill: rgba(215, 178, 103, 0.24);
+  --causal-block: #9a6c2e;
+  --causal-block-fill: rgba(154, 108, 46, 0.2);
+  --causal-halo: rgba(251, 248, 240, 0.78);
+}
+
+html[data-appearance='night'] {
+  --causal-danger: #f06c64;
+  --causal-danger-fill: rgba(240, 108, 100, 0.22);
+  --causal-guide: #5bc4b8;
+  --causal-guide-fill: rgba(91, 196, 184, 0.18);
+  --causal-tactic: #f2ca70;
+  --causal-tactic-fill: rgba(242, 202, 112, 0.22);
+  --causal-block: #dfb86e;
+  --causal-block-fill: rgba(223, 184, 110, 0.2);
+  --causal-halo: rgba(11, 21, 18, 0.78);
+}
+
+.board-causal-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
+  animation: causal-fade-in 180ms ease-out;
+}
+
+.causal-square {
+  stroke: none;
+}
+
+.causal-square-danger {
+  fill: var(--causal-danger-fill);
+}
+
+.causal-square-block,
+.causal-square-pin {
+  fill: var(--causal-block-fill);
+}
+
+.causal-square-tactic {
+  fill: var(--causal-tactic-fill);
+}
+
+.causal-ring {
+  fill: none;
+  stroke-width: 7;
+  opacity: 0.92;
+}
+
+.causal-ring-danger {
+  stroke: var(--causal-danger);
+  animation: causal-ring-pulse 1.25s ease-in-out infinite;
+}
+
+.causal-ring-block,
+.causal-ring-pin {
+  stroke: var(--causal-block);
+  stroke-dasharray: 14 9;
+  animation: causal-ring-pulse 1.4s ease-in-out infinite;
+}
+
+.causal-ring-tactic {
+  stroke: var(--causal-tactic);
+}
+
+.causal-shaft-halo {
+  fill: none;
+  stroke: var(--causal-halo);
+  stroke-width: 18;
+  stroke-linecap: round;
+  opacity: 0.82;
+}
+
+.causal-shaft-halo.is-dashed {
+  stroke-dasharray: 20 14;
+  stroke-width: 15;
+}
+
+.causal-shaft {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  opacity: 0.94;
+}
+
+.causal-shaft.is-dashed {
+  stroke-dasharray: 20 14;
+  stroke-width: 9.5;
+}
+
+.causal-shaft-danger {
+  stroke: var(--causal-danger);
+}
+
+.causal-shaft-guide {
+  stroke: var(--causal-guide);
+}
+
+.causal-shaft-tactic {
+  stroke: var(--causal-tactic);
+}
+
+.causal-shaft-block {
+  stroke: var(--causal-block);
+}
+
+.causal-head {
+  stroke: var(--causal-halo);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.causal-head-danger {
+  fill: var(--causal-danger);
+}
+
+.causal-head-guide {
+  fill: var(--causal-guide);
+}
+
+.causal-head-tactic {
+  fill: var(--causal-tactic);
+}
+
+.causal-head-block {
+  fill: var(--causal-block);
+}
+
+@keyframes causal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes causal-ring-pulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+
+.reduce-motion .board-causal-svg,
+.reduce-motion .causal-ring {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-causal-svg,
+  .causal-ring {
+    animation: none;
+  }
+}

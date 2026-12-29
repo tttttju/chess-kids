@@ -996,4 +996,9 @@ export const text = {
     resultUnavailable: '本次结果暂时无法保存，你仍然可以继续下棋。',
     damaged: '存档无法完整读取，原始记录已保留。可以继续练习；重新开始将替换该关存档。',
   },
+
+  causal: {
+    showCounter: '看反例',
+    playingCounter: '正在演示反例…',
+  },
 };
