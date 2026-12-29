@@ -64,8 +64,12 @@ export function normalizeLocalConfig(input = {}) {
   };
 }
 
-// Room code sanitization & invite link builder shared with online-view.js.
+// Room code sanitization, extraction & invite link builder shared with online-view.js.
 const ROOM_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
+const ROOM_QUERY_PATTERN = /[?&#]room=([^&#\s]+)/i;
+const ROOM_TOKEN_PATTERN =
+  /(?:^|[^A-Za-z0-9])([A-HJ-NP-Za-hj-np-z2-9]{3}[\s-]?[A-HJ-NP-Za-hj-np-z2-9]{3})(?:$|[^A-Za-z0-9])/;
+const CONFUSING_CHARS_PATTERN = /[01OoIi]/;
 
 export function sanitizeRoomCode(raw) {
   if (typeof raw !== 'string') return '';
@@ -80,13 +84,46 @@ export function isValidRoomCode(code) {
   return typeof code === 'string' && ROOM_CODE_PATTERN.test(code);
 }
 
-export function buildInviteUrl({ origin = '', pathname = '/', room = '', mode = 'family' } = {}) {
+// Extracts a 6-character room code from pasted invite links, WeChat snippets
+// (e.g. "房间码：K7M-2QX") or normal incremental typing.
+export function extractRoomCode(raw) {
+  if (typeof raw !== 'string') return '';
+  const queryMatch = raw.match(ROOM_QUERY_PATTERN);
+  if (queryMatch) {
+    try {
+      const fromQuery = sanitizeRoomCode(decodeURIComponent(queryMatch[1]));
+      if (isValidRoomCode(fromQuery)) return fromQuery;
+    } catch {
+      /* fall through to token scan */
+    }
+  }
+  const tokenMatch = raw.match(ROOM_TOKEN_PATTERN);
+  if (tokenMatch) {
+    const candidate = sanitizeRoomCode(tokenMatch[1]);
+    if (isValidRoomCode(candidate)) return candidate;
+  }
+  return sanitizeRoomCode(raw);
+}
+
+export function hasConfusingRoomChars(raw) {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 16 || /^https?:\/\//i.test(trimmed)) return false;
+  return CONFUSING_CHARS_PATTERN.test(trimmed);
+}
+
+export function buildInviteUrl({ origin = '', pathname = '/', room = '', mode = 'family', server = '' } = {}) {
   const code = sanitizeRoomCode(room);
   if (!isValidRoomCode(code)) return '';
   const safePath = typeof pathname === 'string' && pathname ? pathname : '/';
   const safeOrigin = typeof origin === 'string' ? origin : '';
-  const suffix = mode ? `&mode=${encodeURIComponent(mode)}` : '';
-  return `${safeOrigin}${safePath}#online?room=${code}${suffix}`;
+  const parts = [`room=${code}`];
+  if (mode) parts.push(`mode=${encodeURIComponent(mode)}`);
+  const cleanServer = typeof server === 'string' ? server.trim().replace(/\/+$/, '') : '';
+  if (/^wss?:\/\/\S+$/i.test(cleanServer)) {
+    parts.push(`server=${encodeURIComponent(cleanServer)}`);
+  }
+  return `${safeOrigin}${safePath}#online?${parts.join('&')}`;
 }
 
 function replaySavedRecord(saved) {

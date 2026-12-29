@@ -31,6 +31,10 @@
     margin-inline: auto;
   }
 
+  .online-turn-pill {
+    display: block;
+  }
+
   .tracks,
   .home-desk {
     grid-template-columns: 1fr;

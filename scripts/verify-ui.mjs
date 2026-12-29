@@ -100,7 +100,12 @@ try {
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
   const page = await browser.newPage();
-  page.on('dialog', (dialog) => dialog.accept());
+  let pageDialogAction = 'accept';
+  page.on('dialog', (dialog) => {
+    const action = pageDialogAction;
+    pageDialogAction = 'accept';
+    return action === 'dismiss' ? dialog.dismiss() : dialog.accept();
+  });
   await page.evaluateOnNewDocument(() => {
     window.__audioPlays = [];
     window.__speechSynthCalls = 0;
@@ -1520,6 +1525,8 @@ try {
   await page.waitForSelector('#online-waiting:not([hidden])', { timeout: 10000 });
   const room = await page.$eval('#online-room-code', (element) => element.textContent.trim());
   check(/^[A-HJ-NP-Z2-9]{6}$/.test(room), `房间码格式不正确：${room}`);
+  const qrOk = await page.evaluate(() => Boolean(document.querySelector('#online-qr svg.online-qr-svg path')));
+  check(qrOk, '联机等待页应渲染可扫码的 SVG 二维码');
   await page.setViewport({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(shots, 'online-waiting-phone.png'), fullPage: true });
@@ -1529,24 +1536,33 @@ try {
   check(overflowWaiting <= 1, `联机等待页在手机视口横向溢出 ${overflowWaiting}px`);
   await page.setViewport({ width: 1024, height: 768 });
 
-  await pageB.goto(base + '/#online', { waitUntil: 'networkidle0' });
-  await pageB.$eval(
-    '#online-server',
-    (element, value) => {
-      element.value = value;
-      element.dispatchEvent(new Event('input', { bubbles: true }));
-    },
-    relayUrl,
+  // Verify invite link with server param auto-fills both room and server cleanly.
+  await pageB.goto(`${base}/#online?room=${room}&mode=family&server=${encodeURIComponent(relayUrl)}`, {
+    waitUntil: 'networkidle0',
+  });
+  const invitePrefill = await pageB.evaluate(() => ({
+    room: document.querySelector('#online-room')?.value,
+    server: document.querySelector('#online-server')?.value,
+    notice: document.querySelector('#online-room-notice')?.textContent?.trim(),
+  }));
+  check(
+    invitePrefill.room === room && invitePrefill.server === relayUrl && invitePrefill.notice.includes(room),
+    `邀请链接应同时预填房间码与转发地址：${JSON.stringify(invitePrefill)}`,
   );
+
+  // Also verify pasting noisy text with prefix & hyphen extracts the 6-char room code and Enter submits.
   await pageB.$eval(
     '#online-room',
     (element, value) => {
       element.value = value;
       element.dispatchEvent(new Event('input', { bubbles: true }));
     },
-    room,
+    `房间码：${room.slice(0, 3)}-${room.slice(3)}`,
   );
-  await pageB.click('#online-join');
+  const cleanedRoom = await pageB.$eval('#online-room', (element) => element.value);
+  check(cleanedRoom === room, `粘贴带前缀和横杠的房间码应自动清洗为 ${room}，实际：${cleanedRoom}`);
+  await pageB.focus('#online-room');
+  await pageB.keyboard.press('Enter');
   await page.waitForSelector('#online-game:not([hidden])', { timeout: 10000 });
   await pageB.waitForSelector('#online-game:not([hidden])', { timeout: 10000 });
   const firstSquareB = await pageB.$eval('#online-board [data-square]', (element) => element.dataset.square);
@@ -1559,6 +1575,28 @@ try {
         .sort()
         .join(' '),
     );
+
+  // Test friendly 1-ply undo request & acceptance before continuing.
+  await page.click('#online-board [data-square="e2"]');
+  await page.click('#online-board [data-square="e4"]');
+  await pageB.waitForFunction(() => document.querySelector('#online-board [data-square="e4"] .piece'), {
+    timeout: 5000,
+  });
+  await page.waitForSelector('#online-undo:not([hidden])', { timeout: 5000 });
+  await page.click('#online-undo');
+  await pageB.waitForSelector('#online-undo-request:not([hidden])', { timeout: 5000 });
+  await pageB.click('#online-accept-undo');
+  await page.waitForFunction(() => !document.querySelector('#online-board [data-square="e4"] .piece'), {
+    timeout: 5000,
+  });
+
+  // Test accidental top-nav click protection: cancelling confirm keeps match open.
+  pageDialogAction = 'dismiss';
+  await page.click('.main-nav a[data-nav="home"]');
+  const stayedOnline = await page.evaluate(
+    () => !document.querySelector('#online-game')?.hidden && location.hash.startsWith('#online'),
+  );
+  check(stayedOnline, '对局中误触顶栏并点取消时，应停留在联机棋盘且不中断对局');
 
   await page.click('#online-board [data-square="e2"]');
   await page.click('#online-board [data-square="e4"]');
@@ -1611,6 +1649,8 @@ try {
       timeout: 5000,
     });
   }
+  await page.waitForSelector('#online-review:not([hidden])', { timeout: 5000 });
+  await page.waitForSelector('#online-rematch:not([hidden])', { timeout: 5000 });
 
   const onlineSvgAudit = await page.evaluate(() => ({
     svgPieces: document.querySelectorAll('#online-board .piece svg.piece-svg').length,
@@ -1629,11 +1669,55 @@ try {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   check(overflowOnline <= 1, `联机页在手机视口横向溢出 ${overflowOnline}px`);
+  await page.setViewport({ width: 1024, height: 768 });
+
+  // Test swap-color rematch, reload session recovery within grace, and mutual draw offer.
+  await page.click('#online-rematch');
+  await pageB.waitForSelector('#online-restart-request:not([hidden])', { timeout: 5000 });
+  await pageB.click('#online-accept-restart');
+  await page.waitForFunction(() => document.querySelector('#online-board [data-square]')?.dataset.square === 'h1', {
+    timeout: 5000,
+  });
+  await pageB.waitForFunction(() => document.querySelector('#online-board [data-square]')?.dataset.square === 'a8', {
+    timeout: 5000,
+  });
+  // Former Black (pageB) is now White and moves first.
+  await pageB.click('#online-board [data-square="d2"]');
+  await pageB.click('#online-board [data-square="d4"]');
+  await page.waitForFunction(() => document.querySelector('#online-board [data-square="d4"] .piece'), {
+    timeout: 5000,
+  });
+
+  // Simulate tab reload on page (Black): auto-restores session & reconnects within grace window.
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForSelector('#online-game:not([hidden])', { timeout: 10000 });
+  await page.waitForFunction(
+    () =>
+      Boolean(document.querySelector('#online-board [data-square="d4"] .piece')) &&
+      document.querySelector('#online-meta')?.textContent?.includes('已连接'),
+    { timeout: 10000 },
+  );
+  await pageB.waitForFunction(() => document.querySelector('#online-meta')?.textContent?.includes('已连接'), {
+    timeout: 10000,
+  });
+
+  // Mutual draw offer ends rematch cleanly.
+  await pageB.click('#online-offer-draw');
+  await page.waitForSelector('#online-draw-request:not([hidden])', { timeout: 5000 });
+  await page.click('#online-accept-draw');
+  for (const player of [page, pageB]) {
+    await player.waitForFunction(() => document.querySelector('#online-status').textContent.includes('和棋'), {
+      timeout: 5000,
+    });
+  }
 
   await pageB.click('#online-leave');
   await page.waitForFunction(() => document.querySelector('#online-status').textContent.includes('对方已离开'), {
     timeout: 5000,
   });
+  await page.waitForSelector('#online-back-lobby:not([hidden])', { timeout: 5000 });
+  await page.click('#online-back-lobby');
+  await page.waitForSelector('#online-setup:not([hidden])', { timeout: 5000 });
 
   // Rules animation narration: unlock, pause/switch sync, toggle persistence, silent fallback.
   contextV = await browser.createBrowserContext();

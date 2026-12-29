@@ -329,3 +329,77 @@ test('走子后记录音效事实：普通、吃子与将军，双方走子都�
   match.tap('b5');
   assert.deepEqual(match.lastMoveFacts, { captured: false, castle: false, promotion: false, check: true });
 });
+
+test('断线重连回调、单步补齐、换边再战、协商和棋、单步悔棋与赛后亮点回顾', () => {
+  let disconnectedMatch = null;
+  const conn1 = new FakeConnection();
+  const white = new OnlineMatch({
+    connection: conn1,
+    color: 'w',
+    room: 'K7M9P2',
+    token: 'tok-w',
+    onDisconnect: (m) => {
+      disconnectedMatch = m;
+    },
+  });
+  white.start();
+  white.tap('e2');
+  white.tap('e4');
+  assert.equal(white.canRequestUndo, true);
+  assert.equal(white.requestUndo(), true);
+  assert.deepEqual(conn1.sent.at(-1), { v: 1, type: 'undo-request', ply: 1 });
+  white.receive(message({ type: 'undo', accepted: true, ply: 0, by: 'b' }));
+  assert.equal(white.moves.length, 0);
+  assert.equal(white.board.pieceAt('e4'), null);
+  assert.equal(white.playerTurn, true);
+
+  // Play e2-e4 then simulate unexpected drop -> onDisconnect fires instead of instant offline
+  white.tap('e2');
+  white.tap('e4');
+  conn1.onClose();
+  assert.equal(disconnectedMatch, white);
+  assert.equal(white.localReconnecting, true);
+  assert.equal(white.status, 'playing');
+  assert.equal(white.tap('d2').status, 'wait');
+
+  // Reconnect with a new connection and catch up opponent's single move
+  const conn2 = new FakeConnection();
+  white.attachReconnected(conn2, {
+    color: 'w',
+    started: true,
+    peerConnected: true,
+    ply: 2,
+    lastMove: { ply: 1, by: 'b', move: { from: 'e7', to: 'e5' } },
+  });
+  assert.equal(white.localReconnecting, false);
+  assert.equal(white.moves.length, 2);
+  assert.equal(white.board.pieceAt('e5')?.type, 'p');
+
+  // Peer reconnecting pauses play until peer-reconnected
+  white.receive(message({ type: 'peer-reconnecting', graceMs: 90000 }));
+  assert.equal(white.peerReconnecting, true);
+  assert.equal(white.playerTurn, false);
+  white.receive(message({ type: 'peer-reconnected' }));
+  assert.equal(white.peerReconnecting, false);
+  assert.equal(white.playerTurn, true);
+
+  // Mutual draw offer & agreement populates end state
+  assert.equal(white.offerDraw(), true);
+  assert.deepEqual(conn2.sent.at(-1), { v: 1, type: 'draw-offer' });
+  white.receive(message({ type: 'draw-agreed', by: 'b' }));
+  assert.equal(white.status, 'ended');
+  assert.deepEqual(white.result, { winner: null, reason: 'agreed' });
+
+  // Rematch swaps color and resets moves
+  assert.equal(white.rematch(), true);
+  assert.deepEqual(conn2.sent.at(-1), { v: 1, type: 'restart-request', swapColors: true });
+  white.receive(message({ type: 'restart', accepted: true, by: 'b', color: 'b', swapped: true }));
+  assert.equal(white.color, 'b');
+  assert.equal(white.status, 'playing');
+  assert.equal(white.moves.length, 0);
+
+  // Close sends explicit leave before closing socket
+  white.close();
+  assert.deepEqual(conn2.sent.at(-1), { v: 1, type: 'leave' });
+  assert.equal(conn2.closed, true);
+});

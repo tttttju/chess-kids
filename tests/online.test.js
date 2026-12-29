@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OnlineConnection, normalizeRelayUrl, needsSecureRelay, DEFAULT_RELAY_URL } from '../src/online.js';
+import {
+  OnlineConnection,
+  normalizeRelayUrl,
+  needsSecureRelay,
+  defaultRelayUrl,
+  relayHostLabel,
+  DEFAULT_RELAY_URL,
+} from '../src/online.js';
 
 class FakeSocket {
   constructor(url) {
@@ -71,10 +78,29 @@ test('HTTPS 页面拒绝 ws:// 转发地址并提示需要 wss://', () => {
   assert.equal(needsSecureRelay('http:', 'wss://relay.example.com'), false);
 });
 
-test('打开失败会拒绝，发送时未连接返回 false', async () => {
+test('打开失败会拒绝，发送时未连接返回 false，连接中关闭立即取消', async () => {
   const connection = new OnlineConnection('ws://relay.test', { WebSocketImpl: FakeSocket });
   assert.equal(connection.send({ type: 'create' }), false);
   const opened = connection.open();
   connection.socket.onerror({ error: new Error('boom') });
   await assert.rejects(opened, /boom/);
+
+  const cancelling = new OnlineConnection('ws://relay.test', { WebSocketImpl: FakeSocket, timeoutMs: 60000 });
+  const pending = cancelling.open();
+  cancelling.close();
+  await assert.rejects(pending, /取消/);
+});
+
+test('智能默认转发地址：局域网自动按主机名推断，HTTPS 无配置留空、有 wss 配置则自动采用', () => {
+  assert.equal(defaultRelayUrl({ protocol: 'http:', hostname: 'localhost' }), 'ws://localhost:8080');
+  assert.equal(defaultRelayUrl({ protocol: 'http:', hostname: '192.168.1.25' }), 'ws://192.168.1.25:8080');
+  assert.equal(defaultRelayUrl({ protocol: 'http:', hostname: '::1' }), 'ws://[::1]:8080');
+  assert.equal(defaultRelayUrl({ protocol: 'https:', hostname: 'example.github.io' }), '');
+  assert.equal(
+    defaultRelayUrl({ protocol: 'https:', hostname: 'example.github.io' }, 'wss://relay.example.com/'),
+    'wss://relay.example.com',
+  );
+  assert.equal(defaultRelayUrl({ protocol: 'https:', hostname: 'example.github.io' }, 'ws://insecure.test'), '');
+  assert.equal(relayHostLabel('wss://relay.example.com:8443/ws'), 'relay.example.com:8443');
+  assert.equal(relayHostLabel('invalid'), '');
 });

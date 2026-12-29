@@ -1,20 +1,24 @@
-// Online match lobby, waiting room, game board, and offline Pass & Play family
-// match UI. Match state stays in match.js and local-match.js; this view only
-// renders and forwards player actions.
+// Online match lobby, waiting room, game board, reconnect recovery, and offline
+// Pass & Play family match UI. Match state stays in match.js and local-match.js;
+// this view only renders and forwards player actions.
 import { pieces } from '../courses.js';
 import { text } from '../text.js?v=editorial-v4';
 import { loadOnlineServer, saveOnlineServer, normalizeAnalysisGrade } from '../storage.js';
-import { OnlineConnection, DEFAULT_RELAY_URL, normalizeRelayUrl, needsSecureRelay } from '../online.js';
+import { OnlineConnection, defaultRelayUrl, normalizeRelayUrl, needsSecureRelay, relayHostLabel } from '../online.js';
 import { OnlineMatch } from '../match.js';
+import { analyzeReview } from '../review-analysis.js';
 import {
   LocalMatch,
   LOCAL_ORIENTATIONS,
   LOCAL_HANDICAPS,
   LOCAL_CHILD_SIDES,
   sanitizeRoomCode,
+  extractRoomCode,
+  hasConfusingRoomChars,
   isValidRoomCode,
   buildInviteUrl,
 } from '../local-match.js';
+import { createQrSvg } from '../qr.js';
 import { sfxForMove } from '../feedback.js';
 import { $, element, setButtonContent, fillHighlights } from './dom.js';
 import {
@@ -26,6 +30,11 @@ import {
   askPromotion,
   createBoardAnimator,
 } from './board-view.js';
+
+const ONLINE_SESSION_KEY = 'chess-kids-online-session-v1';
+const ONLINE_SESSION_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const RECONNECT_BACKOFF_MS = [800, 1500, 2500, 4000, 6000, 8000, 10000];
+const RECONNECT_WINDOW_MS = 95 * 1000;
 
 const onlineBoard = $('#online-board');
 const onlineServerInput = $('#online-server');
@@ -95,20 +104,113 @@ function choiceRadio(name, value, title, detail, checked) {
   return label;
 }
 
+async function copyToClipboard(value) {
+  if (!value) return false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      /* fall through to textarea fallback */
+    }
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    area.style.pointerEvents = 'none';
+    document.body.append(area);
+    area.select();
+    area.setSelectionRange(0, value.length);
+    const ok = document.execCommand?.('copy') === true;
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function readTabSession() {
+  try {
+    const raw = window.sessionStorage?.getItem(ONLINE_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (!isValidRoomCode(parsed.room) || typeof parsed.token !== 'string' || !parsed.token) return null;
+    if (parsed.color !== 'w' && parsed.color !== 'b') return null;
+    const url = normalizeRelayUrl(parsed.serverUrl);
+    if (!url || needsSecureRelay(window.location.protocol, url)) return null;
+    if (typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > ONLINE_SESSION_MAX_AGE_MS) {
+      window.sessionStorage?.removeItem(ONLINE_SESSION_KEY);
+      return null;
+    }
+    return {
+      room: parsed.room,
+      color: parsed.color,
+      token: parsed.token,
+      serverUrl: url,
+      started: Boolean(parsed.started),
+      moves: Array.isArray(parsed.moves) ? parsed.moves : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeTabSession(match, serverUrl) {
+  try {
+    if (!match || !match.token || !serverUrl || (match.status !== 'waiting' && match.status !== 'playing')) {
+      window.sessionStorage?.removeItem(ONLINE_SESSION_KEY);
+      return;
+    }
+    const snap = match.snapshot();
+    window.sessionStorage?.setItem(ONLINE_SESSION_KEY, JSON.stringify({ ...snap, serverUrl, savedAt: Date.now() }));
+  } catch {
+    /* sessionStorage unavailable */
+  }
+}
+
+function clearTabSession() {
+  try {
+    window.sessionStorage?.removeItem(ONLINE_SESSION_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function createOnlineView(ctx) {
   let onlineConnection = null;
   let onlineMatch = null;
+  let onlineServerUrl = '';
   // Sound bookkeeping: last ply heard and whether the end cue already played.
   let onlineSoundPly = 0;
   let onlineEndPlayed = false;
   let onlineConnecting = false;
+  let connectAttemptId = 0;
   let onlineError = '';
   let onlineCopyStatus = '';
+  let onlineLinkFallback = '';
   let onlineRoomNotice = '';
+  let onlineCharHint = false;
   let onlineFocus = 'a1';
   let onlineDrag = null;
   let familyMode = false;
   let activeMode = 'remote';
+  let lastQrUrl = '';
+  let restoreChecked = false;
+
+  // Auto-reconnect bookkeeping for unexpected mobile/network drops.
+  let reconnectTimer = null;
+  let reconnectSocket = null;
+  let reconnectStartedAt = 0;
+  let reconnectAttempt = 0;
+
+  // Optional post-game local Stockfish analysis for finished remote games.
+  let onlineAnalysis = [];
+  let onlineAnalysisStatus = 'idle';
+  let onlineAnalysisVersion = 0;
 
   let localFocus = 'a1';
   let localDrag = null;
@@ -126,6 +228,49 @@ export function createOnlineView(ctx) {
   let draftConfig = { ...localMatch.config };
 
   const onlineSquares = () => (onlineMatch?.color === 'b' ? [...boardSquares].reverse() : boardSquares);
+
+  function cancelOnlineAnalysis() {
+    onlineAnalysisVersion++;
+    if (onlineAnalysisStatus === 'running') {
+      try {
+        ctx.state.engine?.cancel?.();
+      } catch {
+        /* worker may already be terminated */
+      }
+    }
+    onlineAnalysis = [];
+    onlineAnalysisStatus = 'idle';
+  }
+
+  function clearReconnectLoop() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (reconnectSocket) {
+      const sock = reconnectSocket;
+      reconnectSocket = null;
+      sock.onMessage = () => {};
+      sock.onClose = () => {};
+      sock.onError = () => {};
+      sock.close();
+    }
+    reconnectStartedAt = 0;
+    reconnectAttempt = 0;
+  }
+
+  function currentInviteUrl() {
+    if (!onlineMatch) return '';
+    const fallback = defaultRelayUrl(window.location);
+    const includeServer = Boolean(onlineServerUrl) && onlineServerUrl !== fallback;
+    return buildInviteUrl({
+      origin: window.location.origin,
+      pathname: window.location.pathname,
+      room: onlineMatch.room,
+      mode: 'family',
+      server: includeServer ? onlineServerUrl : '',
+    });
+  }
 
   function fillText() {
     const tabsEl = $('#online-tabs');
@@ -162,24 +307,46 @@ export function createOnlineView(ctx) {
     $('#online-server-hint').textContent = text.online.serverHint;
     $('#online-https-note').textContent = text.online.httpsNeedsWss;
     $('#online-offline-note').textContent = text.online.offlineNotice;
+    $('#online-switch-local').textContent = text.online.switchToLocal;
     $('#online-create').textContent = text.online.create;
     $('#online-room-label').textContent = text.online.roomCode;
     $('#online-room').placeholder = text.online.roomPlaceholder;
+    $('#online-room-char-hint').textContent = text.online.roomCharHint;
     $('#online-join').textContent = text.online.join;
+    $('#online-cancel-connect').textContent = text.online.cancelConnect;
     $('#online-waiting-tag').textContent = text.online.setupTag;
     $('#online-waiting-status').textContent = text.online.waiting;
     $('#online-waiting-hint').textContent = text.online.waitingHint;
+    $('#online-qr-caption').textContent = text.online.qrCaption;
+    $('#online-share').textContent = text.online.share;
     setButtonContent($('#online-copy'), 'copy', text.online.copy);
     setButtonContent($('#online-copy-link'), 'copy', text.online.copyLink);
     $('#online-cancel').textContent = text.online.cancel;
+    $('#online-reconnect-now').textContent = text.online.reconnectNow;
+    $('#online-rematch').textContent = text.online.rematch;
+    $('#online-back-lobby').textContent = text.online.backLobby;
     $('#online-claim').textContent = text.online.claim;
+    setButtonContent($('#online-undo'), 'undo', text.online.undo);
+    $('#online-offer-draw').textContent = text.online.offerDraw;
     $('#online-resign').textContent = text.online.resign;
     $('#online-restart').textContent = text.online.restart;
     $('#online-leave').textContent = text.online.leave;
     $('#online-restart-text').textContent = text.online.restartIncoming;
     $('#online-accept-restart').textContent = text.online.acceptRestart;
     $('#online-decline-restart').textContent = text.online.declineRestart;
-    onlineServerInput.value = loadOnlineServer(ctx.state.rawStorage) || DEFAULT_RELAY_URL;
+    $('#online-draw-text').textContent = text.online.drawOfferIncoming;
+    $('#online-accept-draw').textContent = text.online.acceptDraw;
+    $('#online-decline-draw').textContent = text.online.declineDraw;
+    $('#online-undo-text').textContent = text.online.undoIncoming;
+    $('#online-accept-undo').textContent = text.online.acceptUndo;
+    $('#online-decline-undo').textContent = text.online.declineUndo;
+    $('#online-review-title').textContent = text.online.reviewTitle;
+    $('#online-highlights-title').textContent = text.practice.highlights.title;
+    $('#online-run-analysis').textContent = text.online.runAnalysis;
+    $('#online-analysis-title').textContent = text.online.analysisTitle;
+
+    const savedServer = loadOnlineServer(ctx.state.rawStorage);
+    onlineServerInput.value = savedServer || defaultRelayUrl(window.location);
   }
 
   function focusOnlineSquare(square) {
@@ -208,6 +375,7 @@ export function createOnlineView(ctx) {
     } else if (result?.status === 'illegal') {
       ctx.state.feedback.play('blocked');
     }
+    writeTabSession(onlineMatch, onlineServerUrl);
     renderOnline();
     focusOnlineSquare(onlineMatch.selected || square);
   }
@@ -238,14 +406,39 @@ export function createOnlineView(ctx) {
     ctx.state.feedback.play(winner == null ? 'draw' : winner === onlineMatch.color ? 'win' : 'lose');
   }
 
-  // Opponent moves and endings arrive through onChange; own moves are announced
-  // in onlineTap. A restart (move list shrinks) re-arms both cues.
+  // Opponent moves, requests, starts and endings arrive through onChange;
+  // own moves are announced in onlineTap. A restart or undo re-arms cues.
   function announceOnlineChange() {
     if (!onlineMatch) return;
+    writeTabSession(onlineMatch, onlineServerUrl);
+    const event = onlineMatch.lastEvent;
+    onlineMatch.lastEvent = null;
+    if (event?.kind === 'started') {
+      ctx.state.feedback.play('correct');
+    } else if (event?.kind === 'incoming-request') {
+      ctx.state.feedback.play('hint');
+    } else if (event?.kind === 'peer-reconnected' || event?.kind === 'reconnected') {
+      ctx.state.feedback.play('tap');
+    } else if (event?.kind === 'restarted') {
+      cancelOnlineAnalysis();
+      boardAnimator.reset();
+      onlineFocus = onlineMatch.color === 'b' ? 'h8' : 'a1';
+      onlineSoundPly = 0;
+      onlineEndPlayed = false;
+      ctx.state.feedback.play('correct');
+      return;
+    } else if (event?.kind === 'undone') {
+      boardAnimator.skipSlide();
+      onlineSoundPly = onlineMatch.moves.length;
+      ctx.state.feedback.play('tap');
+      return;
+    }
+
     const ply = onlineMatch.moves.length;
     if (ply < onlineSoundPly) {
       onlineSoundPly = ply;
       onlineEndPlayed = false;
+      cancelOnlineAnalysis();
     }
     if (ply > onlineSoundPly) {
       onlineSoundPly = ply;
@@ -254,6 +447,171 @@ export function createOnlineView(ctx) {
       }
     }
     if (onlineMatch.status === 'ended') playOnlineEnd();
+    if (onlineMatch.status === 'offline') clearReconnectLoop();
+  }
+
+  function attemptReconnectNow() {
+    if (!onlineMatch || !onlineMatch.localReconnecting || !onlineServerUrl || !onlineMatch.token) return;
+    if (reconnectSocket) return;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (reconnectStartedAt && Date.now() - reconnectStartedAt > RECONNECT_WINDOW_MS) {
+      clearReconnectLoop();
+      clearTabSession();
+      onlineMatch.markOffline(text.online.feedback.connectionClosed);
+      renderOnline();
+      return;
+    }
+    const targetMatch = onlineMatch;
+    const conn = new OnlineConnection(onlineServerUrl, { timeoutMs: 8000 });
+    reconnectSocket = conn;
+    conn
+      .open()
+      .then(() => {
+        if (onlineMatch !== targetMatch || !targetMatch.localReconnecting) {
+          conn.close();
+          return;
+        }
+        conn.onMessage = (message) => {
+          if (onlineMatch !== targetMatch) return;
+          if (message.type === 'reconnected') {
+            reconnectSocket = null;
+            clearReconnectLoop();
+            onlineConnection = conn;
+            targetMatch.attachReconnected(conn, message);
+            writeTabSession(targetMatch, onlineServerUrl);
+            renderOnline();
+            return;
+          }
+          if (message.type === 'error') {
+            reconnectSocket = null;
+            conn.close();
+            if (
+              message.code === 'room-not-found' ||
+              message.code === 'invalid-token' ||
+              message.code === 'room-expired'
+            ) {
+              clearReconnectLoop();
+              clearTabSession();
+              targetMatch.markOffline(text.online.errors[message.code] || text.online.feedback.connectionClosed);
+              renderOnline();
+              return;
+            }
+            scheduleNextReconnect();
+          }
+        };
+        conn.onClose = () => {
+          if (reconnectSocket === conn) {
+            reconnectSocket = null;
+            if (onlineMatch === targetMatch && targetMatch.localReconnecting) scheduleNextReconnect();
+          }
+        };
+        conn.send({ type: 'reconnect', room: targetMatch.room, token: targetMatch.token });
+      })
+      .catch(() => {
+        if (reconnectSocket === conn) reconnectSocket = null;
+        if (onlineMatch === targetMatch && targetMatch.localReconnecting) scheduleNextReconnect();
+      });
+  }
+
+  function scheduleNextReconnect() {
+    if (!onlineMatch || !onlineMatch.localReconnecting) return;
+    if (!reconnectStartedAt) reconnectStartedAt = Date.now();
+    if (Date.now() - reconnectStartedAt > RECONNECT_WINDOW_MS) {
+      clearReconnectLoop();
+      clearTabSession();
+      onlineMatch.markOffline(text.online.feedback.connectionClosed);
+      renderOnline();
+      return;
+    }
+    const delay = RECONNECT_BACKOFF_MS[Math.min(reconnectAttempt, RECONNECT_BACKOFF_MS.length - 1)];
+    reconnectAttempt++;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      attemptReconnectNow();
+    }, delay);
+  }
+
+  function startAutoReconnect(match) {
+    if (onlineMatch !== match) return;
+    clearReconnectLoop();
+    reconnectStartedAt = Date.now();
+    reconnectAttempt = 0;
+    scheduleNextReconnect();
+  }
+
+  function restoreTabSession(saved) {
+    if (onlineMatch || onlineConnecting) return;
+    const attempt = ++connectAttemptId;
+    onlineServerUrl = saved.serverUrl;
+    onlineServerInput.value = saved.serverUrl;
+    onlineConnecting = true;
+    onlineError = text.online.restoringSession;
+    renderOnline();
+    const conn = new OnlineConnection(saved.serverUrl, { timeoutMs: 6000 });
+    onlineConnection = conn;
+    conn
+      .open()
+      .then(() => {
+        if (attempt !== connectAttemptId) {
+          conn.close();
+          return;
+        }
+        conn.onMessage = (message) => {
+          if (attempt !== connectAttemptId) return;
+          if (message.type === 'reconnected') {
+            onlineConnecting = false;
+            onlineError = '';
+            onlineMatch = new OnlineMatch({
+              connection: conn,
+              color: message.color || saved.color,
+              room: message.room || saved.room,
+              token: saved.token,
+              moves: saved.moves,
+              started: Boolean(message.started || saved.started),
+              onChange: () => {
+                announceOnlineChange();
+                if (!$('#online-view').hidden) renderOnline();
+              },
+              onDisconnect: (m) => startAutoReconnect(m),
+            });
+            onlineFocus = onlineMatch.color === 'b' ? 'h8' : 'a1';
+            onlineSoundPly = onlineMatch.moves.length;
+            onlineEndPlayed = onlineMatch.status === 'ended';
+            onlineMatch.attachReconnected(conn, message);
+            writeTabSession(onlineMatch, onlineServerUrl);
+            renderOnline();
+            return;
+          }
+          if (message.type === 'error') {
+            clearTabSession();
+            onlineConnection = null;
+            onlineConnecting = false;
+            onlineError = '';
+            conn.close();
+            renderOnline();
+          }
+        };
+        conn.onClose = () => {
+          if (attempt !== connectAttemptId || onlineMatch) return;
+          clearTabSession();
+          onlineConnection = null;
+          onlineConnecting = false;
+          onlineError = '';
+          renderOnline();
+        };
+        conn.send({ type: 'reconnect', room: saved.room, token: saved.token });
+      })
+      .catch(() => {
+        if (attempt !== connectAttemptId) return;
+        clearTabSession();
+        onlineConnection = null;
+        onlineConnecting = false;
+        onlineError = '';
+        renderOnline();
+      });
   }
 
   function renderOnlineBoard() {
@@ -277,6 +635,150 @@ export function createOnlineView(ctx) {
     boardAnimator.apply(onlineBoard, onlineMatch.board, {
       context: `${onlineMatch.room || ''}:${onlineMatch.color}`,
     });
+  }
+
+  function renderOnlineReview() {
+    const reviewEl = $('#online-review');
+    const show = Boolean(onlineMatch && onlineMatch.status === 'ended');
+    reviewEl.hidden = !show;
+    if (!show) return;
+    fillHighlights($('#online-highlights'), $('#online-highlights-list'), onlineMatch.highlights);
+    const list = $('#online-review-list');
+    if (!onlineMatch.review.length) {
+      list.replaceChildren(element('li', 'no-facts', text.practice.review.none));
+    } else {
+      list.replaceChildren(
+        ...onlineMatch.review.map((fact) => {
+          const item = document.createElement('li');
+          item.append(element('p', '', factText(fact)), miniBoard(fact.fen));
+          return item;
+        }),
+      );
+    }
+    const canAnalyze = Boolean(
+      onlineMatch.moves.length >= 2 && ctx.state.engine && typeof ctx.state.engine.analyze === 'function',
+    );
+    const triggerWrap = $('#online-analysis-trigger');
+    triggerWrap.hidden = !canAnalyze || onlineAnalysisStatus !== 'idle';
+
+    const analysisPanel = $('#online-analysis');
+    const showAnalysis =
+      onlineAnalysisStatus === 'running' || onlineAnalysisStatus === 'unavailable' || onlineAnalysis.length > 0;
+    analysisPanel.hidden = !showAnalysis;
+    if (!showAnalysis) {
+      $('#online-analysis-status').textContent = '';
+      $('#online-analysis-list').replaceChildren();
+      return;
+    }
+    $('#online-analysis-status').textContent =
+      onlineAnalysisStatus === 'running'
+        ? text.online.analysisRunning
+        : onlineAnalysisStatus === 'unavailable'
+          ? text.online.analysisUnavailable
+          : '';
+    const reviewSide = onlineMatch.color;
+    $('#online-analysis-list').replaceChildren(
+      ...onlineAnalysis.map((item) => {
+        const grade = normalizeAnalysisGrade(item);
+        const key = retryKeyOf(item);
+        const entry = document.createElement('li');
+        entry.dataset.grade = grade;
+        const copy = element('div', 'analysis-copy', '');
+        const badgeRow = element('div', 'analysis-badges', '');
+        badgeRow.append(element('span', `review-grade review-grade-${grade}`, text.practice.review.grades[grade]));
+        if (fixedRetryKeys.has(key)) {
+          badgeRow.append(element('span', 'review-fixed-badge', text.reviewRetry.fixedBadge));
+        }
+        copy.append(badgeRow, element('p', '', analysisText(item)));
+        if (grade !== 'good') {
+          const actions = element('div', 'analysis-actions', '');
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'secondary analysis-retry-btn';
+          retryBtn.textContent = text.reviewRetry.button;
+          retryBtn.addEventListener('click', () => {
+            ctx.openReviewRetry?.(item, reviewSide, {
+              opener: retryBtn,
+              onSolved: () => {
+                fixedRetryKeys.add(key);
+                renderOnlineReview();
+              },
+              onSavedMistake: () => renderOnlineReview(),
+            });
+          });
+          const inMistakes = Boolean(ctx.isAnalysisInMistakes?.(item, reviewSide));
+          const mistakeBtn = document.createElement('button');
+          mistakeBtn.type = 'button';
+          mistakeBtn.className = 'secondary analysis-mistake-btn';
+          mistakeBtn.textContent = inMistakes ? text.reviewRetry.inMistakes : text.reviewRetry.addMistake;
+          mistakeBtn.disabled = inMistakes;
+          mistakeBtn.setAttribute('aria-pressed', String(inMistakes));
+          mistakeBtn.addEventListener('click', () => {
+            if (ctx.addAnalysisToMistakes?.(item, reviewSide)) renderOnlineReview();
+          });
+          actions.append(retryBtn, mistakeBtn);
+          copy.append(actions);
+        }
+        entry.append(copy, miniBoard(item.fen));
+        return entry;
+      }),
+    );
+  }
+
+  async function runOnlineAnalysis() {
+    if (!onlineMatch || onlineMatch.status !== 'ended' || onlineAnalysisStatus === 'running') return;
+    if (!ctx.state.engine || typeof ctx.state.engine.analyze !== 'function') return;
+    const token = ++onlineAnalysisVersion;
+    const targetMatch = onlineMatch;
+    const game = targetMatch.game;
+    const playerColor = targetMatch.color;
+    const facts = targetMatch.review;
+    onlineAnalysisStatus = 'running';
+    onlineAnalysis = [];
+    renderOnlineReview();
+
+    const isCurrent = () =>
+      onlineMatch === targetMatch &&
+      targetMatch.status === 'ended' &&
+      onlineAnalysisStatus === 'running' &&
+      onlineAnalysisVersion === token;
+
+    let sawResult = false;
+    let sawNull = false;
+    const analyze = async (fen) => {
+      const result = await ctx.state.engine.analyze(fen);
+      if (result && !result.failed) sawResult = true;
+      else sawNull = true;
+      return result;
+    };
+    try {
+      if (typeof ctx.state.engine.warmup === 'function') {
+        const ready = await ctx.state.engine.warmup();
+        if (!isCurrent()) return;
+        if (ready === false) {
+          onlineAnalysisStatus = 'unavailable';
+          renderOnlineReview();
+          return;
+        }
+      }
+      const { analysis, cancelled, failed } = await analyzeReview({
+        game,
+        playerColor,
+        facts,
+        isCurrent,
+        analyze,
+      });
+      if (cancelled || !isCurrent()) return;
+      onlineAnalysis = analysis;
+      if (analysis.length) onlineAnalysisStatus = 'ready';
+      else if (failed > 0 || (sawNull && !sawResult)) onlineAnalysisStatus = 'unavailable';
+      else onlineAnalysisStatus = 'ready';
+      renderOnlineReview();
+    } catch {
+      if (!isCurrent()) return;
+      onlineAnalysisStatus = 'unavailable';
+      renderOnlineReview();
+    }
   }
 
   function renderLocalSetup() {
@@ -452,10 +954,18 @@ export function createOnlineView(ctx) {
     }
   }
 
+  function syncLocalShortcut() {
+    const shortcut = $('#online-local-shortcut');
+    if (!shortcut) return;
+    const needsFallback = !$('#online-https-note').hidden || !$('#online-offline-note').hidden;
+    shortcut.hidden = Boolean(onlineMatch || onlineConnecting) || !needsFallback;
+  }
+
   function syncHttpsNotice() {
     const note = $('#online-https-note');
     if (!note) return;
     note.hidden = !needsSecureRelay(window.location.protocol, onlineServerInput.value);
+    syncLocalShortcut();
   }
 
   function syncOfflineNotice() {
@@ -463,6 +973,7 @@ export function createOnlineView(ctx) {
     if (!note) return;
     const isOffline = ctx.state.pwa ? !ctx.state.pwa.online : navigator.onLine === false;
     note.hidden = !isOffline;
+    syncLocalShortcut();
   }
 
   function applyLobbyCopy() {
@@ -471,16 +982,61 @@ export function createOnlineView(ctx) {
     $('#online-setup-intro').textContent = familyMode ? text.online.familyIntro : text.online.setupIntro;
   }
 
+  function renderWaitingRoom(match) {
+    $('#online-waiting-status').textContent = match.localReconnecting
+      ? text.online.feedback.reconnecting
+      : match.peerReconnecting
+        ? text.online.feedback.peerReconnecting
+        : text.online.waiting;
+    $('#online-room-code').replaceChildren(
+      ...String(match.room)
+        .split('')
+        .map((ch) => element('span', 'code-tile', ch)),
+    );
+    const inviteUrl = currentInviteUrl();
+    const qrWrap = $('#online-qr-wrap');
+    if (inviteUrl && qrWrap) {
+      if (inviteUrl !== lastQrUrl) {
+        lastQrUrl = inviteUrl;
+        const svg = createQrSvg(inviteUrl, { label: text.online.qrLabel });
+        if (svg) $('#online-qr').replaceChildren(svg);
+        else $('#online-qr').replaceChildren();
+      }
+      qrWrap.hidden = !$('#online-qr').childElementCount;
+    } else if (qrWrap) {
+      qrWrap.hidden = true;
+    }
+    const canShare = Boolean(inviteUrl && typeof navigator.share === 'function');
+    const shareBtn = $('#online-share');
+    const copyBtn = $('#online-copy');
+    shareBtn.hidden = !canShare;
+    copyBtn.className = canShare ? 'secondary' : 'primary';
+    const fallbackWrap = $('#online-link-fallback');
+    fallbackWrap.hidden = !onlineLinkFallback;
+    if (onlineLinkFallback) $('#online-link-text').value = onlineLinkFallback;
+    $('#online-copy-status').textContent = onlineCopyStatus;
+  }
+
   function renderOnline(options = null) {
     let focusJoin = false;
+    let hasInviteRoom = false;
     if (options && typeof options === 'object') {
       if ('family' in options) familyMode = Boolean(options.family);
       const cleanRoom = typeof options.room === 'string' ? sanitizeRoomCode(options.room) : '';
       if (isValidRoomCode(cleanRoom)) {
+        hasInviteRoom = true;
         activeMode = 'remote';
         if (!onlineMatch) {
           onlineRoomInput.value = cleanRoom;
-          onlineRoomNotice = text.online.prefilledRoom(cleanRoom);
+          onlineCharHint = false;
+          const rawServer = typeof options.server === 'string' ? options.server : '';
+          const invitedServer = normalizeRelayUrl(rawServer);
+          if (invitedServer && !needsSecureRelay(window.location.protocol, invitedServer)) {
+            onlineServerInput.value = invitedServer;
+            onlineRoomNotice = text.online.prefilledRoomWithServer(cleanRoom, relayHostLabel(invitedServer));
+          } else {
+            onlineRoomNotice = text.online.prefilledRoom(cleanRoom);
+          }
           onlineError = '';
           focusJoin = true;
         }
@@ -493,6 +1049,16 @@ export function createOnlineView(ctx) {
         onlineRoomNotice = '';
       }
     }
+
+    if (!restoreChecked && !onlineMatch && !onlineConnecting && !hasInviteRoom && activeMode === 'remote') {
+      restoreChecked = true;
+      const saved = readTabSession();
+      if (saved) {
+        restoreTabSession(saved);
+        return;
+      }
+    }
+
     if (!ctx.state.switching && !ctx.state.frozen && localMatch.suspended) {
       localMatch.resume();
     }
@@ -505,9 +1071,11 @@ export function createOnlineView(ctx) {
     $('#online-waiting').hidden = !match || match.status !== 'waiting';
     $('#online-game').hidden = !match || match.status === 'waiting';
     for (const button of [$('#online-create'), $('#online-join')]) button.disabled = onlineConnecting;
+    $('#online-connecting-row').hidden = !onlineConnecting;
+    $('#online-room-char-hint').hidden = !onlineCharHint;
     $('#online-room-notice').hidden = !onlineRoomNotice;
     $('#online-room-notice').textContent = onlineRoomNotice;
-    $('#online-error').textContent = onlineConnecting ? text.online.connecting : onlineError;
+    $('#online-error').textContent = onlineConnecting ? onlineError || text.online.connecting : onlineError;
     syncHttpsNotice();
     syncOfflineNotice();
     if (
@@ -523,37 +1091,121 @@ export function createOnlineView(ctx) {
     }
     if (!match) return;
     if (match.status === 'waiting') {
-      $('#online-room-code').replaceChildren(
-        ...String(match.room)
-          .split('')
-          .map((ch) => element('span', 'code-tile', ch)),
-      );
-      $('#online-copy-status').textContent = onlineCopyStatus;
+      renderWaitingRoom(match);
       return;
     }
+
     renderOnlineBoard();
+    const turnPill = $('#online-turn-pill');
+    if (turnPill) {
+      turnPill.textContent = match.statusText;
+      turnPill.dataset.state =
+        match.status === 'ended'
+          ? 'ended'
+          : match.status === 'offline' || match.localReconnecting || match.peerReconnecting
+            ? 'warn'
+            : match.playerTurn
+              ? match.inCheck
+                ? 'check'
+                : 'you'
+              : 'wait';
+    }
     $('#online-status').textContent = match.statusText;
-    $('#online-message').textContent = match.feedback === match.resultText ? '' : match.feedback;
-    $('#online-caption').textContent = `${text.online.youAre(match.color)} · ${text.online.room(match.room)}`;
-    $('#online-meta').textContent =
-      `${onlineConnection?.connected ? text.online.connected : text.online.disconnected} · ${text.online.room(match.room)}`;
-    $('#online-claim').hidden = !match.claimable;
-    $('#online-resign').hidden = match.status !== 'playing';
-    $('#online-restart').hidden = match.status !== 'playing' && match.status !== 'ended';
+    $('#online-message').textContent =
+      match.feedback === match.resultText || match.feedback === match.statusText ? '' : match.feedback;
+    const moveText = match.moves.length ? ` · ${text.online.moveCount(match.moveNumber)}` : '';
+    $('#online-caption').textContent =
+      `${text.online.youAre(match.color)} · ${text.online.room(match.room)}${moveText}`;
+    const connLabel = match.localReconnecting
+      ? text.online.reconnectingShort
+      : match.peerReconnecting
+        ? text.online.peerReconnectingShort
+        : onlineConnection?.connected
+          ? text.online.connected
+          : text.online.disconnected;
+    $('#online-meta').textContent = `${connLabel} · ${text.online.room(match.room)}`;
+
+    $('#online-reconnect-bar').hidden = !match.localReconnecting;
+
+    // Incoming collaborative requests (positioned prominently at top of panel).
     $('#online-restart-request').hidden = !match.incomingRestart;
+    $('#online-restart-text').textContent = match.incomingRestartSwap
+      ? text.online.rematchIncoming
+      : text.online.restartIncoming;
+    $('#online-accept-restart').textContent = match.incomingRestartSwap
+      ? text.online.acceptRematch
+      : text.online.acceptRestart;
+    $('#online-draw-request').hidden = !match.incomingDrawOffer;
+    $('#online-undo-request').hidden = !match.incomingUndo;
+
+    // Primary actions
+    const isEnded = match.status === 'ended';
+    const isPlaying = match.status === 'playing';
+    const isOffline = match.status === 'offline';
+
+    const rematchBtn = $('#online-rematch');
+    rematchBtn.hidden = !isEnded;
+    rematchBtn.disabled = match.pendingRestart || match.localReconnecting;
+    rematchBtn.textContent =
+      match.pendingRestart && match.pendingRestartSwap ? text.online.rematchPending : text.online.rematch;
+
+    $('#online-back-lobby').hidden = !isOffline;
+    $('#online-claim').hidden = !match.claimable;
+
+    // Everyday friendly tools (undo + draw offer)
+    const undoBtn = $('#online-undo');
+    undoBtn.hidden = !isPlaying || (!match.canRequestUndo && !match.pendingUndo);
+    undoBtn.disabled = !match.canRequestUndo;
+    setButtonContent(undoBtn, 'undo', match.pendingUndo ? text.online.undoPending : text.online.undo);
+
+    const drawOfferBtn = $('#online-offer-draw');
+    drawOfferBtn.hidden = !isPlaying || match.moves.length === 0;
+    drawOfferBtn.disabled = !match.canOfferDraw;
+    drawOfferBtn.textContent = match.pendingDrawOffer ? text.online.offerDrawPending : text.online.offerDraw;
+    $('#online-friendly-tools').hidden = undoBtn.hidden && drawOfferBtn.hidden;
+
+    // Lower tools (restart, resign, leave)
+    const restartBtn = $('#online-restart');
+    restartBtn.hidden = !isPlaying && !isEnded;
+    restartBtn.disabled = match.pendingRestart || match.localReconnecting;
+    restartBtn.textContent =
+      match.pendingRestart && !match.pendingRestartSwap ? text.online.restartPending : text.online.restart;
+    $('#online-resign').hidden = !isPlaying;
+    $('#online-leave').hidden = isOffline;
+
+    renderOnlineReview();
   }
 
   function resetOnline() {
+    connectAttemptId++;
+    clearReconnectLoop();
+    clearTabSession();
+    cancelOnlineAnalysis();
     const match = onlineMatch;
     const connection = onlineConnection;
     onlineMatch = null;
     onlineConnection = null;
+    onlineServerUrl = '';
     onlineConnecting = false;
     onlineError = '';
     onlineCopyStatus = '';
+    onlineLinkFallback = '';
+    onlineCharHint = false;
     onlineFocus = 'a1';
+    lastQrUrl = '';
     boardAnimator.reset();
     match?.close();
+    if (!match) connection?.close();
+    renderOnline();
+  }
+
+  function cancelConnecting() {
+    if (!onlineConnecting) return;
+    connectAttemptId++;
+    const connection = onlineConnection;
+    onlineConnection = null;
+    onlineConnecting = false;
+    onlineError = '';
     connection?.close();
     renderOnline();
   }
@@ -568,23 +1220,31 @@ export function createOnlineView(ctx) {
     renderOnline();
   }
 
-  function handleLobbyMessage(message) {
+  function handleLobbyMessage(message, attempt) {
+    if (attempt !== connectAttemptId) return;
     if (message.type === 'created' || message.type === 'joined') {
+      onlineConnecting = false;
       onlineMatch = new OnlineMatch({
         connection: onlineConnection,
         color: message.color,
         room: message.room,
+        token: typeof message.token === 'string' ? message.token : '',
         onChange: () => {
           announceOnlineChange();
           if (!$('#online-view').hidden) renderOnline();
         },
+        onDisconnect: (m) => startAutoReconnect(m),
       });
       onlineFocus = message.color === 'b' ? 'h8' : 'a1';
       onlineSoundPly = 0;
       onlineEndPlayed = false;
       onlineError = '';
       onlineCopyStatus = '';
+      onlineLinkFallback = '';
       onlineRoomNotice = '';
+      onlineCharHint = false;
+      lastQrUrl = '';
+      writeTabSession(onlineMatch, onlineServerUrl);
       renderOnline();
       return;
     }
@@ -608,40 +1268,50 @@ export function createOnlineView(ctx) {
       renderOnline();
       return;
     }
-    const code = sanitizeRoomCode(onlineRoomInput.value);
+    const code = extractRoomCode(onlineRoomInput.value);
+    if (code && code !== onlineRoomInput.value) onlineRoomInput.value = code;
     if (kind === 'join' && !isValidRoomCode(code)) {
-      onlineError = text.online.errors['room-not-found'];
+      onlineError = text.online.roomIncomplete;
       renderOnline();
       return;
     }
     saveOnlineServer(ctx.state.rawStorage, url);
+    onlineServerUrl = url;
     onlineError = '';
     onlineCopyStatus = '';
+    onlineLinkFallback = '';
     onlineRoomNotice = '';
+    onlineCharHint = false;
     onlineConnecting = true;
+    const attempt = ++connectAttemptId;
     renderOnline();
     const connection = new OnlineConnection(url);
     onlineConnection = connection;
     try {
       await connection.open();
     } catch (error) {
+      if (attempt !== connectAttemptId) return;
       onlineConnection = null;
       onlineConnecting = false;
       onlineError = /超时/.test(error.message) ? text.online.connectionTimeout : text.online.connectionFailed;
       renderOnline();
       return;
     }
-    onlineConnecting = false;
-    connection.onMessage = (message) => handleLobbyMessage(message);
+    if (attempt !== connectAttemptId) {
+      connection.close();
+      return;
+    }
+    // Keep onlineConnecting = true until the server answers created/joined/error.
+    connection.onMessage = (message) => handleLobbyMessage(message, attempt);
     connection.onClose = () => {
-      if (onlineMatch) return;
+      if (attempt !== connectAttemptId || onlineMatch) return;
       onlineConnection = null;
       onlineConnecting = false;
       if (!onlineError) onlineError = text.online.feedback.connectionClosed;
       renderOnline();
     };
     connection.onError = () => {
-      if (onlineMatch) return;
+      if (attempt !== connectAttemptId || onlineMatch) return;
       onlineError = text.online.protocolError;
       renderOnline();
     };
@@ -789,47 +1459,72 @@ export function createOnlineView(ctx) {
     });
 
     $('#online-create').addEventListener('click', () => startOnline('create'));
-    $('#online-join').addEventListener('click', () => startOnline('join'));
+    $('#online-join-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      startOnline('join');
+    });
+    $('#online-cancel-connect').addEventListener('click', () => cancelConnecting());
+    $('#online-switch-local').addEventListener('click', () => setActiveMode('local'));
     onlineServerInput.addEventListener('input', () => syncHttpsNotice());
     onlineRoomInput.addEventListener('input', () => {
-      const clean = sanitizeRoomCode(onlineRoomInput.value);
-      if (clean !== onlineRoomInput.value) onlineRoomInput.value = clean;
+      const raw = onlineRoomInput.value;
+      onlineCharHint = hasConfusingRoomChars(raw);
+      const clean = extractRoomCode(raw);
+      if (clean !== raw) onlineRoomInput.value = clean;
+      $('#online-room-char-hint').hidden = !onlineCharHint;
       if (onlineRoomNotice) {
         onlineRoomNotice = '';
         $('#online-room-notice').hidden = true;
       }
     });
     $('#online-cancel').addEventListener('click', () => resetOnline());
+    $('#online-share').addEventListener('click', async () => {
+      if (!onlineMatch || typeof navigator.share !== 'function') return;
+      const inviteUrl = currentInviteUrl();
+      try {
+        await navigator.share({
+          title: text.online.shareTitle,
+          text: text.online.shareText(onlineMatch.room),
+          url: inviteUrl,
+        });
+        onlineCopyStatus = text.online.shared;
+        onlineLinkFallback = '';
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+        const ok = await copyToClipboard(inviteUrl);
+        onlineCopyStatus = ok ? text.online.linkCopied : text.online.linkCopyFailed;
+        onlineLinkFallback = ok ? '' : inviteUrl;
+      }
+      renderOnline();
+    });
     $('#online-copy').addEventListener('click', async () => {
       if (!onlineMatch) return;
-      try {
-        if (!navigator.clipboard) throw new Error('clipboard unavailable');
-        await navigator.clipboard.writeText(onlineMatch.room);
-        onlineCopyStatus = text.online.copied;
-      } catch {
-        onlineCopyStatus = text.online.copyFailed;
-      }
+      const ok = await copyToClipboard(onlineMatch.room);
+      onlineCopyStatus = ok ? text.online.copied : text.online.copyFailed;
+      onlineLinkFallback = '';
       renderOnline();
     });
     $('#online-copy-link').addEventListener('click', async () => {
       if (!onlineMatch) return;
-      const inviteUrl = buildInviteUrl({
-        origin: window.location.origin,
-        pathname: window.location.pathname,
-        room: onlineMatch.room,
-        mode: 'family',
-      });
-      try {
-        if (!inviteUrl || !navigator.clipboard) throw new Error('clipboard unavailable');
-        await navigator.clipboard.writeText(inviteUrl);
-        onlineCopyStatus = text.online.linkCopied;
-      } catch {
-        onlineCopyStatus = text.online.linkCopyFailed;
-      }
+      const inviteUrl = currentInviteUrl();
+      const ok = await copyToClipboard(inviteUrl);
+      onlineCopyStatus = ok ? text.online.linkCopied : text.online.linkCopyFailed;
+      onlineLinkFallback = ok ? '' : inviteUrl;
       renderOnline();
+      if (!ok) $('#online-link-text')?.select?.();
     });
+    $('#online-link-text').addEventListener('click', (event) => event.target.select?.());
+    $('#online-reconnect-now').addEventListener('click', () => attemptReconnectNow());
     $('#online-claim').addEventListener('click', () => {
       onlineMatch?.claimDraw();
+      renderOnline();
+    });
+    $('#online-undo').addEventListener('click', () => {
+      onlineMatch?.requestUndo();
+      renderOnline();
+    });
+    $('#online-offer-draw').addEventListener('click', () => {
+      onlineMatch?.offerDraw();
       renderOnline();
     });
     $('#online-resign').addEventListener('click', () => {
@@ -841,6 +1536,10 @@ export function createOnlineView(ctx) {
       onlineMatch?.requestRestart();
       renderOnline();
     });
+    $('#online-rematch').addEventListener('click', () => {
+      onlineMatch?.rematch();
+      renderOnline();
+    });
     $('#online-accept-restart').addEventListener('click', () => {
       onlineMatch?.answerRestart(true);
       renderOnline();
@@ -849,7 +1548,33 @@ export function createOnlineView(ctx) {
       onlineMatch?.answerRestart(false);
       renderOnline();
     });
+    $('#online-accept-draw').addEventListener('click', () => {
+      onlineMatch?.answerDraw(true);
+      renderOnline();
+    });
+    $('#online-decline-draw').addEventListener('click', () => {
+      onlineMatch?.answerDraw(false);
+      renderOnline();
+    });
+    $('#online-accept-undo').addEventListener('click', () => {
+      onlineMatch?.answerUndo(true);
+      renderOnline();
+    });
+    $('#online-decline-undo').addEventListener('click', () => {
+      onlineMatch?.answerUndo(false);
+      renderOnline();
+    });
+    $('#online-back-lobby').addEventListener('click', () => resetOnline());
     $('#online-leave').addEventListener('click', () => leaveOnline());
+    $('#online-run-analysis').addEventListener('click', () => runOnlineAnalysis());
+
+    // Immediately retry reconnect when returning from another app (e.g. WeChat) or regaining network.
+    const triggerImmediateReconnect = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (onlineMatch?.localReconnecting) attemptReconnectNow();
+    };
+    window.addEventListener('online', triggerImmediateReconnect);
+    document.addEventListener('visibilitychange', triggerImmediateReconnect);
   }
 
   return {
@@ -857,18 +1582,20 @@ export function createOnlineView(ctx) {
     render: renderOnline,
     syncOfflineNotice,
     isBusy: () => Boolean(onlineMatch || onlineConnection || onlineConnecting),
+    isMatchActive: () => Boolean(onlineMatch && (onlineMatch.status === 'playing' || onlineMatch.status === 'waiting')),
     flushLocal: () => localMatch.flush(),
     suspendLocal: () => localMatch.suspend(),
     cancelDrag: () => {
       onlineDrag?.cancel();
       localDrag?.cancel();
     },
-    // Leaving the online view cancels a live remote room and any background local analysis.
+    // Leaving the online view cancels a live remote room and any background analysis.
     onHide: () => {
       onlineDrag?.cancel();
       localDrag?.cancel();
       localMatch.cancelAnalysis();
-      if (onlineMatch || onlineConnection) resetOnline();
+      cancelOnlineAnalysis();
+      if (onlineMatch || onlineConnection || onlineConnecting) resetOnline();
     },
     bindDrag,
     bindEvents,

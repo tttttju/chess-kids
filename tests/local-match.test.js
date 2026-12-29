@@ -5,6 +5,8 @@ import {
   DEFAULT_LOCAL_CONFIG,
   handicapFen,
   sanitizeRoomCode,
+  extractRoomCode,
+  hasConfusingRoomChars,
   isValidRoomCode,
   buildInviteUrl,
 } from '../src/local-match.js';
@@ -584,5 +586,33 @@ test('邀请链接生成与房间码清洗校验', () => {
     buildInviteUrl({ origin: 'http://localhost:8000', pathname: '/', room: 'K7M9P2', mode: '' }),
     'http://localhost:8000/#online?room=K7M9P2',
   );
+  assert.equal(
+    buildInviteUrl({
+      origin: 'https://example.github.io',
+      pathname: '/chess-kids/',
+      room: 'K7M9P2',
+      server: 'wss://relay.example.com/',
+    }),
+    'https://example.github.io/chess-kids/#online?room=K7M9P2&mode=family&server=wss%3A%2F%2Frelay.example.com',
+  );
+  assert.equal(
+    buildInviteUrl({
+      origin: 'https://example.github.io',
+      pathname: '/',
+      room: 'K7M9P2',
+      server: 'http://not-ws.test',
+    }),
+    'https://example.github.io/#online?room=K7M9P2&mode=family',
+  );
   assert.equal(buildInviteUrl({ origin: 'https://example.com', pathname: '/', room: 'BAD' }), '');
+
+  // extractRoomCode handles pasted invite links, WeChat snippets, hyphens & normal typing
+  assert.equal(extractRoomCode('https://example.com/#online?room=k7m9p2&mode=family'), 'K7M9P2');
+  assert.equal(extractRoomCode('来下一盘国际象棋！房间码：K7M-9P2 快点进来'), 'K7M9P2');
+  assert.equal(extractRoomCode('  k7m 9p2  '), 'K7M9P2');
+  assert.equal(extractRoomCode('ab2'), 'AB2');
+  assert.equal(hasConfusingRoomChars('AB01'), true);
+  assert.equal(hasConfusingRoomChars('ABOI'), true);
+  assert.equal(hasConfusingRoomChars('K7M9P2'), false);
+  assert.equal(hasConfusingRoomChars('https://example.com/#online?room=K7M9P2'), false);
 });

@@ -322,7 +322,7 @@ html[data-appearance='night'] .companion-face {
   gap: 0.45rem;
 }
 
-.practice-tools .tool-group-lower {
+.practice-tools .tool-group:not([hidden]) + .tool-group-lower {
   padding-top: 0.55rem;
   border-top: 1px dashed var(--rule);
 }
@@ -840,6 +840,14 @@ html[data-appearance='night'] .companion-face {
   font-weight: 700;
 }
 
+#online-room::placeholder {
+  text-transform: none;
+  font-family: var(--f-body);
+  letter-spacing: 0;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
 .online-https-note {
   margin: 0.55rem 0 0;
   padding: 0.7rem 0.9rem;
@@ -902,12 +910,114 @@ html[data-appearance='night'] .companion-face {
   justify-content: center;
 }
 
-.online-restart {
-  margin-top: 1rem;
-  padding: 0.95rem;
+.online-local-shortcut {
+  margin-top: 0.6rem;
+}
+
+.online-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.65rem auto 1rem;
+}
+
+.online-qr {
+  padding: 0.55rem;
+  border: 1.5px solid rgba(169, 126, 52, 0.52);
+  border-radius: 8px;
+  background: #fffdf8;
+  box-shadow: 0 4px 12px -6px rgba(22, 36, 31, 0.28);
+}
+
+.online-qr-svg {
+  display: block;
+  width: clamp(132px, 34vw, 176px);
+  height: clamp(132px, 34vw, 176px);
+}
+
+.online-link-fallback {
+  max-width: 520px;
+  margin: 0.7rem auto 0;
+}
+
+.online-turn-pill {
+  display: none;
+  margin: 0 0 0.55rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
   border: 1px solid rgba(169, 126, 52, 0.45);
-  border-radius: 5px;
+  background: var(--surface-warm);
+  color: var(--emerald);
+  font-family: var(--f-serif);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.online-turn-pill[data-state='you'] {
+  background: var(--emerald);
+  border-color: var(--brass);
+  color: #fdf6e4;
+}
+
+.online-turn-pill[data-state='check'] {
+  background: var(--cinnabar);
+  border-color: var(--cinnabar);
+  color: #fffaf5;
+}
+
+.online-turn-pill[data-state='warn'] {
+  background: #fdf4dd;
+  border-color: rgba(169, 126, 52, 0.7);
+  color: #7d5314;
+}
+
+.online-restart {
+  margin: 0.75rem 0 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid rgba(169, 126, 52, 0.55);
+  border-left: 3px solid var(--brass);
+  border-radius: 6px;
   background: #fdf6e4;
+}
+
+.online-restart p {
+  margin: 0 0 0.45rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+html[data-appearance='night'] .online-restart {
+  background: rgba(25, 45, 39, 0.88);
+  border-color: rgba(223, 184, 110, 0.52);
+}
+
+html[data-appearance='night'] .online-turn-pill[data-state='you'] {
+  background: var(--brass);
+  border-color: var(--brass-hi);
+  color: #14221d;
+}
+
+html[data-appearance='night'] .online-turn-pill[data-state='warn'] {
+  background: rgba(215, 178, 103, 0.18);
+  border-color: rgba(223, 184, 110, 0.52);
+  color: var(--brass-hi);
+}
+
+html[data-appearance='night'] .online-https-note {
+  background: rgba(25, 45, 39, 0.72);
+  border-color: rgba(223, 184, 110, 0.42);
+  color: var(--ink-muted);
+}
+
+html[data-appearance='night'] .code-tile {
+  background: rgba(22, 41, 35, 0.92);
+  border-color: rgba(223, 184, 110, 0.65);
+  box-shadow:
+    inset 0 0 0 3px rgba(15, 29, 24, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+  color: var(--brass-hi);
 }
 
 /* Growth view & sculpted museum foyer metrics */

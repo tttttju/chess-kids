@@ -477,16 +477,42 @@ async function bootApp() {
   initBusiness();
   showPage();
   window.addEventListener('hashchange', showPage);
+  document.addEventListener('click', (event) => {
+    if (activeView !== 'online' || !views.online?.isMatchActive?.()) return;
+    const link = event.target?.closest?.('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href') || '';
+    if (href.startsWith('#online') || href.startsWith('./#online')) return;
+    if (!window.confirm(text.online.confirmLeave)) {
+      event.preventDefault();
+      event.stopPropagation();
+    } else {
+      confirmedOnlineLeave = true;
+    }
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (!views.online?.isMatchActive?.()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
 }
 
 let activeView = null;
+let lastOnlineHash = '#online';
+let confirmedOnlineLeave = false;
+let revertingOnlineHash = false;
 
 function showPage() {
+  if (revertingOnlineHash) {
+    revertingOnlineHash = false;
+    return;
+  }
   state.voice?.cancel();
   const [hash, hashQuery = ''] = window.location.hash.slice(1).split('?');
   const hashParams = new URLSearchParams(hashQuery);
   const familyMode = hash === 'online' && hashParams.get('mode') === 'family';
   const requestedRoom = hash === 'online' ? hashParams.get('room') : null;
+  const requestedServer = hash === 'online' ? hashParams.get('server') : null;
   const requestedGrowthTab = hash === 'growth' ? hashParams.get('tab') : null;
   const requestedStory = hash === 'story' ? hashParams.get('id') : null;
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
@@ -510,6 +536,17 @@ function showPage() {
                 : lesson
                   ? 'lesson'
                   : 'home';
+  if (activeView === 'online' && view !== 'online' && views.online?.isMatchActive?.()) {
+    const allowed = confirmedOnlineLeave || window.confirm(text.online.confirmLeave);
+    confirmedOnlineLeave = false;
+    if (!allowed) {
+      revertingOnlineHash = true;
+      window.location.hash = lastOnlineHash;
+      return;
+    }
+  }
+  confirmedOnlineLeave = false;
+  if (view === 'online') lastOnlineHash = window.location.hash || '#online';
   $('#profile-gate').hidden = true;
   for (const name of ['home', 'catalog', 'growth', 'profiles', 'practice', 'online', 'lesson', 'drill', 'story']) {
     $('#' + name + '-view').hidden = name !== view;
@@ -537,7 +574,7 @@ function showPage() {
   if (view === 'practice') {
     views.practice.render();
   } else if (view === 'online') {
-    views.online.render({ family: familyMode, room: requestedRoom });
+    views.online.render({ family: familyMode, room: requestedRoom, server: requestedServer });
   } else if (view === 'profiles') {
     stopSpeaking();
     views.practice.cancelIdle();

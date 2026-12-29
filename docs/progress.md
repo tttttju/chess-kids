@@ -23,7 +23,8 @@
 | 用户管理 1 | 本机小棋手档案、切换、旧存档接管、单档备份与恢复 | **已实现**（2026-12-19）；真实家庭试玩待验证 | [`2026-12-19-local-profiles-design.md`](design/2026-12-19-local-profiles-design.md) |
 | 6 | 账号同步、联机重连、家长报告 | 待设计。需先修订转发服务「不保存状态」边界，并补充未成年人个人信息合规方案 | 总提案 4.6 节 |
 | 后续 | 可安装、可离线（PWA） | **已实现**（2026-12-24：零打包器经典 SW、`manifest.webmanifest`、4 张应用图标、分层缓存、Range 206 切片、安全更新横幅、成长页离线缓存卡片与联机离线提示；真机 iPadOS/Android 与 Pages 子路径实测待做） | [`2026-12-24-pwa-offline-design.md`](design/2026-12-24-pwa-offline-design.md) |
-| 后续 | 教学深度与家庭共玩跃迁（W0 真机试玩校准、W1 离线同屏亲子对弈与邀请直连、W2 棋盘 SVG 因果箭头与反例演练、W3 互动重走复盘与实战错题闭环、W4 迷你实战与 6 位微缩对手、W5 18 模板题库与名局故事） | **W1–W5 全部前端支柱已实现**（2026-12-29：W1/W2/W3/W5-A/W5-B 已合入 `main`；W4 6 个迷你实战场景 + 6 位平滑梯度微缩对手与新标定已在 `feat/w4-mini-practice-opponents` 完成验证）；**W0 真机与儿童试玩校准**待实际参与者执行 | [`2026-12-29-world-class-pedagogy-and-family-play-design.md`](design/2026-12-29-world-class-pedagogy-and-family-play-design.md) |
+| 后续 | 教学深度与家庭共玩跃迁（W0 真机试玩校准、W1 离线同屏亲子对弈与邀请直连、W2 棋盘 SVG 因果箭头与反例演练、W3 互动重走复盘与实战错题闭环、W4 迷你实战与 6 位微缩对手、W5 18 模板题库与名局故事） | **W1–W5 全部前端支柱已实现**（2026-12-29：W1/W2/W3/W4/W5-A/W5-B 均已合入 `main`）；**W0 真机与儿童试玩校准**待实际参与者执行 | [`2026-12-29-world-class-pedagogy-and-family-play-design.md`](design/2026-12-29-world-class-pedagogy-and-family-play-design.md) |
+| 后续 | 双人联机易用性与断线容错升级（90 秒短时宽限重连与同标签刷新恢复、HTTP 健康检查、局域网默认地址推断、自包含服务地址邀请链接与零依赖 SVG 二维码、粘贴提取与回车加入、防误触确认、换边再战/协商和棋/单步悔棋与赛后复盘） | **已实现**（2026-12-29）；真实双设备跨网实测与 `wss://` 线上部署待做 | [`2026-12-29-online-usability-reconnect-design.md`](design/2026-12-29-online-usability-reconnect-design.md) |
 | 附加 | 规则动画页配音与视觉对齐（独立页面，13 课 / 38 段讲义朗读 + 与主站夜课剧场联动精修） | **已实现**（2026-12-18 第一期配音；2026-12-25 与主站夜课剧场视觉与移动端/嵌入态精修：深林暖烛色阶与四角古铜棋框、磨砂语音提示胶囊、13 课对应主站「去练」直达入口、全控件 44×44 热区、320px 单行页眉与可横向滑动星轨、关内 `?embed=1` 双栏一屏适配）；儿童试听未做 | [`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md) |
 | 附加 | 主站美学重塑（方向 B：古典博物棋书 / 与规则动画昼夜双生） | **已实现**（2026-12-18）；离线字体回退待断网实测 | [`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md) |
 | 附加 | 主站质感精修（古典博物棋书二期：去塑料感、去盒子化、棋盘材质与排版精修） | **批次 A–E 已实现**（2026-12-19）；真机性能对比与儿童试玩未做 | [`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md) |
@@ -54,7 +55,7 @@
 | 本机存档：课程记录、当前对局、偏好、最近十局历史和旧版本迁移 | 已完成 | `tests/storage.test.js`、`tests/practice.test.js` |
 | 棋盘操作：点击、鼠标/触屏拖拽、键盘 | 已完成；真实平板手感待验证 | `npm run verify:ui` |
 | 本机朗读（讲义配音版）：关卡/陪练「读给我听」播预生成女童声片段（说明→反馈→提示，再点即停），进入关卡自动朗读说明（默认开、可独立关闭），主站不再使用 `speechSynthesis` | 已完成（2026-12-22）；坐标读音与儿童试听待验证 | `tests/lecture-voice.test.js`、`tests/lecture-manifest.test.js`、`npm run verify:ui`（音频播放记录、`speechSynthesis` 零调用断言） |
-| 双人联机：房间码、转发服务、双方走子、同步、重开/认输/和棋、断线提示 | 已完成；真实双设备网络待验证 | `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`、`npm run verify:ui` |
+| 双人联机：房间码、转发服务（含 HTTP 健康检查与 90 秒断线宽限重连）、自包含邀请链接与零依赖 SVG 二维码、粘贴提取与回车加入、防误触确认、双方走子/同步、换边再战/协商和棋/单步悔棋、赛后亮点与可选本地复盘、断线提示 | 已完成（2026-12-29 易用性与断线容错升级）；真实双设备跨网实测待验证 | `tests/relay.test.js`、`tests/match.test.js`、`tests/online.test.js`、`tests/qr.test.js`、`tests/local-match.test.js`、`npm run verify:ui` |
 | 引擎评分复盘：规则事实后最多三条（1 条好棋 + 2 条改进项）电脑建议，分为「好棋 / 可以更好 / 明显失误」三档，后台分析、历史更新、旧记录兼容与降级 | 已完成（2026-12-24 三档分级） | `tests/review-analysis.test.js`、`tests/storage.test.js`、`tests/profile-backup.test.js`、`npm run calibrate`、`npm run verify:ui`（`practice-analysis.png`、`practice-analysis-good.png`） |
 | 兴趣第二批：6 张棋子图鉴（解锁/翻面温习/精研金印）、12 枚事实驱动成长徽章、我的小天地（3 套棋盘风格、5 档豆豆徽饰、惯用执棋方，个人键 `chess-kids-corner-v1` 隔离）、三位具名电脑对手、「和家长下一盘」首页快捷入口 | 已完成（2026-12-24）；儿童试玩观察待做 | `tests/rewards.test.js`、`tests/storage.test.js`、`tests/profiles.test.js`、`npm run verify:ui`（`growth-stage5-desktop.png`、`growth-stage5-320.png`、`practice-opponents.png`） |
 | 可安装与分层离线（PWA）：零打包器经典 SW、`manifest.webmanifest`、4 张应用图标、核心外壳预缓存（98 文件 / 1.74 MB）、按需/可选媒体包与 Range 206 切片、安全更新横幅、成长页离线缓存卡片、联机离线提示 | 已完成（2026-12-24）；真机 iPadOS/Android 与 GitHub Pages 子路径实测待做 | `tests/pwa-manifest.test.js`、`tests/pwa.test.js`、`npm run verify:ui`（`growth-offline-desktop.png`、`growth-offline-320.png`、CDP 离线检查） |
@@ -144,7 +145,7 @@
 - 静态部署必须包含 `node_modules/chess.js/dist/esm/chess.js` 及其许可证，Stockfish 轻量单线程版的 `.js`、`.wasm` 和 `Copying.txt`，以及 PWA 文件（`manifest.webmanifest`、`sw.js`、`sw-manifest.js`、`sw-helpers.js` 和 `assets/icons/`）。
 - PWA 离线能力需在首次联网访问并完成 Service Worker 安装（核心外壳 98 文件 / 1.74 MB）后生效；Stockfish 与配音音频按需缓存或由家长在「我的成长 → 离线使用与缓存」主动下载（进阶包 5.39 MB、全部讲义语音包 18.20 MB）；离线时双人联机不可用，仅提示联网。
 - 中等难度棋力档位（Skill Level 3）和复盘参数（depth 14、单次 1500 ms）仍是标定起点值，需真实平板和儿童试玩后确认；不对外承诺等级分。
-- 双人联机不支持断线重连、刷新恢复、聊天、账号、计时、积分或观战；刷新或断线后需要新建房间。
+- 双人联机支持 90 秒短时断线宽限与同标签页刷新恢复（重连令牌仅存内存与 `sessionStorage`），不支持长时跨设备恢复、聊天、账号、计时、积分或观战；关闭标签页或超过宽限期需新建房间。
 - 联机转发服务不在 GitHub Pages 上，需要单独的 Node.js 主机和 HTTPS 下的 `wss://` 地址；房间码即访问凭证。
 - 儿童可用性尚未由实际参与者验证；学习事件流、每日小任务与家长周报的儿童试玩和阶段 0 基线回填同样待做。
 - 学习事件流（`chess-kids-events-v1`）只保存在当前浏览器配置与档案中，最多保留最近 1000 条并滚动丢弃最旧记录；它不参与单档 JSON 备份，丢失或损坏只影响周报与任务点亮，不影响课程、对局和偏好等权威数据。
@@ -158,6 +159,7 @@
 - 首版补齐方案：[`2026-11-30-v1-completion-design.md`](design/2026-11-30-v1-completion-design.md)
 - 间隔复测方案：[`2026-12-06-spaced-retest-design.md`](design/2026-12-06-spaced-retest-design.md)
 - 双人联机方案：[`2026-11-30-online-match-design.md`](design/2026-11-30-online-match-design.md)
+- 双人联机易用性与断线容错升级方案：[`2026-12-29-online-usability-reconnect-design.md`](design/2026-12-29-online-usability-reconnect-design.md)
 - 引擎评分复盘方案：[`2026-11-30-engine-review-design.md`](design/2026-11-30-engine-review-design.md)
 - 十倍升级总提案：[`2026-12-10-ten-x-upgrade-design.md`](design/2026-12-10-ten-x-upgrade-design.md)
 - Stockfish 方案：[`2026-12-10-stockfish-engine-design.md`](design/2026-12-10-stockfish-engine-design.md)
