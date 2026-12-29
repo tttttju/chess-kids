@@ -28,6 +28,7 @@ import {
   analysisItemToMistakeInput,
 } from './adaptive.js';
 import { DrillSession } from './drill.js';
+import { StorySession } from './stories.js';
 import { PwaController } from './pwa.js';
 import { ProfileSession } from './profile-session.js';
 import { CompanionSpeaker } from './companion.js';
@@ -40,6 +41,7 @@ import { createLessonView, promotionDialog } from './ui/lesson-view.js';
 import { createPracticeView } from './ui/practice-view.js';
 import { createOnlineView } from './ui/online-view.js';
 import { createDrillView } from './ui/drill-view.js';
+import { createStoryView } from './ui/story-view.js';
 import { createProfileView } from './ui/profile-view.js';
 import { createReviewRetryDialog } from './ui/review-retry-dialog.js';
 
@@ -62,6 +64,7 @@ const state = {
   storage: null,
   session: null,
   drill: null,
+  story: null,
   practice: null,
   engine: null,
   feedback: null,
@@ -137,6 +140,7 @@ function pauseTransient() {
   state.voice?.cancel();
   views.lesson?.cancelDrag();
   views.drill?.cancelDrag();
+  views.story?.cancelDrag();
   views.practice?.cancelDrag();
   views.online?.cancelDrag();
   views.retryDialog?.cancelDrag();
@@ -286,6 +290,7 @@ function fillStaticText() {
   views.overview.fillText();
   views.lesson.fillText();
   views.drill.fillText();
+  views.story.fillText();
   views.practice.fillText();
   views.online.fillText();
   views.retryDialog.fillText();
@@ -294,6 +299,7 @@ function fillStaticText() {
 function initBusiness() {
   state.session = new LearningSession(state.storage);
   state.drill = new DrillSession(state.storage);
+  state.story = new StorySession();
   if (linkedLesson) state.session.select(linkedLesson);
   if (linkedLesson === state.session.course.id && searchParams.has('retest')) {
     if (
@@ -374,6 +380,7 @@ function initBusiness() {
   views.overview = createOverviewView(ctx);
   views.lesson = createLessonView(ctx);
   views.drill = createDrillView(ctx);
+  views.story = createStoryView(ctx);
   views.practice = createPracticeView(ctx);
   views.online = createOnlineView(ctx);
   views.retryDialog = createReviewRetryDialog(ctx);
@@ -384,6 +391,8 @@ function initBusiness() {
   views.lesson.bindEvents();
   views.drill.bindDrag();
   views.drill.bindEvents();
+  views.story.bindDrag();
+  views.story.bindEvents();
   views.practice.bindDrag();
   views.practice.bindEvents();
   views.online.bindDrag();
@@ -479,6 +488,7 @@ function showPage() {
   const familyMode = hash === 'online' && hashParams.get('mode') === 'family';
   const requestedRoom = hash === 'online' ? hashParams.get('room') : null;
   const requestedGrowthTab = hash === 'growth' ? hashParams.get('tab') : null;
+  const requestedStory = hash === 'story' ? hashParams.get('id') : null;
   const catalog = ['courses', 'diagram', 'legal'].includes(hash);
   if (hash === 'diagram' || hash === 'legal') views.overview.setCatalogMode('list');
   if (requestedGrowthTab) views.overview.setGrowthTab(requestedGrowthTab);
@@ -495,16 +505,19 @@ function showPage() {
             ? 'online'
             : hash === 'drill'
               ? 'drill'
-              : lesson
-                ? 'lesson'
-                : 'home';
+              : hash === 'story'
+                ? 'story'
+                : lesson
+                  ? 'lesson'
+                  : 'home';
   $('#profile-gate').hidden = true;
-  for (const name of ['home', 'catalog', 'growth', 'profiles', 'practice', 'online', 'lesson', 'drill']) {
+  for (const name of ['home', 'catalog', 'growth', 'profiles', 'practice', 'online', 'lesson', 'drill', 'story']) {
     $('#' + name + '-view').hidden = name !== view;
   }
+  const isCatalogChild = view === 'lesson' || view === 'drill' || view === 'story';
   for (const link of document.querySelectorAll('[data-nav]')) {
-    if (link.dataset.nav === (view === 'lesson' || view === 'drill' ? 'catalog' : view)) {
-      link.setAttribute('aria-current', view === 'lesson' || view === 'drill' ? 'location' : 'page');
+    if (link.dataset.nav === (isCatalogChild ? 'catalog' : view)) {
+      link.setAttribute('aria-current', isCatalogChild ? 'location' : 'page');
     } else link.removeAttribute('aria-current');
   }
   if (view !== 'lesson') {
@@ -512,6 +525,7 @@ function showPage() {
     state.lecture?.onRoute({ onLesson: false });
   }
   if (view !== 'drill') views.drill.cancelDrag();
+  if (view !== 'story') views.story.cancelDrag();
   if (view !== 'practice') {
     views.practice.cancelDrag();
     state.practice?.cancelAnalysis();
@@ -544,9 +558,16 @@ function showPage() {
       } else {
         views.drill.openDaily();
       }
+    } else if (view === 'story') {
+      views.story.open(requestedStory);
     } else {
-      if (view === 'catalog') views.overview.resetMapScroll();
-      views.overview.render();
+      if (view === 'catalog') {
+        views.overview.resetMapScroll();
+        views.overview.render();
+        views.story.renderShelf();
+      } else {
+        views.overview.render();
+      }
     }
   }
   if (view === 'lesson') {
@@ -560,7 +581,12 @@ function showPage() {
     if (willAutoRead) state.voice?.cancel();
   }
   applyCorner();
-  const title = view === 'lesson' ? state.session.course.title : text.pages[view];
+  const title =
+    view === 'lesson'
+      ? state.session.course.title
+      : view === 'story'
+        ? state.story?.story?.title || text.stories.shelfHeading
+        : text.pages[view];
   document.title = `${title} · ${text.pages.brand}`;
   if (hash === 'diagram' || hash === 'legal') document.getElementById(hash).scrollIntoView();
   else window.scrollTo({ top: 0 });
