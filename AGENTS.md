@@ -65,6 +65,6 @@ Prioritize special moves, king safety, history-dependent draws, save restoration
 
 ## Commit & Pull Request Guidelines
 
-All subsequent commits must use the author `tttttju <tttttju@users.noreply.github.com>` (configure local `user.name` and `user.email`, or pass `--author="tttttju <tttttju@users.noreply.github.com>"`). After completing and verifying any modification, automatically create a local commit with that author; do not push unless explicitly requested. Use concise, imperative subjects, such as `docs: clarify lesson acceptance criteria`.
+Always create a new local branch (e.g. `feat/<topic>`, `fix/<topic>`, `docs/<topic>`) before starting any subsequent development task, unless explicitly instructed not to create a new branch. All subsequent commits must use the author `tttttju <tttttju@users.noreply.github.com>` (configure local `user.name` and `user.email`, or pass `--author="tttttju <tttttju@users.noreply.github.com>"`). After completing and verifying any modification, automatically create a local commit with that author; do not push unless explicitly requested. Use concise, imperative subjects, such as `docs: clarify lesson acceptance criteria`.
 
 Keep changes focused. PR descriptions should explain the purpose, reference relevant design sections or issues, and report validation performed. Include screenshots for UI changes and identify unverified acceptance criteria.
