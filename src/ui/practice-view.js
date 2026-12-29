@@ -5,6 +5,7 @@ import { text } from '../text.js?v=editorial-v4';
 import { loadPracticeHistory, normalizeAnalysisGrade } from '../storage.js';
 import { sfxForMove } from '../feedback.js';
 import { createPieceSvg } from '../pieces-svg.js';
+import { causalForPracticeHang } from '../causal.js';
 import { $, element, setButtonContent, stopSpeaking, fillHighlights, historyResult } from './dom.js';
 import {
   boardSquares,
@@ -14,6 +15,8 @@ import {
   miniBoard,
   askPromotion,
   createBoardAnimator,
+  renderCausalOverlay,
+  clearCausalOverlay,
 } from './board-view.js';
 
 const practiceBoard = $('#practice-board');
@@ -209,6 +212,17 @@ export function createPracticeView(ctx) {
       context: `${practice.gameId || ''}:${practice.settings.side}`,
       celebrateSquares: wonByMate && lastPlayed ? [lastPlayed] : [],
     });
+    if (practice.warning) {
+      const causal = causalForPracticeHang(
+        practice.board,
+        practice.warning.from,
+        practice.warning.to,
+        practice.warning.promotion,
+      );
+      renderCausalOverlay(practiceBoard, causal, { flipped });
+    } else {
+      clearCausalOverlay(practiceBoard);
+    }
   }
 
   function choiceRadio(name, value, labelText, checked) {
@@ -556,7 +570,10 @@ export function createPracticeView(ctx) {
     resetFocus: resetPracticeFocus,
     bindDrag,
     bindEvents,
-    cancelDrag: () => practiceDrag?.cancel(),
+    cancelDrag: () => {
+      practiceDrag?.cancel();
+      clearCausalOverlay(practiceBoard);
+    },
     cancelIdle: () => {
       clearTimeout(practiceIdleTimer);
       practiceIdleTimer = null;

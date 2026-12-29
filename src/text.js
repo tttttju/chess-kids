@@ -1067,4 +1067,9 @@ export const text = {
       early: '本局提前结束。',
     },
   },
+
+  causal: {
+    showCounter: '看反例',
+    playingCounter: '正在演示反例…',
+  },
 };

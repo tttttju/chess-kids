@@ -15,6 +15,7 @@ import {
 } from './lesson.js';
 import { load, save, freshRecord, loadActiveLesson, saveActiveLesson, storageMessage } from './storage.js';
 import { requestHint, completeAttempt, restartProgress, lessonStatus } from './progress.js';
+import { deriveLessonCausal, deriveStuckPieceCausal } from './causal.js';
 
 export class LearningSession {
   constructor(storage) {
@@ -35,6 +36,11 @@ export class LearningSession {
     this.#rebuild();
     this.feedback = this.welcome();
     this.lastMoveFacts = null;
+    this.lastCausal = null;
+  }
+
+  clearCausal() {
+    this.lastCausal = null;
   }
 
   #rebuild() {
@@ -169,6 +175,7 @@ export class LearningSession {
       this.feedback = text.feedback.notationPickChoice;
       return;
     }
+    this.lastCausal = null;
     const piece = this.board.pieceAt(square);
     // Tapping any own piece is a selection attempt, never a mistake.
     if (piece?.color === 'w') {
@@ -177,6 +184,7 @@ export class LearningSession {
         this.feedback = text.feedback.selected(pieces[piece.type].name);
       } else {
         this.feedback = text.feedback.pieceStuck(pieces[piece.type].name);
+        this.lastCausal = deriveStuckPieceCausal(this.board, square);
       }
       return;
     }
@@ -186,6 +194,7 @@ export class LearningSession {
     }
     const { record } = this;
     const from = this.selected;
+    const boardBefore = this.board.clone();
     const result = attempt(this.course, this.board, this.goal, from, square, promotion);
     if (result.status === 'choose-promotion') return result;
     record.started = true;
@@ -227,11 +236,24 @@ export class LearningSession {
             ? text.feedback.checkFinishedWithErrors
             : text.feedback.checkPassed;
     }
+    if (result.status !== 'moved') {
+      this.lastCausal = deriveLessonCausal({
+        boardBefore,
+        boardAfter: this.board,
+        course: this.course,
+        goal: this.goal,
+        from,
+        to: square,
+        promotion,
+        result,
+      });
+    }
     this.persist();
   }
 
   hint() {
     if (!this.hintsAvailable) return;
+    this.lastCausal = null;
     this.record.progress = requestHint(this.progress);
     this.record.started = true;
     this.persist();
@@ -239,6 +261,7 @@ export class LearningSession {
 
   chooseNotation(choice) {
     if (this.solved || !this.notationChoices.length) return;
+    this.lastCausal = null;
     const { record } = this;
     record.started = true;
     if (choice !== this.goal.san) {
@@ -266,6 +289,7 @@ export class LearningSession {
   // Completing a claim-type goal: the child presses 申请和棋 when it becomes available.
   claim() {
     if (!this.claimable) return;
+    this.lastCausal = null;
     this.solved = true;
     this.record.progress = completeAttempt(this.progress, this.phase, this.record.errors);
     this.feedback =
@@ -281,6 +305,7 @@ export class LearningSession {
     Object.assign(this.record, { phase, moves: [], errors: 0, started: true });
     this.#rebuild();
     this.feedback = feedback;
+    this.lastCausal = null;
     this.persist();
   }
 
@@ -297,6 +322,7 @@ export class LearningSession {
     this.record = { ...freshRecord(), started: true, progress: restartProgress(this.progress), storageStatus: 'ready' };
     this.#rebuild();
     this.feedback = text.feedback.restarted;
+    this.lastCausal = null;
     this.persist();
   }
 }
