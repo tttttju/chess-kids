@@ -3194,6 +3194,191 @@ try {
     await contextWave1.close();
   }
 
+  // Wave 2 (W3 + W5-B): Interactive review retry dialog, game-mistake notebook ->
+  // drill playback loop, and 6-story Famous Game Shelf + Opera Game interactive stage.
+  const contextWave2 = await browser.createBrowserContext();
+  try {
+    const pageW2 = await contextWave2.newPage();
+    await pageW2.setBypassServiceWorker(true);
+    pageW2.on('dialog', (dialog) => dialog.accept());
+    pageW2.on('pageerror', (error) => errors.push(`Wave2 pageerror: ${error.message}`));
+    pageW2.on('console', (message) => {
+      if (message.type() === 'error') {
+        errors.push(`Wave2 console: ${message.text()} @ ${message.location()?.url || '?'}`);
+      }
+    });
+
+    await pageW2.setViewport({ width: 1024, height: 768 });
+    await pageW2.goto(base + '/', { waitUntil: 'networkidle0' });
+
+    // Seed a finished practice game with a missed-mate blunder (Scholar's mate h5->f7#).
+    await pageW2.evaluate(() => {
+      const history = {
+        version: 1,
+        games: [
+          {
+            id: 'w3-seed-game',
+            endedAt: '2026-12-29T07:00:00.000Z',
+            settings: { side: 'w', assistance: 'try', level: 2 },
+            result: { winner: 'w', reason: 'checkmate' },
+            moves: [
+              { from: 'e2', to: 'e4' },
+              { from: 'e7', to: 'e5' },
+            ],
+            review: [],
+            highlights: [],
+            analysis: [
+              {
+                grade: 'blunder',
+                kind: 'missed-mate',
+                fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
+                played: { from: 'h5', to: 'h6' },
+                suggested: { from: 'h5', to: 'f7' },
+                loss: 900,
+                completedDepth: 10,
+              },
+            ],
+          },
+        ],
+      };
+      localStorage.setItem('chess-kids-practice-history-v1', JSON.stringify(history));
+    });
+
+    // W3: Growth -> Progress history buttons, add to mistakes, interactive retry dialog (day & night).
+    await pageW2.goto(base + '/#growth?tab=progress', { waitUntil: 'networkidle0' });
+    await pageW2.waitForSelector('#practice-history .history-analysis-item .analysis-retry-btn', { timeout: 10000 });
+    const smallProgress = await targetAudit(pageW2);
+    check(!smallProgress.length, `W3 复盘历史页控件小于 44×44px：${JSON.stringify(smallProgress)}`);
+
+    await pageW2.click('#practice-history .history-analysis-item .analysis-mistake-btn');
+    await pageW2.waitForSelector('#mistakes-list li.mistake-row[data-source="game"]', { timeout: 5000 });
+    const mistakeRowState = await pageW2.evaluate(() => ({
+      btnDisabled: Boolean(
+        document.querySelector('#practice-history .history-analysis-item .analysis-mistake-btn')?.disabled,
+      ),
+      rowCount: document.querySelectorAll('#mistakes-list li.mistake-row[data-source="game"]').length,
+    }));
+    check(
+      mistakeRowState.btnDisabled && mistakeRowState.rowCount === 1,
+      `点击收进错题本未生成实战错题行：${JSON.stringify(mistakeRowState)}`,
+    );
+
+    await pageW2.click('#practice-history .history-analysis-item .analysis-retry-btn');
+    await pageW2.waitForFunction(() => document.querySelector('#review-retry-dialog')?.open, { timeout: 5000 });
+    await pageW2.waitForSelector('#retry-board > .board-causal-svg', { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await pageW2.screenshot({ path: join(shots, 'w3-retry-dialog-day.png'), fullPage: true });
+
+    // Playing the original mistake gently rejects; playing Qxf7# solves and stamps "已修正".
+    await pageW2.click('#retry-board [data-square="h5"]');
+    await pageW2.click('#retry-board [data-square="h6"]');
+    const sameMistakeState = await pageW2.evaluate(() => ({
+      feedback: document.querySelector('#retry-feedback')?.textContent || '',
+      stampHidden: Boolean(document.querySelector('#retry-stamp')?.hidden),
+    }));
+    check(
+      sameMistakeState.feedback.includes('h5-h6') && sameMistakeState.stampHidden,
+      `复盘重走原失误未给出温和提醒：${JSON.stringify(sameMistakeState)}`,
+    );
+
+    await pageW2.click('#retry-board [data-square="h5"]');
+    await pageW2.click('#retry-board [data-square="f7"]');
+    const solvedRetry = await pageW2.evaluate(() => ({
+      stampHidden: Boolean(document.querySelector('#retry-stamp')?.hidden),
+      stampText: document.querySelector('#retry-stamp')?.textContent || '',
+      hasOverlay: Boolean(document.querySelector('#retry-board > .board-causal-svg')),
+    }));
+    check(
+      !solvedRetry.stampHidden && solvedRetry.stampText.includes('已修正') && solvedRetry.hasOverlay,
+      `复盘重走走对将死后未显示「已修正」印章与金色箭头：${JSON.stringify(solvedRetry)}`,
+    );
+    await pageW2.click('#retry-close');
+    await pageW2.waitForFunction(() => !document.querySelector('#review-retry-dialog')?.open, { timeout: 5000 });
+    const fixedBadgeShown = await pageW2.evaluate(() =>
+      Boolean(document.querySelector('#practice-history .history-analysis-item .review-fixed-badge')),
+    );
+    check(fixedBadgeShown, '关闭互动复盘弹窗后历史卡片未显示「已修正」徽标');
+
+    // Night mode Retry Dialog visual capture.
+    await pageW2.click('#theme-toggle');
+    await pageW2.click('#practice-history .history-analysis-item .analysis-retry-btn');
+    await pageW2.waitForFunction(() => document.querySelector('#review-retry-dialog')?.open, { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await pageW2.screenshot({ path: join(shots, 'w3-retry-dialog-night.png'), fullPage: true });
+    await pageW2.click('#retry-close');
+    await pageW2.click('#theme-toggle');
+
+    // Launch game mistake inside #drill-view and solve cleanly.
+    await pageW2.click('#mistakes-list li.mistake-row[data-source="game"] .mistake-review-btn');
+    await pageW2.waitForSelector('#drill-view:not([hidden]) #drill-board [data-square="h5"]', { timeout: 10000 });
+    const drillGameInit = await pageW2.evaluate(() => ({
+      badge: document.querySelector('#drill-badge')?.textContent || '',
+      hasCausal: Boolean(document.querySelector('#drill-board > .board-causal-svg')),
+    }));
+    check(
+      drillGameInit.badge.includes('实战错题') && drillGameInit.hasCausal,
+      `实战错题进入每日练习舞台未显示徽标或因果箭头：${JSON.stringify(drillGameInit)}`,
+    );
+    await pageW2.click('#drill-board [data-square="h5"]');
+    await pageW2.click('#drill-board [data-square="f7"]');
+    const drillGameSolved = await pageW2.evaluate(() => !document.querySelector('#drill-next')?.hidden);
+    check(drillGameSolved, '实战错题在每日练习舞台走对后未点亮「下一题/完成」按钮');
+
+    // W5-B: Famous-Game Storybook Shelf in #courses & complete Morphy's 1858 Opera Game!
+    await pageW2.goto(base + '/#courses', { waitUntil: 'networkidle0' });
+    await pageW2.waitForSelector('#stories-shelf-grid .story-card', { timeout: 10000 });
+    const shelfCount = await pageW2.$$eval('#stories-shelf-grid .story-card', (nodes) => nodes.length);
+    check(shelfCount === 6, `名局故事馆应展示 6 篇故事卡片（实际 ${shelfCount}）`);
+
+    await pageW2.click('#stories-shelf-grid .story-card[data-story-id="opera-game"] a');
+    await pageW2.waitForSelector('#story-view:not([hidden]) #story-board [data-square="e1"]', { timeout: 10000 });
+    await pageW2.click('#story-hint');
+    await pageW2.waitForSelector('#story-board > .board-causal-svg', { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await pageW2.screenshot({ path: join(shots, 'w5b-story-opera-day.png'), fullPage: true });
+
+    // Chapter 1: O-O-O (e1 -> c1)
+    await pageW2.click('#story-board [data-square="e1"]');
+    await pageW2.click('#story-board [data-square="c1"]');
+    await pageW2.waitForSelector('#story-next:not([hidden])', { timeout: 5000 });
+    await pageW2.click('#story-next');
+
+    // Chapter 2: Bxd7+ (b5 -> d7)
+    await pageW2.waitForSelector('#story-board [data-square="b5"]', { timeout: 5000 });
+    await pageW2.click('#story-board [data-square="b5"]');
+    await pageW2.click('#story-board [data-square="d7"]');
+    await pageW2.waitForSelector('#story-next:not([hidden])', { timeout: 5000 });
+    await pageW2.click('#story-next');
+
+    // Chapter 3: Qb8+! (Nxb8 forced) then Rd8#!
+    await pageW2.waitForSelector('#story-board [data-square="b3"]', { timeout: 5000 });
+    await pageW2.click('#story-board [data-square="b3"]');
+    await pageW2.click('#story-board [data-square="b8"]');
+    await pageW2.click('#story-board [data-square="d1"]');
+    await pageW2.click('#story-board [data-square="d8"]');
+    const operaDone = await pageW2.evaluate(() => ({
+      stampHidden: Boolean(document.querySelector('#story-stamp')?.hidden),
+      hasCausal: Boolean(document.querySelector('#story-board > .board-causal-svg')),
+    }));
+    check(
+      !operaDone.stampHidden && operaDone.hasCausal,
+      `歌剧院名局三幕全部通解后未显示「读完」印章与金色箭头：${JSON.stringify(operaDone)}`,
+    );
+
+    // Night mode story completion screenshot & 320px narrow mobile audit.
+    await pageW2.click('#theme-toggle');
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await pageW2.screenshot({ path: join(shots, 'w5b-story-opera-night.png'), fullPage: true });
+
+    await pageW2.setViewport({ width: 320, height: 680 });
+    const storyOverflow320 = await pageW2.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    check(!storyOverflow320, '名局故事页在 320px 出现横向溢出');
+  } finally {
+    await contextWave2.close();
+  }
+
   check(!errors.length, `页面报错：${errors.join('；')}`);
 } finally {
   await contextT?.close();
