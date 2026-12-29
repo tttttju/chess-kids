@@ -23,6 +23,7 @@
 | 用户管理 1 | 本机小棋手档案、切换、旧存档接管、单档备份与恢复 | **已实现**（2026-12-19）；真实家庭试玩待验证 | [`2026-12-19-local-profiles-design.md`](design/2026-12-19-local-profiles-design.md) |
 | 6 | 账号同步、联机重连、家长报告 | 待设计。需先修订转发服务「不保存状态」边界，并补充未成年人个人信息合规方案 | 总提案 4.6 节 |
 | 后续 | 可安装、可离线（PWA） | **已实现**（2026-12-24：零打包器经典 SW、`manifest.webmanifest`、4 张应用图标、分层缓存、Range 206 切片、安全更新横幅、成长页离线缓存卡片与联机离线提示；真机 iPadOS/Android 与 Pages 子路径实测待做） | [`2026-12-24-pwa-offline-design.md`](design/2026-12-24-pwa-offline-design.md) |
+| 后续 | 教学深度与家庭共玩跃迁（W0 真机试玩校准、W1 离线同屏亲子对弈与邀请直连、W2 棋盘 SVG 因果箭头与反例演练、W3 互动重走复盘与实战错题闭环、W4 迷你实战与 6 位微缩对手、W5 18 模板题库与名局故事） | **设计已起草**（2026-12-29，待确认后按 W0–W5 分阶段实施） | [`2026-12-29-world-class-pedagogy-and-family-play-design.md`](design/2026-12-29-world-class-pedagogy-and-family-play-design.md) |
 | 附加 | 规则动画页配音与视觉对齐（独立页面，13 课 / 38 段讲义朗读 + 与主站夜课剧场联动精修） | **已实现**（2026-12-18 第一期配音；2026-12-25 与主站夜课剧场视觉与移动端/嵌入态精修：深林暖烛色阶与四角古铜棋框、磨砂语音提示胶囊、13 课对应主站「去练」直达入口、全控件 44×44 热区、320px 单行页眉与可横向滑动星轨、关内 `?embed=1` 双栏一屏适配）；儿童试听未做 | [`2026-12-18-rules-animation-voice-design.md`](design/2026-12-18-rules-animation-voice-design.md) |
 | 附加 | 主站美学重塑（方向 B：古典博物棋书 / 与规则动画昼夜双生） | **已实现**（2026-12-18）；离线字体回退待断网实测 | [`2026-12-18-editorial-aesthetic-design.md`](design/2026-12-18-editorial-aesthetic-design.md) |
 | 附加 | 主站质感精修（古典博物棋书二期：去塑料感、去盒子化、棋盘材质与排版精修） | **批次 A–E 已实现**（2026-12-19）；真机性能对比与儿童试玩未做 | [`2026-12-19-ui-craft-refinement-design.md`](design/2026-12-19-ui-craft-refinement-design.md) |
@@ -161,6 +162,7 @@
 - 阶段 4 自适应每日练习与错题本方案：[`2026-12-22-stage4-adaptive-practice-design.md`](design/2026-12-22-stage4-adaptive-practice-design.md)
 - 阶段 5 兴趣第二批与复盘三档分级方案：[`2026-12-24-stage5-interest-and-review-design.md`](design/2026-12-24-stage5-interest-and-review-design.md)
 - PWA 可安装与离线化方案：[`2026-12-24-pwa-offline-design.md`](design/2026-12-24-pwa-offline-design.md)
+- 教学深度与家庭共玩跃迁方案（W0–W5）：[`2026-12-29-world-class-pedagogy-and-family-play-design.md`](design/2026-12-29-world-class-pedagogy-and-family-play-design.md)
 - 声效与语音升级方案：[`2026-12-22-sound-voice-upgrade-design.md`](design/2026-12-22-sound-voice-upgrade-design.md)
 - 联机协议与部署：[`docs/online-match.md`](online-match.md)
 - 难度标定报告：[`docs/engine-calibration.md`](engine-calibration.md)
