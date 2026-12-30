@@ -7,6 +7,7 @@ import { $, setButtonContent, openDialog, closeDialog, bindDialogClose } from '.
 import {
   boardSquares,
   gridButtons,
+  mountBoardSquares,
   renderBoardCoords,
   attachDrag,
   askPromotion,
@@ -59,8 +60,9 @@ export function createReviewRetryDialog(ctx) {
     const flipped = session.flipped;
     const clues = new Set([...session.guideSquares, ...session.clueSquares]);
     renderBoardCoords($('#retry-ranks'), $('#retry-files'), flipped);
-    board.replaceChildren(
-      ...gridButtons(session.board, {
+    mountBoardSquares(
+      board,
+      gridButtons(session.board, {
         selected: session.selected,
         clues,
         squares: flipped ? [...boardSquares].reverse() : boardSquares,

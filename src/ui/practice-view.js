@@ -11,6 +11,7 @@ import { $, element, setButtonContent, stopSpeaking, fillHighlights, historyResu
 import {
   boardSquares,
   gridButtons,
+  mountBoardSquares,
   renderBoardCoords,
   attachDrag,
   miniBoard,
@@ -68,6 +69,7 @@ export function createPracticeView(ctx) {
   let practiceIdleTimer = null;
   let practiceCompanionState = 'setup';
   let practiceDrag = null;
+  let renderedDuringTap = false;
   let lastStampedGameId = null;
   let practiceMode = ctx.state.practice?.settings?.scenarioId ? 'mini' : 'full';
   let selectedScenarioId = ctx.state.practice?.settings?.scenarioId || PRACTICE_SCENARIOS[1].id;
@@ -187,12 +189,13 @@ export function createPracticeView(ctx) {
   function practiceTap(square, promotion) {
     const practice = ctx.state.practice;
     if (ctx.state.switching || ctx.state.frozen) return;
+    renderedDuringTap = false;
     const result = practice.tap(square, promotion);
     if (result?.status === 'choose-promotion') {
       askPromotion(result.promotions, (type) => practiceTap(square, type), promotionDialog, practice.settings.side);
       return;
     }
-    renderPractice();
+    if (!renderedDuringTap) renderPractice();
     focusPracticeSquare(practice.selected || square);
     announcePracticeTap(result);
   }
@@ -204,8 +207,9 @@ export function createPracticeView(ctx) {
     // Playing Black means looking at the board from Black's side, as in an online game.
     const flipped = practice.settings.side === 'b';
     renderBoardCoords($('#practice-ranks'), $('#practice-files'), flipped);
-    practiceBoard.replaceChildren(
-      ...gridButtons(practice.board, {
+    mountBoardSquares(
+      practiceBoard,
+      gridButtons(practice.board, {
         selected: practice.selected,
         clues,
         squares: flipped ? [...boardSquares].reverse() : boardSquares,
@@ -576,7 +580,10 @@ export function createPracticeView(ctx) {
   // Called by the practice module whenever its state changes.
   function onChange() {
     const view = $('#practice-view');
-    if (view && !view.hidden) renderPractice();
+    if (view && !view.hidden) {
+      renderedDuringTap = true;
+      renderPractice();
+    }
     syncPracticeCompanion();
   }
 
@@ -675,7 +682,7 @@ export function createPracticeView(ctx) {
       renderPractice();
     });
     $('#practice-undo').addEventListener('click', () => {
-      boardAnimator.skipSlide();
+      boardAnimator.skipSlide({ silent: true });
       ctx.state.practice.undo();
       renderPractice();
       ctx.showCompanion('practice', 'practice-undo');

@@ -8,6 +8,7 @@ import { text } from '../text.js?v=editorial-v4';
 import { $, element, setButtonContent, stopSpeaking } from './dom.js';
 import {
   gridButtons,
+  mountBoardSquares,
   renderBoardCoords,
   attachDrag,
   askPromotion,
@@ -203,8 +204,9 @@ export function createStoryView(ctx) {
 
     renderSteps(session);
     renderBoardCoords($('#story-ranks'), $('#story-files'), false);
-    board.replaceChildren(
-      ...gridButtons(session.board, {
+    mountBoardSquares(
+      board,
+      gridButtons(session.board, {
         selected: session.selected && !session.solved ? session.selected : null,
         targets: new Set(),
         clues: new Set(session.clueSquares),

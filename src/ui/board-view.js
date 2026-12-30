@@ -26,11 +26,37 @@ function samePiece(a, b) {
   return Boolean(a && b) && a.color === b.color && a.type === b.type;
 }
 
-// Pure visual diff between two board snapshots. Detects single-step piece
-// motion (normal move, capture, promotion, en passant, castling, or a scripted
-// two-ply reply pair) without embedding chess rules.
-export function diffBoardMotion(prev, next) {
-  if (!prev || !next) return { slides: [], capture: null, capturedPiece: null };
+function slideKind(fromPiece, toPiece, isCapture) {
+  if (fromPiece.type === 'p' && toPiece.type !== 'p') return 'promote';
+  if (isCapture) return 'capture';
+  if (fromPiece.type === 'n') return 'knight';
+  return 'move';
+}
+
+function findCheckedKingSquare(snapshot, boardState) {
+  if (!boardState?.inCheck || !snapshot) return null;
+  const turn = boardState.turn;
+  for (const [square, piece] of snapshot) {
+    if (piece.type === 'k' && piece.color === turn) return square;
+  }
+  return null;
+}
+
+const EMPTY_EFFECTS = Object.freeze({
+  slides: [],
+  capture: null,
+  captureOrigin: null,
+  capturedPiece: null,
+  castling: false,
+  promotion: null,
+  checkSquare: null,
+});
+
+// Pure visual diff between two board snapshots with rich effect metadata
+// (knight leap, capture + en-passant victim square, castling, promotion, check).
+// Contains no chess rules: only compares snapshots and reads boardState.inCheck.
+export function describeBoardEffects(prev, next, boardState = null) {
+  if (!prev || !next) return { ...EMPTY_EFFECTS, slides: [] };
   const vacated = [];
   const landed = [];
   for (const square of boardSquares) {
@@ -43,12 +69,25 @@ export function diffBoardMotion(prev, next) {
   if (vacated.length === 1 && landed.length === 1) {
     const from = vacated[0];
     const to = landed[0];
-    if (from.piece.color === to.piece.color) {
+    if (from.piece.color === to.piece.color && (from.piece.type === to.piece.type || from.piece.type === 'p')) {
       const isCapture = Boolean(to.replaced && to.replaced.color !== to.piece.color);
+      const isPromotion = from.piece.type === 'p' && to.piece.type !== 'p';
       return {
-        slides: [{ from: from.square, to: to.square, delay: 0 }],
+        slides: [
+          {
+            from: from.square,
+            to: to.square,
+            delay: 0,
+            piece: to.piece,
+            kind: slideKind(from.piece, to.piece, isCapture),
+          },
+        ],
         capture: isCapture ? to.square : null,
+        captureOrigin: isCapture ? to.square : null,
         capturedPiece: isCapture ? to.replaced : null,
+        castling: false,
+        promotion: isPromotion ? { square: to.square, fromPiece: from.piece, toPiece: to.piece } : null,
+        checkSquare: findCheckedKingSquare(next, boardState),
       };
     }
   }
@@ -59,9 +98,13 @@ export function diffBoardMotion(prev, next) {
     const victim = vacated.find((entry) => entry !== mover && entry.piece.color !== to.piece.color);
     if (mover && victim && to.piece.type === 'p' && victim.piece.type === 'p') {
       return {
-        slides: [{ from: mover.square, to: to.square, delay: 0 }],
+        slides: [{ from: mover.square, to: to.square, delay: 0, piece: to.piece, kind: 'capture' }],
         capture: to.square,
+        captureOrigin: victim.square,
         capturedPiece: victim.piece,
+        castling: false,
+        promotion: null,
+        checkSquare: findCheckedKingSquare(next, boardState),
       };
     }
   }
@@ -78,30 +121,73 @@ export function diffBoardMotion(prev, next) {
       const slides = [];
       for (const from of vacated) {
         const match = landed.find((to, index) => !used.has(index) && samePiece(from.piece, to.piece));
-        if (!match) return { slides: [], capture: null, capturedPiece: null };
+        if (!match) return { ...EMPTY_EFFECTS, slides: [] };
         used.add(landed.indexOf(match));
-        slides.push({ from: from.square, to: match.square, delay: 0 });
+        slides.push({ from: from.square, to: match.square, delay: 0, piece: match.piece, kind: 'castle' });
       }
-      return { slides, capture: null, capturedPiece: null };
+      return {
+        slides,
+        capture: null,
+        captureOrigin: null,
+        capturedPiece: null,
+        castling: true,
+        promotion: null,
+        checkSquare: findCheckedKingSquare(next, boardState),
+      };
     }
     if (vacated[0].piece.color !== vacated[1].piece.color && landed[0].piece.color !== landed[1].piece.color) {
       const slides = [];
       let capture = null;
+      let captureOrigin = null;
       let capturedPiece = null;
+      let promotion = null;
       for (const color of ['w', 'b']) {
         const from = vacated.find((entry) => entry.piece.color === color);
         const to = landed.find((entry) => entry.piece.color === color);
-        if (!from || !to) return { slides: [], capture: null, capturedPiece: null };
-        slides.push({ from: from.square, to: to.square, delay: color === 'b' ? 70 : 0 });
-        if (to.replaced && to.replaced.color !== color) {
+        if (!from || !to) return { ...EMPTY_EFFECTS, slides: [] };
+        if (from.piece.type !== to.piece.type && from.piece.type !== 'p') return { ...EMPTY_EFFECTS, slides: [] };
+        const isCapture = Boolean(to.replaced && to.replaced.color !== color);
+        const isPromotion = from.piece.type === 'p' && to.piece.type !== 'p';
+        slides.push({
+          from: from.square,
+          to: to.square,
+          delay: color === 'b' ? 70 : 0,
+          piece: to.piece,
+          kind: slideKind(from.piece, to.piece, isCapture),
+        });
+        if (isCapture) {
           capture = to.square;
+          captureOrigin = to.square;
           capturedPiece = to.replaced;
         }
+        if (isPromotion) {
+          promotion = { square: to.square, fromPiece: from.piece, toPiece: to.piece };
+        }
       }
-      return { slides, capture, capturedPiece };
+      return {
+        slides,
+        capture,
+        captureOrigin,
+        capturedPiece,
+        castling: false,
+        promotion,
+        checkSquare: findCheckedKingSquare(next, boardState),
+      };
     }
   }
-  return { slides: [], capture: null, capturedPiece: null };
+  return { ...EMPTY_EFFECTS, slides: [] };
+}
+
+// Pure visual diff between two board snapshots. Detects single-step piece
+// motion (normal move, capture, promotion, en passant, castling, or a scripted
+// two-ply reply pair) without embedding chess rules.
+export function diffBoardMotion(prev, next) {
+  const fx = describeBoardEffects(prev, next);
+  return {
+    slides: fx.slides.map(({ from, to, delay }) => ({ from, to, delay })),
+    capture: fx.capture,
+    capturedPiece: fx.capturedPiece,
+  };
 }
 
 function prefersReducedMotion() {
@@ -235,45 +321,87 @@ export function renderCausalOverlay(container, causal, { flipped = false } = {})
   return svg;
 }
 
-function drawMoveTrail(container, fromEl, toEl, delay = 0) {
+function squarePercentCenter(container, squareEl) {
   const width = container.clientWidth;
   const height = container.clientHeight;
-  if (!width || !height) return;
-  const x1 = ((fromEl.offsetLeft + fromEl.offsetWidth / 2) / width) * 100;
-  const y1 = ((fromEl.offsetTop + fromEl.offsetHeight / 2) / height) * 100;
-  const x2 = ((toEl.offsetLeft + toEl.offsetWidth / 2) / width) * 100;
-  const y2 = ((toEl.offsetTop + toEl.offsetHeight / 2) / height) * 100;
-  const dist = Math.hypot(x2 - x1, y2 - y1);
+  if (!width || !height || !squareEl) return null;
+  return {
+    x: ((squareEl.offsetLeft + squareEl.offsetWidth / 2) / width) * 100,
+    y: ((squareEl.offsetTop + squareEl.offsetHeight / 2) / height) * 100,
+    sqPx: Math.max(24, squareEl.offsetWidth || width / 8),
+  };
+}
+
+function drawMoveTrail(container, fromEl, toEl, { delay = 0, kind = 'move' } = {}) {
+  const p1 = squarePercentCenter(container, fromEl);
+  const p2 = squarePercentCenter(container, toEl);
+  if (!p1 || !p2) return;
+  const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
   if (dist < 2) return;
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2 - Math.min(5.5, dist * 0.14);
+  const archLift =
+    kind === 'knight'
+      ? Math.min(12.5, dist * 0.28)
+      : kind === 'castle'
+        ? Math.min(6.5, dist * 0.16)
+        : Math.min(5.5, dist * 0.14);
+  const mx = (p1.x + p2.x) / 2;
+  const my = (p1.y + p2.y) / 2 - archLift;
 
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', 'board-trail-svg');
+  svg.setAttribute('class', `board-trail-svg board-trail-${kind}`);
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
 
+  const d = `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Q ${mx.toFixed(2)} ${my.toFixed(2)} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+
+  const glow = document.createElementNS(SVG_NS, 'path');
+  glow.setAttribute('class', 'board-trail-glow');
+  glow.setAttribute('d', d);
+
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('class', 'board-trail-path');
-  path.setAttribute(
-    'd',
-    `M ${x1.toFixed(2)} ${y1.toFixed(2)} Q ${mx.toFixed(2)} ${my.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`,
-  );
+  path.setAttribute('d', d);
 
   const dot = document.createElementNS(SVG_NS, 'circle');
   dot.setAttribute('class', 'board-trail-dot');
-  dot.setAttribute('cx', x1.toFixed(2));
-  dot.setAttribute('cy', y1.toFixed(2));
-  dot.setAttribute('r', '1.65');
+  dot.setAttribute('cx', p1.x.toFixed(2));
+  dot.setAttribute('cy', p1.y.toFixed(2));
+  dot.setAttribute('r', kind === 'capture' ? '1.9' : '1.65');
 
-  svg.append(path, dot);
+  svg.append(glow, path, dot);
+
+  // Subtle trailing sparkles along the flight arc.
+  const moteFractions = kind === 'knight' ? [0.28, 0.5, 0.72] : kind === 'move' ? [0.42, 0.7] : [0.35, 0.65];
+  for (let i = 0; i < moteFractions.length; i++) {
+    const t = moteFractions[i];
+    const u = 1 - t;
+    const tx = u * u * p1.x + 2 * u * t * mx + t * t * p2.x;
+    const ty = u * u * p1.y + 2 * u * t * my + t * t * p2.y;
+    const mote = document.createElementNS(SVG_NS, 'circle');
+    mote.setAttribute('class', 'board-trail-mote');
+    mote.setAttribute('cx', tx.toFixed(2));
+    mote.setAttribute('cy', ty.toFixed(2));
+    mote.setAttribute('r', kind === 'knight' && i === 1 ? '1.55' : '1.05');
+    svg.append(mote);
+  }
+
   container.append(svg);
 
   if (typeof svg.animate === 'function') {
+    const pathLen = typeof path.getTotalLength === 'function' ? path.getTotalLength() : dist * 1.1;
+    if (pathLen > 0) {
+      glow.style.strokeDasharray = `${pathLen.toFixed(1)}`;
+      glow.animate([{ strokeDashoffset: pathLen }, { strokeDashoffset: 0 }], {
+        duration: kind === 'knight' ? 220 : 185,
+        delay,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'both',
+      });
+    }
     const fade = svg.animate(
-      [{ opacity: 0 }, { opacity: 0.92, offset: 0.2 }, { opacity: 0.65, offset: 0.58 }, { opacity: 0 }],
-      { duration: 360, delay, easing: 'ease-out', fill: 'forwards' },
+      [{ opacity: 0 }, { opacity: 0.96, offset: 0.18 }, { opacity: 0.72, offset: 0.56 }, { opacity: 0 }],
+      { duration: kind === 'capture' || kind === 'knight' ? 420 : 370, delay, easing: 'ease-out', fill: 'forwards' },
     );
     const drop = () => svg.remove();
     fade.onfinish = drop;
@@ -283,77 +411,433 @@ function drawMoveTrail(container, fromEl, toEl, delay = 0) {
   }
 }
 
+const BURST_PRESETS = {
+  settle: {
+    duration: 380,
+    rings: [{ className: 'fx-ring-gold', from: 0.42, to: 1.18, duration: 350 }],
+    particles: [
+      { angle: -145, dist: 0.46, size: 7, shape: 'dot', tone: 'gold', lift: -5 },
+      { angle: -35, dist: 0.46, size: 7, shape: 'dot', tone: 'ivory', lift: -5 },
+      { angle: 35, dist: 0.44, size: 6.5, shape: 'dot', tone: 'gold', lift: 3 },
+      { angle: 145, dist: 0.44, size: 6.5, shape: 'dot', tone: 'ivory', lift: 3 },
+    ],
+  },
+  knight: {
+    duration: 460,
+    rings: [{ className: 'fx-ring-gold', from: 0.36, to: 1.32, duration: 400 }],
+    particles: [
+      { angle: -155, dist: 0.58, size: 10, shape: 'star', tone: 'gold', lift: -10 },
+      { angle: -90, dist: 0.64, size: 12, shape: 'star', tone: 'ivory', lift: -15 },
+      { angle: -25, dist: 0.58, size: 10, shape: 'star', tone: 'gold', lift: -10 },
+      { angle: 30, dist: 0.52, size: 8, shape: 'diamond', tone: 'gold', lift: 3 },
+      { angle: 150, dist: 0.52, size: 8, shape: 'diamond', tone: 'ivory', lift: 3 },
+    ],
+  },
+  capture: {
+    duration: 540,
+    halo: { className: 'fx-halo-capture', duration: 390 },
+    rings: [
+      { className: 'fx-ring-crimson', from: 0.32, to: 1.46, duration: 450 },
+      { className: 'fx-ring-gold', from: 0.22, to: 1.14, duration: 360, delay: 45 },
+    ],
+    particles: [
+      { angle: -162, dist: 0.74, size: 11, shape: 'diamond', tone: 'crimson', lift: -8 },
+      { angle: -118, dist: 0.84, size: 13.5, shape: 'star', tone: 'gold', lift: -12 },
+      { angle: -72, dist: 0.78, size: 10.5, shape: 'diamond', tone: 'ivory', lift: -12 },
+      { angle: -28, dist: 0.82, size: 13, shape: 'star', tone: 'crimson', lift: -8 },
+      { angle: 18, dist: 0.72, size: 10.5, shape: 'diamond', tone: 'gold', lift: 3 },
+      { angle: 66, dist: 0.72, size: 9, shape: 'dot', tone: 'crimson', lift: 5 },
+      { angle: 114, dist: 0.72, size: 10.5, shape: 'diamond', tone: 'gold', lift: 5 },
+      { angle: 158, dist: 0.7, size: 9, shape: 'dot', tone: 'ivory', lift: 3 },
+    ],
+  },
+  castle: {
+    duration: 560,
+    halo: { className: 'fx-halo-emerald', duration: 420 },
+    rings: [
+      { className: 'fx-ring-emerald', from: 0.34, to: 1.38, duration: 460 },
+      { className: 'fx-ring-gold', from: 0.45, to: 1.12, duration: 370, delay: 60 },
+    ],
+    particles: [
+      { angle: -140, dist: 0.62, size: 11, shape: 'diamond', tone: 'emerald', lift: -14 },
+      { angle: -90, dist: 0.68, size: 13, shape: 'star', tone: 'gold', lift: -22 },
+      { angle: -40, dist: 0.62, size: 11, shape: 'diamond', tone: 'emerald', lift: -14 },
+      { angle: 25, dist: 0.54, size: 8.5, shape: 'diamond', tone: 'gold', lift: -5 },
+      { angle: 155, dist: 0.54, size: 8.5, shape: 'diamond', tone: 'gold', lift: -5 },
+    ],
+  },
+  promote: {
+    duration: 720,
+    halo: { className: 'fx-halo-promote', duration: 560 },
+    rings: [
+      { className: 'fx-ring-gold', from: 0.25, to: 1.58, duration: 540 },
+      { className: 'fx-ring-ivory', from: 0.2, to: 1.24, duration: 420, delay: 75 },
+    ],
+    particles: [
+      { angle: -135, dist: 0.78, size: 12.5, shape: 'star', tone: 'gold', lift: -28 },
+      { angle: -112, dist: 0.9, size: 15, shape: 'star', tone: 'ivory', lift: -38 },
+      { angle: -90, dist: 0.96, size: 16.5, shape: 'star', tone: 'gold', lift: -46 },
+      { angle: -68, dist: 0.9, size: 14.5, shape: 'star', tone: 'ivory', lift: -38 },
+      { angle: -45, dist: 0.78, size: 12.5, shape: 'star', tone: 'gold', lift: -28 },
+      { angle: -160, dist: 0.68, size: 10.5, shape: 'diamond', tone: 'gold', lift: -16 },
+      { angle: -20, dist: 0.68, size: 10.5, shape: 'diamond', tone: 'gold', lift: -16 },
+      { angle: 30, dist: 0.6, size: 9, shape: 'diamond', tone: 'ivory', lift: -7 },
+      { angle: 150, dist: 0.6, size: 9, shape: 'diamond', tone: 'ivory', lift: -7 },
+      { angle: 90, dist: 0.54, size: 8.5, shape: 'dot', tone: 'gold', lift: -3 },
+    ],
+  },
+  check: {
+    duration: 580,
+    halo: { className: 'fx-halo-check', duration: 440 },
+    rings: [
+      { className: 'fx-ring-crimson', from: 0.34, to: 1.56, duration: 480 },
+      { className: 'fx-ring-crimson', from: 0.28, to: 1.24, duration: 380, delay: 85 },
+    ],
+    particles: [
+      { angle: -150, dist: 0.78, size: 12, shape: 'diamond', tone: 'crimson', lift: -8 },
+      { angle: -90, dist: 0.86, size: 13.5, shape: 'star', tone: 'gold', lift: -12 },
+      { angle: -30, dist: 0.78, size: 12, shape: 'diamond', tone: 'crimson', lift: -8 },
+      { angle: 30, dist: 0.76, size: 11.5, shape: 'diamond', tone: 'crimson', lift: 5 },
+      { angle: 90, dist: 0.8, size: 12.5, shape: 'star', tone: 'gold', lift: 8 },
+      { angle: 150, dist: 0.76, size: 11.5, shape: 'diamond', tone: 'crimson', lift: 5 },
+    ],
+  },
+  celebrate: {
+    duration: 800,
+    halo: { className: 'fx-halo-promote', duration: 600 },
+    rings: [
+      { className: 'fx-ring-gold', from: 0.28, to: 1.64, duration: 580 },
+      { className: 'fx-ring-emerald', from: 0.32, to: 1.34, duration: 480, delay: 95 },
+    ],
+    particles: [
+      { angle: -155, dist: 0.84, size: 12.5, shape: 'star', tone: 'gold', lift: -24 },
+      { angle: -130, dist: 0.96, size: 14, shape: 'diamond', tone: 'emerald', lift: -36 },
+      { angle: -108, dist: 1.02, size: 15.5, shape: 'star', tone: 'ivory', lift: -46 },
+      { angle: -90, dist: 1.08, size: 16.5, shape: 'star', tone: 'gold', lift: -52 },
+      { angle: -72, dist: 1.02, size: 15, shape: 'diamond', tone: 'emerald', lift: -46 },
+      { angle: -50, dist: 0.96, size: 14, shape: 'star', tone: 'gold', lift: -36 },
+      { angle: -25, dist: 0.84, size: 12.5, shape: 'star', tone: 'ivory', lift: -24 },
+      { angle: 15, dist: 0.76, size: 10.5, shape: 'diamond', tone: 'gold', lift: -10 },
+      { angle: 55, dist: 0.68, size: 9.5, shape: 'dot', tone: 'emerald', lift: -3 },
+      { angle: 125, dist: 0.68, size: 9.5, shape: 'dot', tone: 'gold', lift: -3 },
+      { angle: 165, dist: 0.76, size: 10.5, shape: 'diamond', tone: 'ivory', lift: -10 },
+    ],
+  },
+};
+
+function spawnMoveBurst(container, squareEl, presetName, { delay = 0 } = {}) {
+  const preset = BURST_PRESETS[presetName];
+  const center = squarePercentCenter(container, squareEl);
+  if (!preset || !center) return;
+
+  const burst = document.createElement('span');
+  burst.className = `board-fx-burst board-fx-${presetName}`;
+  burst.setAttribute('aria-hidden', 'true');
+  burst.style.left = `${center.x.toFixed(2)}%`;
+  burst.style.top = `${center.y.toFixed(2)}%`;
+  burst.style.setProperty('--fx-sq', `${center.sqPx}px`);
+  container.append(burst);
+
+  if (typeof burst.animate !== 'function') {
+    burst.remove();
+    return;
+  }
+
+  let maxEnd = delay + preset.duration;
+
+  if (preset.halo) {
+    const halo = document.createElement('span');
+    halo.className = `fx-halo ${preset.halo.className}`;
+    burst.append(halo);
+    halo.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(0.35)', opacity: 0 },
+        { transform: 'translate(-50%, -50%) scale(1.05)', opacity: 0.92, offset: 0.28 },
+        { transform: 'translate(-50%, -50%) scale(1.38)', opacity: 0 },
+      ],
+      { duration: preset.halo.duration, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+    );
+  }
+
+  for (const ringSpec of preset.rings || []) {
+    const ring = document.createElement('span');
+    ring.className = `fx-ring ${ringSpec.className}`;
+    burst.append(ring);
+    const rDelay = delay + (ringSpec.delay || 0);
+    maxEnd = Math.max(maxEnd, rDelay + ringSpec.duration);
+    ring.animate(
+      [
+        { transform: `translate(-50%, -50%) scale(${ringSpec.from})`, opacity: 0.96, easing: 'ease-out' },
+        {
+          transform: `translate(-50%, -50%) scale(${((ringSpec.from + ringSpec.to) * 0.52).toFixed(2)})`,
+          opacity: 0.86,
+          offset: 0.48,
+          easing: 'ease-in',
+        },
+        { transform: `translate(-50%, -50%) scale(${ringSpec.to})`, opacity: 0 },
+      ],
+      { duration: ringSpec.duration, delay: rDelay, fill: 'both' },
+    );
+  }
+
+  const radiusBase = Math.min(72, Math.max(32, center.sqPx * 0.92));
+  for (let i = 0; i < (preset.particles || []).length; i++) {
+    const spec = preset.particles[i];
+    const spark = document.createElement('span');
+    spark.className = `fx-spark fx-shape-${spec.shape} fx-tone-${spec.tone}`;
+    spark.style.width = `${spec.size}px`;
+    spark.style.height = `${spec.size}px`;
+    burst.append(spark);
+
+    const rad = (spec.angle * Math.PI) / 180;
+    const tx = Math.cos(rad) * radiusBase * spec.dist;
+    const ty = Math.sin(rad) * radiusBase * spec.dist + (spec.lift || 0);
+    const peakX = tx * 0.62;
+    const peakY = ty * 0.62 - (spec.lift < -12 ? 9 : 3);
+    const holdX = tx * 0.88;
+    const holdY = ty * 0.88 - (spec.lift < -12 ? 4 : 1);
+    const spin = (i % 2 ? 1 : -1) * (spec.shape === 'star' ? 95 : 130);
+    const pDelay = delay + (i % 3) * 18;
+    const pDuration = preset.duration - 40 + (i % 3) * 28;
+    maxEnd = Math.max(maxEnd, pDelay + pDuration);
+
+    spark.animate(
+      [
+        {
+          transform: 'translate(-50%, -50%) translate3d(0, 0, 0) scale(0.3) rotate(0deg)',
+          opacity: 0,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        },
+        {
+          transform: `translate(-50%, -50%) translate3d(${peakX.toFixed(1)}px, ${peakY.toFixed(1)}px, 0) scale(1.18) rotate(${(spin * 0.45).toFixed(0)}deg)`,
+          opacity: 1,
+          offset: 0.28,
+          easing: 'ease-out',
+        },
+        {
+          transform: `translate(-50%, -50%) translate3d(${holdX.toFixed(1)}px, ${holdY.toFixed(1)}px, 0) scale(0.95) rotate(${(spin * 0.8).toFixed(0)}deg)`,
+          opacity: 0.92,
+          offset: 0.66,
+          easing: 'ease-in',
+        },
+        {
+          transform: `translate(-50%, -50%) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(0.25) rotate(${spin}deg)`,
+          opacity: 0,
+        },
+      ],
+      { duration: pDuration, delay: pDelay, fill: 'both' },
+    );
+  }
+
+  // Master lifetime animation guarantees clean DOM removal once all sparks finish.
+  const lifetime = burst.animate([{ opacity: 1 }, { opacity: 1 }], { duration: maxEnd + 30 });
+  const drop = () => burst.remove();
+  lifetime.onfinish = drop;
+  lifetime.oncancel = drop;
+}
+
+function pulseBoardFrame(container, tone) {
+  const frame = container?.closest?.('.board-frame');
+  if (!frame) return;
+  const cls = tone === 'check' ? 'is-impact-check' : 'is-impact-capture';
+  frame.classList.remove('is-impact-capture', 'is-impact-check');
+  void frame.offsetWidth;
+  frame.classList.add(cls);
+  const clear = () => frame.classList.remove(cls);
+  frame.addEventListener('animationend', clear, { once: true });
+  setTimeout(clear, 360);
+}
+
+export function clearMoveEffects(container) {
+  if (!container) return;
+  for (const node of container.querySelectorAll(':scope > .board-trail-svg, :scope > .board-fx-burst')) {
+    node.remove();
+  }
+}
+
+// Replaces board square buttons while preserving in-flight move trails and
+// particle bursts so selecting the next piece never clips an active effect.
+export function mountBoardSquares(container, buttons) {
+  if (!container) return;
+  const liveFx = [...container.querySelectorAll(':scope > .board-trail-svg, :scope > .board-fx-burst')];
+  container.replaceChildren(...buttons, ...liveFx);
+}
+
 export function createBoardAnimator() {
   let prevSnapshot = null;
   let prevContext = null;
-  let skipNextSlide = false;
+  let skipMode = null; // null | 'settle' | 'silent'
 
   return {
-    skipSlide() {
-      skipNextSlide = true;
+    skipSlide({ silent = false } = {}) {
+      skipMode = silent ? 'silent' : 'settle';
     },
     reset() {
       prevSnapshot = null;
       prevContext = null;
-      skipNextSlide = false;
+      skipMode = null;
     },
     apply(container, boardState, { context = '', celebrateSquares = [] } = {}) {
       const nextSnapshot = snapshotBoard(boardState);
-      const shouldAnimate = Boolean(prevSnapshot) && prevContext === context && !prefersReducedMotion();
+      if (container && (prevContext !== context || skipMode === 'silent' || prefersReducedMotion())) {
+        clearMoveEffects(container);
+      }
+      const shouldAnimate =
+        Boolean(prevSnapshot) && prevContext === context && skipMode !== 'silent' && !prefersReducedMotion();
       if (shouldAnimate && container) {
-        const { slides, capture, capturedPiece } = diffBoardMotion(prevSnapshot, nextSnapshot);
-        if (!skipNextSlide) {
-          for (const slide of slides) {
-            const fromEl = container.querySelector(`[data-square="${slide.from}"]`);
-            const toEl = container.querySelector(`[data-square="${slide.to}"]`);
-            const pieceEl = toEl?.querySelector('.piece');
-            if (!fromEl || !toEl || !pieceEl || typeof pieceEl.animate !== 'function') continue;
+        const effects = describeBoardEffects(prevSnapshot, nextSnapshot, boardState);
+        const { slides, capture, captureOrigin, capturedPiece, castling, promotion, checkSquare } = effects;
+        const isFaceToFace = container.classList.contains('face-to-face');
+
+        for (const slide of slides) {
+          const fromEl = container.querySelector(`[data-square="${slide.from}"]`);
+          const toEl = container.querySelector(`[data-square="${slide.to}"]`);
+          const pieceEl = toEl?.querySelector('.piece');
+          if (!fromEl || !toEl || !pieceEl || typeof pieceEl.animate !== 'function') continue;
+
+          const baseRotate = isFaceToFace && pieceEl.classList.contains('black-piece') ? 'rotate(180deg) ' : '';
+          const slideDelay = slide.delay || 0;
+          const isPromotedTarget = Boolean(promotion && promotion.square === slide.to);
+
+          if (skipMode === 'settle') {
+            // Drag-drop: skip from->to translation and trail, keep crisp drop settle & impact FX.
+            toEl.classList.add('is-landing');
+            const settleAnim = pieceEl.animate(
+              isPromotedTarget
+                ? [
+                    { transform: `${baseRotate}scale(0.72)` },
+                    { transform: `${baseRotate}scale(1.18)`, offset: 0.48 },
+                    { transform: `${baseRotate}scale(0.96)`, offset: 0.82 },
+                    { transform: `${baseRotate}scale(1)` },
+                  ]
+                : [
+                    { transform: `${baseRotate}translate3d(0, -3px, 0) scale(1.07)` },
+                    { transform: `${baseRotate}translate3d(0, 0, 0) scale(0.95)`, offset: 0.55 },
+                    { transform: `${baseRotate}translate3d(0, 0, 0) scale(1)` },
+                  ],
+              { duration: isPromotedTarget ? 280 : 155, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            );
+            const clear = () => toEl.classList.remove('is-landing');
+            settleAnim.onfinish = clear;
+            settleAnim.oncancel = clear;
+          } else {
             const dx = fromEl.offsetLeft - toEl.offsetLeft;
             const dy = fromEl.offsetTop - toEl.offsetTop;
             if (!dx && !dy) continue;
-            drawMoveTrail(container, fromEl, toEl, slide.delay || 0);
+
+            drawMoveTrail(container, fromEl, toEl, { delay: slideDelay, kind: slide.kind });
+            fromEl.classList.add('is-origin');
             toEl.classList.add('is-landing');
-            const anim = pieceEl.animate(
-              [
-                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1)` },
+
+            let keyframes;
+            let duration = 200;
+            if (slide.kind === 'knight') {
+              const tilt = dx > 0 ? -7 : 7;
+              duration = 235;
+              keyframes = [
+                { transform: `${baseRotate}translate3d(${dx}px, ${dy}px, 0) scale(1)` },
                 {
-                  transform: `translate3d(${Math.round(dx * 0.46)}px, ${Math.round(dy * 0.46 - 6)}px, 0) scale(1.08)`,
+                  transform: `${baseRotate}translate3d(${Math.round(dx * 0.48)}px, ${Math.round(dy * 0.48 - 15)}px, 0) scale(1.14) rotate(${tilt}deg)`,
                   offset: 0.46,
                 },
-                { transform: 'translate3d(0, 0, 0) scale(0.97)', offset: 0.86 },
-                { transform: 'translate3d(0, 0, 0) scale(1)' },
-              ],
-              {
-                duration: 190,
-                delay: slide.delay || 0,
-                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                fill: slide.delay ? 'backwards' : 'none',
-              },
-            );
-            const clear = () => toEl.classList.remove('is-landing');
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(0.94)`, offset: 0.86 },
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(1)` },
+              ];
+            } else if (isPromotedTarget) {
+              duration = 260;
+              keyframes = [
+                { transform: `${baseRotate}translate3d(${dx}px, ${dy}px, 0) scale(0.88)` },
+                {
+                  transform: `${baseRotate}translate3d(${Math.round(dx * 0.4)}px, ${Math.round(dy * 0.4 - 8)}px, 0) scale(1.06)`,
+                  offset: 0.4,
+                },
+                { transform: `${baseRotate}translate3d(0, -3px, 0) scale(1.18)`, offset: 0.76 },
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(1)` },
+              ];
+            } else if (slide.kind === 'castle') {
+              duration = 225;
+              keyframes = [
+                { transform: `${baseRotate}translate3d(${dx}px, ${dy}px, 0) scale(1)` },
+                {
+                  transform: `${baseRotate}translate3d(${Math.round(dx * 0.48)}px, ${Math.round(dy * 0.48 - 7)}px, 0) scale(1.09)`,
+                  offset: 0.48,
+                },
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(0.97)`, offset: 0.86 },
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(1)` },
+              ];
+            } else {
+              keyframes = [
+                { transform: `${baseRotate}translate3d(${dx}px, ${dy}px, 0) scale(1)` },
+                {
+                  transform: `${baseRotate}translate3d(${Math.round(dx * 0.46)}px, ${Math.round(dy * 0.46 - 7)}px, 0) scale(1.09)`,
+                  offset: 0.46,
+                },
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(0.96)`, offset: 0.86 },
+                { transform: `${baseRotate}translate3d(0, 0, 0) scale(1)` },
+              ];
+            }
+
+            const anim = pieceEl.animate(keyframes, {
+              duration,
+              delay: slideDelay,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: slideDelay ? 'backwards' : 'none',
+            });
+            const clear = () => {
+              toEl.classList.remove('is-landing');
+              fromEl.classList.remove('is-origin');
+            };
             anim.onfinish = clear;
             anim.oncancel = clear;
           }
+
+          // Landing burst per move kind (avoid stacking plain settle on top of capture/promotion/castle).
+          const impactDelay = skipMode === 'settle' ? 0 : slideDelay + (slide.kind === 'knight' ? 145 : 115);
+          if (castling) {
+            spawnMoveBurst(container, toEl, 'castle', { delay: impactDelay });
+          } else if (isPromotedTarget) {
+            spawnMoveBurst(container, toEl, 'promote', { delay: impactDelay });
+          } else if (capture && capture === slide.to) {
+            // Capture burst is emitted below so en-passant & normal captures share one burst.
+          } else if (slide.kind === 'knight') {
+            spawnMoveBurst(container, toEl, 'knight', { delay: impactDelay });
+          } else {
+            spawnMoveBurst(container, toEl, 'settle', { delay: impactDelay });
+          }
         }
+
         if (capture) {
           const capEl = container.querySelector(`[data-square="${capture}"]`);
+          const victimEl = container.querySelector(`[data-square="${captureOrigin || capture}"]`) || capEl;
           if (capEl) {
             capEl.classList.add('is-capture');
-            if (capturedPiece) {
+            const capDelay = skipMode === 'settle' ? 0 : 105;
+            spawnMoveBurst(container, capEl, 'capture', { delay: capDelay });
+            pulseBoardFrame(container, 'capture');
+            if (capturedPiece && victimEl) {
               const ghost = document.createElement('span');
               ghost.className = 'captured-ghost';
               ghost.setAttribute('aria-hidden', 'true');
               const ghostSvg = createPieceSvg(capturedPiece.type, capturedPiece.color);
               if (ghostSvg) {
                 ghost.append(ghostSvg);
-                capEl.append(ghost);
+                victimEl.append(ghost);
                 if (typeof ghost.animate === 'function') {
+                  const dir = capturedPiece.color === 'b' ? 1 : -1;
                   const exitAnim = ghost.animate(
                     [
-                      { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 0.88 },
-                      { transform: 'translate3d(6px, -14px, 0) rotate(12deg) scale(0.72)', opacity: 0 },
+                      { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 0.92 },
+                      {
+                        transform: `translate3d(${dir * 10}px, -18px, 0) rotate(${dir * 20}deg) scale(0.62)`,
+                        opacity: 0,
+                      },
                     ],
-                    { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+                    {
+                      duration: 260,
+                      delay: skipMode === 'settle' ? 0 : 50,
+                      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                      fill: 'forwards',
+                    },
                   );
                   const drop = () => ghost.remove();
                   exitAnim.onfinish = drop;
@@ -365,13 +849,26 @@ export function createBoardAnimator() {
             }
           }
         }
+
+        if (checkSquare) {
+          const kingEl = container.querySelector(`[data-square="${checkSquare}"]`);
+          if (kingEl) {
+            spawnMoveBurst(container, kingEl, 'check', { delay: skipMode === 'settle' ? 40 : 130 });
+            pulseBoardFrame(container, 'check');
+          }
+        }
+
         for (const sq of celebrateSquares) {
-          container.querySelector(`[data-square="${sq}"]`)?.classList.add('is-celebrate');
+          const sqEl = container.querySelector(`[data-square="${sq}"]`);
+          if (sqEl) {
+            sqEl.classList.add('is-celebrate');
+            spawnMoveBurst(container, sqEl, 'celebrate', { delay: skipMode === 'settle' ? 30 : 110 });
+          }
         }
       }
       prevSnapshot = nextSnapshot;
       prevContext = context;
-      skipNextSlide = false;
+      skipMode = null;
     },
   };
 }

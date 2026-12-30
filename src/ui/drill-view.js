@@ -6,6 +6,7 @@ import { $, setButtonContent, stopSpeaking } from './dom.js';
 import {
   boardSquares,
   gridButtons,
+  mountBoardSquares,
   renderBoardCoords,
   attachDrag,
   askPromotion,
@@ -139,8 +140,9 @@ export function createDrillView(ctx) {
     const flipped = drill.flipped;
     const clues = new Set([...(drill.retrySession?.guideSquares || []), ...drill.clueSquares]);
     renderBoardCoords($('#drill-ranks'), $('#drill-files'), flipped);
-    board.replaceChildren(
-      ...gridButtons(drill.board, {
+    mountBoardSquares(
+      board,
+      gridButtons(drill.board, {
         selected: drill.previewMove ? drill.previewMove.from : drill.selected && !drill.solved ? drill.selected : null,
         targets: new Set(drill.targetSquares),
         clues,

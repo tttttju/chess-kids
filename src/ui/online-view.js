@@ -24,6 +24,7 @@ import { $, element, setButtonContent, fillHighlights } from './dom.js';
 import {
   boardSquares,
   gridButtons,
+  mountBoardSquares,
   renderBoardCoords,
   attachDrag,
   miniBoard,
@@ -214,6 +215,7 @@ export function createOnlineView(ctx) {
 
   let localFocus = 'a1';
   let localDrag = null;
+  let renderedDuringTap = false;
   const fixedRetryKeys = new Set();
   const boardAnimator = createBoardAnimator();
   const localAnimator = createBoardAnimator();
@@ -222,7 +224,10 @@ export function createOnlineView(ctx) {
 
   const localMatch = new LocalMatch(ctx.state.storage, ctx.state.engine, {
     onChange: () => {
-      if (!$('#online-view')?.hidden) renderOnline();
+      if (!$('#online-view')?.hidden) {
+        renderedDuringTap = true;
+        renderOnline();
+      }
     },
   });
   let draftConfig = { ...localMatch.config };
@@ -363,6 +368,7 @@ export function createOnlineView(ctx) {
 
   function onlineTap(square, promotion) {
     if (ctx.state.switching || ctx.state.frozen || !onlineMatch) return;
+    renderedDuringTap = false;
     const result = onlineMatch.tap(square, promotion);
     if (result?.status === 'choose-promotion') {
       askPromotion(result.promotions, (type) => onlineTap(square, type), promotionDialog, onlineMatch.color);
@@ -376,13 +382,14 @@ export function createOnlineView(ctx) {
       ctx.state.feedback.play('blocked');
     }
     writeTabSession(onlineMatch, onlineServerUrl);
-    renderOnline();
+    if (!renderedDuringTap) renderOnline();
     focusOnlineSquare(onlineMatch.selected || square);
   }
 
   function localTap(square, promotion) {
     if (ctx.state.switching || ctx.state.frozen) return;
     if (localMatch.suspended) localMatch.resume();
+    renderedDuringTap = false;
     const result = localMatch.tap(square, promotion);
     if (result?.status === 'choose-promotion') {
       askPromotion(result.promotions, (type) => localTap(square, type), promotionDialog, result.color);
@@ -395,7 +402,7 @@ export function createOnlineView(ctx) {
     } else if (result?.status === 'illegal') {
       ctx.state.feedback.play('blocked');
     }
-    renderOnline();
+    if (!renderedDuringTap) renderOnline();
     focusLocalSquare(localMatch.selected || square);
   }
 
@@ -428,7 +435,7 @@ export function createOnlineView(ctx) {
       ctx.state.feedback.play('correct');
       return;
     } else if (event?.kind === 'undone') {
-      boardAnimator.skipSlide();
+      boardAnimator.skipSlide({ silent: true });
       onlineSoundPly = onlineMatch.moves.length;
       ctx.state.feedback.play('tap');
       return;
@@ -573,7 +580,10 @@ export function createOnlineView(ctx) {
               started: Boolean(message.started || saved.started),
               onChange: () => {
                 announceOnlineChange();
-                if (!$('#online-view').hidden) renderOnline();
+                if (!$('#online-view').hidden) {
+                  renderedDuringTap = true;
+                  renderOnline();
+                }
               },
               onDisconnect: (m) => startAutoReconnect(m),
             });
@@ -618,8 +628,9 @@ export function createOnlineView(ctx) {
     if (!onlineMatch) return;
     const hadFocus = onlineBoard.contains(document.activeElement);
     renderBoardCoords($('#online-ranks'), $('#online-files'), onlineMatch.color === 'b');
-    onlineBoard.replaceChildren(
-      ...gridButtons(onlineMatch.board, {
+    mountBoardSquares(
+      onlineBoard,
+      gridButtons(onlineMatch.board, {
         selected: onlineMatch.selected,
         clues: new Set(onlineMatch.guideSquares),
         squares: onlineSquares(),
@@ -632,8 +643,14 @@ export function createOnlineView(ctx) {
       }),
     );
     if (hadFocus) onlineBoard.querySelector(`[data-square="${onlineFocus}"]`)?.focus({ preventScroll: true });
+    const wonByMate =
+      onlineMatch.status === 'ended' &&
+      onlineMatch.result?.reason === 'checkmate' &&
+      onlineMatch.result?.winner === onlineMatch.color;
+    const lastPlayed = onlineMatch.moves.at(-1)?.to;
     boardAnimator.apply(onlineBoard, onlineMatch.board, {
       context: `${onlineMatch.room || ''}:${onlineMatch.color}`,
+      celebrateSquares: wonByMate && lastPlayed ? [lastPlayed] : [],
     });
   }
 
@@ -813,8 +830,9 @@ export function createOnlineView(ctx) {
     const flipped = localMatch.flipped;
     localBoard.classList.toggle('face-to-face', localMatch.rotateBlackPieces);
     renderBoardCoords($('#local-ranks'), $('#local-files'), flipped);
-    localBoard.replaceChildren(
-      ...gridButtons(localMatch.board, {
+    mountBoardSquares(
+      localBoard,
+      gridButtons(localMatch.board, {
         selected: localMatch.selected,
         clues: new Set(localMatch.guideSquares),
         squares: flipped ? [...boardSquares].reverse() : boardSquares,
@@ -827,8 +845,11 @@ export function createOnlineView(ctx) {
       }),
     );
     if (hadFocus) localBoard.querySelector(`[data-square="${localFocus}"]`)?.focus({ preventScroll: true });
+    const endedByMate = localMatch.ended && localMatch.result?.reason === 'checkmate';
+    const lastPlayed = localMatch.lastMove?.to;
     localAnimator.apply(localBoard, localMatch.board, {
       context: `local:${localMatch.config.orientation}:${localMatch.config.handicap}:${flipped}`,
+      celebrateSquares: endedByMate && lastPlayed ? [lastPlayed] : [],
     });
   }
 
@@ -1231,7 +1252,10 @@ export function createOnlineView(ctx) {
         token: typeof message.token === 'string' ? message.token : '',
         onChange: () => {
           announceOnlineChange();
-          if (!$('#online-view').hidden) renderOnline();
+          if (!$('#online-view').hidden) {
+            renderedDuringTap = true;
+            renderOnline();
+          }
         },
         onDisconnect: (m) => startAutoReconnect(m),
       });
@@ -1416,7 +1440,7 @@ export function createOnlineView(ctx) {
     });
     $('#local-undo').addEventListener('click', () => {
       if (ctx.state.switching || ctx.state.frozen) return;
-      localAnimator.skipSlide();
+      localAnimator.skipSlide({ silent: true });
       localMatch.undo();
       renderOnline();
     });

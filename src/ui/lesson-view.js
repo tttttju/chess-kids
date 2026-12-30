@@ -8,6 +8,7 @@ import { sfxForMove } from '../feedback.js';
 import { $, setButtonContent } from './dom.js';
 import {
   gridButtons,
+  mountBoardSquares,
   renderBoardCoords,
   attachDrag,
   askPromotion,
@@ -197,8 +198,9 @@ export function createLessonView(ctx) {
   function renderBoard({ celebrateSquares = [] } = {}) {
     const session = ctx.state.session;
     renderBoardCoords($('#lesson-ranks'), $('#lesson-files'), false);
-    board.replaceChildren(
-      ...gridButtons(session.board, {
+    mountBoardSquares(
+      board,
+      gridButtons(session.board, {
         selected: session.previewMove
           ? session.previewMove.from
           : session.selected && !session.solved
